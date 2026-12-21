@@ -9,6 +9,7 @@ var camPos=null,camLook=null,camPosGoal=null,camLookGoal=null;
 var raycaster=null,pointerV=null,onTargetClick=null;
 var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var darkFaction=false;
+var lowPowerFlag=false;
 var curDecor=null; /* décor du lieu de campagne {key,img,n} : plage, marché... */
 var backTexCache={};
 function factionBackUrl(){return darkFaction?"assets/bg-arene-noir.webp":"assets/decors/battle-palais.webp"}
@@ -119,6 +120,18 @@ function paintTex(){
  t.userData.shared=true;_paintTex=t;return t;
 }
 function M(c,o){
+ /* GPU faible / rendu logiciel : Lambert sans bump, meme design,
+    combat fluide au lieu de geler (donjon sans gel) */
+ if(lowPowerFlag){
+  var lm=new THREE.MeshLambertMaterial({color:c,map:paintTex()});
+  if(o)for(var lk in o){
+   if(lk==="emissive")lm.emissive.setHex(o[lk]);
+   else if(lk==="noMap")lm.map=null;
+   else if(lk==="transparent"||lk==="opacity"||lk==="side"
+    ||lk==="depthWrite"||lk==="emissiveIntensity")lm[lk]=o[lk];
+  }
+  return lm;
+ }
  var m=new THREE.MeshStandardMaterial({color:c,roughness:.48,metalness:.08,
   map:paintTex(),bumpMap:paintTex(),bumpScale:.22});
  if(o)for(var k in o){
@@ -969,7 +982,8 @@ function buildDungeon(arena){
   m.rotation.set(x*1.3,y*.7,z*1.1);m.receiveShadow=true;return m;
  }
  /* sol de dalles fissurees, fissures lumineuses */
- var floorTex=canvasTex(1024,1024,function(c){
+ var floorTex=canvasTex(lowPowerFlag?512:1024,lowPowerFlag?512:1024,function(c){
+  if(lowPowerFlag)c.scale(.5,.5);
   c.fillStyle="#232b3d";c.fillRect(0,0,1024,1024);
   for(var i=0;i<70;i++){
    var x=(i*173)%1024,y=(i*311)%1024,w=90+(i*67)%150,h=70+(i*41)%110;
@@ -3010,13 +3024,15 @@ function loop(){
  rafId=requestAnimationFrame(loop);
  try{loopFrame()}catch(e){if(!loop._err){loop._err=1;console.error("Battle3D frame",e)}}
 }
-var frameEma=16,frameCount=0,qualityStage=0;
+var frameEma=16,frameCount=0,qualityStage=0,renderTick=0;
 function adaptQuality(rawMs){
- frameEma=frameEma*.92+rawMs*.08;
- if(++frameCount<90||qualityStage>=3)return;
+ frameEma=frameEma*.85+rawMs*.15;
+ if(++frameCount<10||qualityStage>=3)return;
  frameCount=0;
- if(frameEma<30)return;
- qualityStage++;
+ if(frameEma<26)return;
+ /* tres lent : on saute directement au palier minimal,
+    pas 90 images de gel avant d'alleger */
+ qualityStage=frameEma>70?3:qualityStage+1;
  /* FLUIDITE : si l'appareil ne suit pas, on allege par paliers
     (bloom, ombres, resolution, particules) au lieu de ramer.
     Sur une bonne machine, rien ne change. */
@@ -3029,7 +3045,14 @@ function adaptQuality(rawMs){
   }
   renderer.setPixelRatio(1);resize();
  }else{
-  renderer.setPixelRatio(.8);particleMul*=.6;resize();
+  composer=null;
+  if(renderer.shadowMap.enabled){
+   renderer.shadowMap.enabled=false;
+   scene.traverse(function(o){
+    if(o.material)o.material.needsUpdate=true});
+  }
+  renderer.setPixelRatio(lowPowerFlag?.55:.8);
+  particleMul*=.6;resize();
  }
  frameEma=16;
 }
@@ -3105,7 +3128,13 @@ function loopFrame(){
   shakeAmp*=Math.pow(.0018,dt);
  }else shakeAmp=0;
  camera.lookAt(camLook);
- if(composer)composer.render();else renderer.render(scene,camera);
+ /* appareil tres faible : on rend 1 image sur 2 ou 3, le
+    combat et les boutons restent reactifs, jamais de gel */
+ renderTick++;
+ var skip=frameEma>110?4:frameEma>55?2:1;
+ if(renderTick%skip===0){
+  if(composer)composer.render();else renderer.render(scene,camera);
+ }
 }
 function resize(){
  if(!renderer||!container)return;
@@ -3123,13 +3152,25 @@ function resize(){
   if(visible)camHome(.45);
  }
 }
-function init(cont,labels,splash){
- if(inited)return true;
+/* FLUIDITE lancement donjon : construction du combat 3D decoupee
+   en etapes (~8 ms entre les images pendant le prechauffage).
+   Avant, init() faisait tout d'un bloc (renderer, arene, sprites,
+   bloom) puis la 1re image compilait tous les shaders : gel au
+   clic "Lancer le donjon". Maintenant warm() prepare tout en
+   arriere-plan, compilation comprise ; si Johan lance avant la
+   fin, startBattle attend la fin des tranches sans geler. */
+var initing=false,initWaiters=[],pendingSteps=null,pendingIdx=0;
+function initSteps(cont,labels,splash){
+ if(inited||initing)return null;
  container=cont;labelLayer=labels;splashEl=splash;
  if(typeof THREE==="undefined"){
   container.innerHTML='<div style="display:grid;place-items:center;height:100%;font-weight:900;padding:20px;text-align:center">⚠️ La 3D n\'a pas pu charger sur cet appareil.</div>';
-  return false;
+  return null;
  }
+ initing=true;
+ var smallScreen,lowPower;
+ return [
+ function(){
  var smallScreen0=Math.min(window.innerWidth,window.innerHeight)<760;
  var lowPower0=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||
   (navigator.deviceMemory&&navigator.deviceMemory<=4);
@@ -3139,8 +3180,7 @@ function init(cont,labels,splash){
   container.innerHTML='<div style="display:grid;place-items:center;height:100%;font-weight:900;padding:20px;text-align:center">⚠️ WebGL indisponible sur cet appareil.</div>';
   return false;
  }
- var smallScreen=smallScreen0;
- var lowPower=lowPower0;
+ smallScreen=smallScreen0;lowPower=lowPower0;
  /* FLUIDITE : rendu logiciel ou GPU tres faible detecte ->
     qualite legere d'emblee (pas d'ombres, pas de bloom, DPR 1) */
  try{
@@ -3150,8 +3190,9 @@ function init(cont,labels,splash){
   if(/swiftshader|llvmpipe|software|angle \(google/i.test(rname)
      &&/swiftshader|llvmpipe|software/i.test(rname))lowPower=true;
  }catch(e){}
- particleMul=lowPower?.6:(smallScreen?.9:1.15);
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPower?1:(smallScreen?1.15:1.5))); /* FLUIDITE : plafond DPR resserre, image toujours nette */
+ lowPowerFlag=lowPower;
+ particleMul=lowPower?.3:(smallScreen?.9:1.15);
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPower?.55:(smallScreen?1.15:1.5))); /* FLUIDITE : plafond DPR resserre, image toujours nette */
  renderer.shadowMap.enabled=!lowPower;
  renderer.shadowMap.type=THREE.PCFShadowMap;
  renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -3159,10 +3200,12 @@ function init(cont,labels,splash){
  renderer.toneMappingExposure=1.12;
  renderer.domElement.id="arenaCanvas";
  container.appendChild(renderer.domElement);
+ },
+ function(){
  scene=new THREE.Scene();
  /* environnement studio : l'or, les gemmes et les armures brillent
     comme du vrai métal premium, pas du plastique plat */
- try{
+ if(!lowPower)try{
   var pmrem=new THREE.PMREMGenerator(renderer);
   scene.environment=pmrem.fromScene(new THREE.RoomEnvironment(),.04).texture;
  }catch(e){}
@@ -3175,7 +3218,7 @@ function init(cont,labels,splash){
  var hemi=new THREE.HemisphereLight(0xbfd8ff,0x5a4028,1.05);scene.add(hemi);
  var sun=new THREE.DirectionalLight(0xffe0b0,2.8);
  sun.position.set(-9,15,9);sun.castShadow=!lowPower;
- var shadowSize=(Math.min(window.innerWidth,window.innerHeight)<760)?1024:2048;
+ var shadowSize=(Math.min(window.innerWidth,window.innerHeight)<760)?1024:1536;
  sun.shadow.mapSize.set(shadowSize,shadowSize);
  sun.shadow.camera.left=-13;sun.shadow.camera.right=13;
  sun.shadow.camera.top=13;sun.shadow.camera.bottom=-13;
@@ -3187,8 +3230,12 @@ function init(cont,labels,splash){
  fill.position.set(0,5,16);scene.add(fill);
  flashLight=new THREE.PointLight(0xffffff,0,16,1.5);scene.add(flashLight);
  scene.userData.lights={hemi:hemi,sun:sun,rim:rim,fill:fill};
+ },
+ function(){
  scene.userData.arena=buildArena();makeMotes();applyDecor(null);applyTheme("vibe");
  preloadSprites();
+ },
+ function(){
  unitGroup=new THREE.Group();scene.add(unitGroup);
  fxGroup=new THREE.Group();scene.add(fxGroup);
  lastT=performance.now();
@@ -3223,6 +3270,8 @@ function init(cont,labels,splash){
  window.addEventListener("resize",function(){resize();
   if(visible&&units.length){var dd=defaultCam();
    if(camPosGoal.distanceTo(dd.pos)>6)camHome(.5)}});
+ },
+ function(){
  /* bloom premium : torches, gemmes, skills et or rayonnent */
  composer=null;
  if(!lowPower&&THREE.EffectComposer&&THREE.UnrealBloomPass){
@@ -3241,10 +3290,100 @@ function init(cont,labels,splash){
  resize();
  inited=true;
  loop();
+ }];
+}
+function initDone(ok){
+ initing=false;pendingSteps=null;pendingIdx=0;
+ var w=initWaiters;initWaiters=[];
+ w.forEach(function(cb){try{cb(ok)}catch(e){}});
+}
+function init(cont,labels,splash){
+ if(inited)return true;
+ if(initing)return false;
+ var steps=initSteps(cont,labels,splash);
+ if(!steps)return inited;
+ try{
+  for(var i=0;i<steps.length;i++){
+   if(steps[i]()===false){initDone(false);return false}
+  }
+ }catch(err){
+  if(window.console)console.error("Battle3D init",err);
+  initDone(false);return false;
+ }
+ initDone(true);
  return true;
+}
+function initAsync(cont,labels,splash,cb){
+ if(inited){if(cb)cb(true);return}
+ if(cb)initWaiters.push(cb);
+ if(initing)return;
+ var steps=initSteps(cont,labels,splash);
+ if(!steps){initDone(inited);return}
+ pendingSteps=steps;pendingIdx=0;
+ (function slice(){
+  if(!pendingSteps)return; /* termine en synchrone entre-temps */
+  var t0=performance.now();
+  try{
+   while(pendingIdx<pendingSteps.length&&performance.now()-t0<8){
+    if(pendingSteps[pendingIdx++]()===false){initDone(false);return}
+   }
+  }catch(err){
+   if(window.console)console.error("Battle3D init",err);
+   initDone(false);return;
+  }
+  if(pendingSteps&&pendingIdx<pendingSteps.length){
+   requestAnimationFrame(slice);return}
+  if(pendingSteps)initDone(true);
+ })();
+}
+/* filet : termine la construction d'un coup si les tranches
+   trainent (onglet bride, rAF ralenti) au moment du lancement */
+function finishInit(){
+ if(inited)return true;
+ if(!pendingSteps)return false;
+ try{
+  while(pendingIdx<pendingSteps.length){
+   if(pendingSteps[pendingIdx++]()===false){initDone(false);return false}
+  }
+ }catch(err){
+  if(window.console)console.error("Battle3D init",err);
+  initDone(false);return false;
+ }
+ initDone(true);
+ return true;
+}
+function warmAll(cb){
+ var a=document.getElementById("arena3d"),
+  l=document.getElementById("labels3d"),
+  sp=document.getElementById("skillSplash");
+ if(!a||!l){if(cb)cb(false);return}
+ initAsync(a,l,sp,function(ok){
+  if(!ok){if(cb)cb(false);return}
+  /* donjon + compilation shaders, aussi par tranches */
+  var jobs=[function(){
+    try{
+     var u=scene&&scene.userData.arena&&scene.userData.arena.userData;
+     if(u&&!u.dungeonGroup){u.dungeonGroup=buildDungeon(scene.userData.arena);
+      u.dungeonGroup.visible=false}
+    }catch(e){}
+   },
+   function(){
+    try{if(renderer&&scene&&camera&&!lowPowerFlag)
+     renderer.compile(scene,camera)}catch(e){}
+   }];
+  (function next(){
+   if(!jobs.length){if(cb)cb(true);return}
+   try{jobs.shift()()}catch(e){}
+   setTimeout(next,0); /* jamais dependant du rAF */
+  })();
+ });
 }
 window.Battle3D={
  init:init,
+ initAsync:initAsync,
+ finishInit:finishInit,
+ warm:warmAll,
+ isBuilding:function(){return initing},
  preload:preloadSprites,
  setup:setup,
  setActive:setActive,
@@ -3265,6 +3404,15 @@ window.Battle3D={
    if(!rafId)loop();}
  },
  setFactionDark:setFactionDark,
+ warmDungeon:function(){
+  try{
+   if(!inited||!scene||!scene.userData.arena)return false;
+   var u=scene.userData.arena.userData;
+   if(!u.dungeonGroup){u.dungeonGroup=buildDungeon(scene.userData.arena);
+    u.dungeonGroup.visible=false}
+   return true;
+  }catch(e){return false}
+ },
  isReady:function(){return inited}
 };
 })();

@@ -1,7 +1,7 @@
-/* DISTRICT TROPICAL — CARTE MONDE 3D NORDIQUE (Three.js / WebGL)
-   Direction mature et desaturee, pleine lumiere lisible : terre
-   humide brun fonce, herbe olive, granit sombre, bois vieilli, eau
-   bleu-acier. Camera perspective 45 degres suivant exactement
+/* DISTRICT TROPICAL — CARTE MONDE 3D TROPICALE (Three.js / WebGL)
+   Design d'origine de Johan, pleine lumiere lisible : chateaux
+   peints a toits violets et or (ses images castle-1..4 + skins),
+   herbe tropicale, sable dore, lagon turquoise, palmiers. Camera perspective 45 degres suivant exactement
    W.cam (meme centre, meme echelle) : clics et etiquettes DOM
    restent justes. HUD et gameplay inchanges (ressources, tchat
    bas gauche, coordonnees, grille X/Y, brouillard, marches
@@ -49,6 +49,8 @@ var inited=false,failed=false,built=false;
 var quality=0,slowSince=0,lastT=0,elapsed=0,lastRenderAt=0,lastShadow=0;
 var deltaEma=16.7,cpuEma=4,fpsEma=60,shadowDirty=true;
 var emitters=[],marchPool=[],soldierPool=null;
+var texCache={},castleSprites=[],castleSpriteN=0,headPool=[];
+var entitiesDirty=false; /* image peinte chargee -> reposer les chateaux */
 var selRing=null,headings={},lastMarchN=0;
 var dummy=null,tmpColor=null,poolOverride=null;
 /* --- chunks / culling / LOD --- */
@@ -63,7 +65,7 @@ var terrainChunks={},natureCache={},wallChunks={};
 var buildQueue=[],queued={},natureClock=0;
 var worldEl=null,vpEl=null,viewW=0,viewH=0,sizeAt=-1000;
 var prevAspect=0,prevDist=0,sunSnapX=1e9,sunSnapZ=1e9,shadowR=0;
-var emberSeed=null,idleTick=0;
+var emberSeed=null,idleTick=0,renderTick=0;
 function lodBand(z){return z>=0.30?0:z>=0.16?1:z>=0.085?2:3}
 
 function hash(a,b){var h=Math.sin(a*127.1+b*311.7)*43758.5453;
@@ -153,7 +155,7 @@ function noiseTex(base,spots,repeat,seed){
  },repeat);
 }
 function normalTex(repeat,seed,strength){
- return makeTex(256,function(g,s){
+ return makeTex(quality>=2?128:256,function(g,s){
   var img=g.createImageData(s,s);
   function hgt(x,y){return fbm((x% s)/26+seed,(y%s)/26+seed*2)}
   for(var y=0;y<s;y++)for(var x=0;x<s;x++){
@@ -170,9 +172,9 @@ function normalTex(repeat,seed,strength){
 }
 function woodTex(){
  return makeTex(256,function(g,s){
-  g.fillStyle="#6d5439";g.fillRect(0,0,s,s);
+  g.fillStyle="#8a6238";g.fillRect(0,0,s,s);
   for(var x=0;x<s;x+=32){
-   g.fillStyle=x%64?"#7a5f40":"#5f4830";g.fillRect(x,0,30,s);
+   g.fillStyle=x%64?"#9c7142":"#7d5830";g.fillRect(x,0,30,s);
    g.fillStyle="rgba(16,10,5,.85)";g.fillRect(x+30,0,2,s);
    for(var i=0;i<26;i++){
     g.strokeStyle="rgba("+(20+hash(x,i)*40|0)+","
@@ -187,31 +189,31 @@ function woodTex(){
 }
 function stoneTex(){
  return makeTex(256,function(g,s){
-  g.fillStyle="#6a6e73";g.fillRect(0,0,s,s);
+  g.fillStyle="#7d7264";g.fillRect(0,0,s,s);
   var rows=5;
   for(var r=0;r<rows;r++){
    var y=r*s/rows,off=(r%2)*42;
    for(var x=-1;x<4;x++){
     var bx=x*84+off,bw=80,bh=s/rows-4;
-    var v=102+hash(r,x+4)*34;
-    g.fillStyle="rgb("+(v|0)+","+((v+2)|0)+","+((v+6)|0)+")";
+    var v=136+hash(r,x+4)*38;
+    g.fillStyle="rgb("+(v|0)+","+((v-8)|0)+","+((v-26)|0)+")";
     g.fillRect(bx+2,y+2,bw,bh);
     for(var i=0;i<130;i++){
-     g.fillStyle=hash(i,r+x)>0.5?"rgba(210,214,218,.10)"
-      :"rgba(8,9,11,.20)";
+     g.fillStyle=hash(i,r+x)>0.5?"rgba(255,244,214,.14)"
+      :"rgba(74,52,26,.20)";
      g.fillRect(bx+3+hash(i*2,r)*76,y+3+hash(r,i*3)*(bh-4),
       1+hash(i,x)*3,1+hash(x,i)*2);
     }
    }
   }
-  g.fillStyle="rgba(12,12,13,.9)";
+  g.fillStyle="rgba(52,46,40,.9)";
   for(var r2=0;r2<=rows;r2++)g.fillRect(0,r2*s/rows-2,s,4);
  },[1,1]);
 }
 function sailTex(){
  return makeTex(128,function(g,s){
   for(var x=0;x<s;x+=16){
-   g.fillStyle=(x/16)%2?"#96504a":"#c9bda2";g.fillRect(x,0,16,s);
+   g.fillStyle=(x/16)%2?"#0e9a8a":"#fff3d6";g.fillRect(x,0,16,s);
   }
   for(var i=0;i<900;i++){
    g.fillStyle="rgba(20,14,8,"+(.08+hash(i,4)*.22)+")";
@@ -231,40 +233,71 @@ function spriteTex(){
 
 /* ---------- materiaux + geometries partagees, pools instances ---- */
 var MATS={},GEOS={},POOLS={};
-function std(o){return new THREE.MeshStandardMaterial(o)}
+function std(o){
+ /* qualite legere : Lambert (beaucoup moins cher que Standard
+    + normal maps sur GPU faible / rendu logiciel), meme design */
+ if(quality>=2||(window.DTPerf&&DTPerf.lite&&DTPerf.lite())){
+  var l={color:o.color};
+  if(o.map)l.map=o.map;
+  if(o.emissive){l.emissive=o.emissive;
+   l.emissiveIntensity=o.emissiveIntensity||1}
+  if(o.side)l.side=o.side;
+  if(o.transparent){l.transparent=true;l.opacity=o.opacity}
+  if(o.depthWrite===false)l.depthWrite=false;
+  return new THREE.MeshLambertMaterial(l);
+ }
+ return new THREE.MeshStandardMaterial(o);
+}
 function buildAssets(){
  var nrm=normalTex([1,1],3,2.2);
  var wood=woodTex(),stone=stoneTex();
  MATS={
   stone:std({map:stone,normalMap:nrm,normalScale:new THREE.Vector2(.5,.5),
-   color:0xe2e6e9,roughness:.94}),
-  stoneDark:std({map:stone,normalMap:nrm,color:0xb8bec4,roughness:.97}),
-  granite:std({normalMap:nrm,color:0x969a9e,roughness:.98,flatShading:true}),
-  wood:std({map:wood,normalMap:nrm,color:0xe8cca2,roughness:.92}),
-  woodDark:std({map:wood,normalMap:nrm,color:0xbd986e,roughness:.95}),
-  roofSlate:std({normalMap:nrm,color:0x707c87,roughness:.9,flatShading:true}),
-  roofWood:std({map:wood,color:0xa07c56,roughness:.96,flatShading:true}),
-  iron:std({color:0x54575a,roughness:.55,metalness:.65}),
-  gold:std({color:0xc39c48,roughness:.42,metalness:.75}),
+   color:0xd9c9ae,roughness:.92}),
+  stoneDark:std({map:stone,normalMap:nrm,color:0xb7a582,roughness:.95}),
+  granite:std({normalMap:nrm,color:0xa99572,roughness:.98,flatShading:true}),
+  wood:std({map:wood,normalMap:nrm,color:0xe8c493,roughness:.9}),
+  woodDark:std({map:wood,normalMap:nrm,color:0xc08a4e,roughness:.93}),
+  roofSlate:std({normalMap:nrm,color:0x7b2fbf,roughness:.62,flatShading:true}), /* toits violets du design d'origine */
+  roofWood:std({map:wood,color:0xd96a35,roughness:.85,flatShading:true}), /* tuiles terracotta */
+  iron:std({color:0x6b5a8a,roughness:.45,metalness:.6}),
+  gold:std({color:0xffc93c,roughness:.3,metalness:.85}),
   banner:std({color:0xffffff,roughness:.9,side:THREE.DoubleSide}),
-  flame:new THREE.MeshStandardMaterial({color:0xff7a26,
+  flame:std({color:0xff7a26,
    emissive:0xff5a00,emissiveIntensity:2.4,roughness:.6}),
-  emberCore:new THREE.MeshStandardMaterial({color:0xffc36b,
+  emberCore:std({color:0xffc36b,
    emissive:0xff9a2a,emissiveIntensity:3.2,roughness:.6}),
-  leaf:std({color:0xffffff,roughness:.96,flatShading:true}),
+  leaf:std({color:0x8fce9e,roughness:.96,flatShading:true}),
   trunk:std({map:wood,color:0xa67f57,roughness:.97}),
   rock:std({normalMap:nrm,color:0xffffff,roughness:.98,flatShading:true}),
-  crystal:std({color:0x8a72a8,roughness:.32,metalness:.15,
-   emissive:0x2a1c44,emissiveIntensity:.7,flatShading:true}),
-  beast:std({color:0x6b6154,roughness:.95,flatShading:true}),
-  bone:std({color:0xcabfa6,roughness:.9}),
-  tent:std({color:0xa08c6c,roughness:.97,flatShading:true}),
-  field:std({color:0x8a854e,roughness:1}),
-  dome:new THREE.MeshStandardMaterial({color:0xa8c8d8,transparent:true,
-   opacity:.07,roughness:.15,metalness:.1,depthWrite:false}),
+  crystal:std({color:0xb45cff,roughness:.25,metalness:.15,
+   emissive:0x5a1e9e,emissiveIntensity:.9,flatShading:true}),
+  beast:std({color:0x8a6a4a,roughness:.95,flatShading:true}),
+  bone:std({color:0xfff0d0,roughness:.9}),
+  tent:std({color:0xf0dfba,roughness:.95,flatShading:true}),
+  field:std({color:0x9ab54e,roughness:1}),
+  /* DOME DE PROTECTION (demande Johan 21/12, « le dome ») :
+     bulle bleutee translucide a facettes hexagonales, bien
+     visible par-dessus le chateau peint, qui reste lisible
+     dessous. Materiau basic = jamais assombri par la lumiere. */
+  dome:new THREE.MeshBasicMaterial({color:0x4fcdf5,transparent:true,
+   opacity:.26,side:THREE.DoubleSide,depthWrite:false,depthTest:false}),
+  domeWire:new THREE.MeshBasicMaterial({color:0xd6f6ff,transparent:true,
+   opacity:.8,wireframe:true,depthWrite:false,depthTest:false}),
+  domeRing:new THREE.MeshBasicMaterial({color:0x8fecff,transparent:true,
+   opacity:1,side:THREE.DoubleSide,depthWrite:false,depthTest:false}),
   sail:std({map:sailTex(),roughness:.94,side:THREE.DoubleSide})
  };
  flameMat=MATS.flame;
+ /* muraille : pierre repetee le long du segment, fini les
+    planches beiges etirees sur 4 unites */
+ var wallTex=stone.clone();wallTex.needsUpdate=true;
+ wallTex.repeat.set(3,1);
+ MATS.wall=std({map:wallTex,normalMap:nrm,
+  normalScale:new THREE.Vector2(.5,.5),
+  color:0xcabfa8,roughness:.95});
+ MATS.wallDark=std({map:wallTex,normalMap:nrm,
+  color:0xa99a80,roughness:.97});
  /* prisme a toit en batiere (section triangulaire, longueur X) */
  function prismGeo(){
   var v=[[-.5,0,-.5],[.5,0,-.5],[.5,0,.5],[-.5,0,.5],
@@ -314,7 +347,9 @@ function buildAssets(){
   cone6:new THREE.ConeGeometry(.5,1,6),
   spike:new THREE.ConeGeometry(.5,1,6),
   sphere:new THREE.SphereGeometry(.5,10,7),
-  dome:new THREE.SphereGeometry(.5,18,10,0,Math.PI*2,0,Math.PI/2),
+  /* 12 meridiens x 6 paralleles : facettes hexagonales lisibles */
+  dome:new THREE.SphereGeometry(.5,12,6,0,Math.PI*2,0,Math.PI/2),
+  domeRing:new THREE.RingGeometry(.42,.5,36),
   rock:new THREE.DodecahedronGeometry(.5,0),
   prism:prismGeo(),
   disc:new THREE.CylinderGeometry(.5,.5,1,14),
@@ -360,6 +395,13 @@ function makePools(){
  pool("eTent",GEOS.prism,MATS.tent,300);
  pool("eField",GEOS.box,MATS.field,300,false);
  pool("eDome",GEOS.dome,MATS.dome,160,false);
+ pool("eDomeWire",GEOS.dome,MATS.domeWire,160,false);
+ pool("eDomeRing",GEOS.domeRing,MATS.domeRing,160,false);
+ /* le dome se dessine APRES les chateaux peints (sprites ordre 5) :
+    la bulle recouvre le chateau sans le cacher */
+ POOLS.eDome.im.renderOrder=9;
+ POOLS.eDomeWire.im.renderOrder=10;
+ POOLS.eDomeRing.im.renderOrder=8;
  pool("eDisc",GEOS.disc,MATS.stoneDark,300);
  pool("eTrunk",GEOS.cyl,MATS.trunk,420);
  pool("eLeaf",GEOS.cone,MATS.leaf,980);
@@ -369,7 +411,7 @@ function makePools(){
 var ENTITY_POOLS=["eStone","eStoneD","eWood","eWoodD","eRoofS","eRoofW",
  "eTower","eTowerD","eConeS","eConeW","eSpike","eBanner","eFlame",
  "eCore","eIron","eGold","eCrystal","eRock","eBeast","eBone","eTent",
- "eField","eDome","eDisc","eTrunk","eLeaf"];
+ "eField","eDome","eDomeWire","eDomeRing","eDisc","eTrunk","eLeaf"];
 function resetPools(names){
  for(var i=0;i<names.length;i++){var p=POOLS[names[i]];if(p)p.n=0}
 }
@@ -455,7 +497,85 @@ function desat(hex,f){
  return tmpColor.getHex();
 }
 
-/* ---------- pieces d'architecture adulte -------------------------- */
+
+/* ---------- images peintes de Johan en billboards 3D ----------
+   Chateaux (castle-1..4, skins, forteresse royale), heros
+   principal et monture en tete de marche : ses vraies images
+   detourees, posees dans la scene 3D. Textures en cache,
+   sprites en pool : aucun chargement ni allocation par image. */
+function paintedTex(src){
+ var rec=texCache[src];
+ if(rec){
+  /* un echec de chargement (reseau) ne doit JAMAIS condamner le
+     chateau peint aux blocs de repli : on reessaie toutes les 4 s */
+  if(rec.failed&&!rec.tex&&performance.now()>rec.retryAt){
+   rec.failed=false;loadPainted(src,rec);
+  }
+  return rec;
+ }
+ rec={tex:null,aspect:.75,failed:false,retryAt:0};
+ texCache[src]=rec;
+ loadPainted(src,rec);
+ return rec;
+}
+function loadPainted(src,rec){
+ try{
+  new THREE.TextureLoader().load(src,function(t){
+   t.colorSpace=THREE.SRGBColorSpace;
+   t.anisotropy=Math.min(4,renderer?renderer.capabilities
+    .getMaxAnisotropy():4);
+   rec.tex=t;rec.failed=false;
+   if(t.image&&t.image.width)
+    rec.aspect=t.image.width/t.image.height;
+   shadowDirty=true;
+   entitiesDirty=true; /* le chateau peint remplace le repli tout de suite */
+  },undefined,function(){
+   rec.failed=true;rec.retryAt=performance.now()+4000;
+  });
+ }catch(e){rec.failed=true;rec.retryAt=performance.now()+4000}
+}
+function makePaintedSprite(order){
+ var mat=new THREE.SpriteMaterial({transparent:true,depthWrite:false,
+  alphaTest:.05});
+ var sp=new THREE.Sprite(mat);
+ sp.center.set(.5,0); /* ancre au sol */
+ sp.renderOrder=order;
+ sp.visible=false;
+ scene.add(sp);
+ return sp;
+}
+function buildCastleSprites(){
+ for(var i=0;i<80;i++)castleSprites.push(makePaintedSprite(5));
+ /* prechargement des 4 chateaux + forteresse : premiere
+    ouverture du Monde deja belle, sans clignotement */
+ ["assets/buildings/castle-1.png","assets/buildings/castle-2.png",
+  "assets/buildings/castle-3.png","assets/buildings/castle-4.png",
+  "assets/buildings/forteresse-royale.png"].forEach(paintedTex);
+}
+function castleBillboard(src,ex,ey,h,width){
+ if(castleSpriteN>=castleSprites.length)return false;
+ var rec=paintedTex(src);
+ if(!rec.tex)return false; /* repli pierre/toits violets en attendant */
+ var sp=castleSprites[castleSpriteN++];
+ sp.material.map=rec.tex;
+ sp.material.color.setHex(0xffffff);
+ sp.material.opacity=rec.tex?1:0;
+ sp.material.needsUpdate=true;
+ sp.position.set((ex-MAP_W/2)/100,h-.04,
+  (ey-MAP_H/2)/100*STRETCH);
+ sp.scale.set(width,width/Math.max(.3,rec.aspect),1);
+ sp.visible=!!rec.tex;
+ return true;
+}
+function palmTree(ex,ey,h,a,lx,lz,s){
+ emit("eTrunk",ex,ey,h,a,lx,.34*s,lz,.08*s,.7*s,.08*s,.16,0,.12);
+ emit("eLeaf",ex,ey,h,a,lx+.1*s,.78*s,lz,.68*s,.3*s,.68*s,
+  0,a,0,0x1f8a4c);
+ emit("eLeaf",ex,ey,h,a,lx+.1*s,.94*s,lz,.46*s,.26*s,.46*s,
+  0,a+1.2,0,0x2aa85e);
+}
+
+/* ---------- pieces du design tropical d'origine ---------------- */
 function brazier(ex,ey,h,a,lx,lz,s){
  if(LOD>=3)return; /* vue strategique : pas de micro-detail */
  s=s||1;
@@ -466,9 +586,10 @@ function brazier(ex,ey,h,a,lx,lz,s){
 }
 function banner(ex,ey,h,a,lx,ly,lz,color,s){
  s=s||1;
- emit("eWoodD",ex,ey,h,a,lx,ly,lz,.05*s,1.1*s,.05*s);
- emit("eBanner",ex,ey,h,a,lx+.17*s,ly+.32*s,lz,.34*s,.5*s,.03*s,
-  0,0,0,desat(color,.55));
+ emit("eWoodD",ex,ey,h,a,lx,ly,lz,.065*s,1.1*s,.065*s);
+ emit("eGold",ex,ey,h,a,lx,ly+.58*s,lz,.11*s,.11*s,.11*s);
+ emit("eBanner",ex,ey,h,a,lx+.17*s,ly+.32*s,lz,.34*s,.46*s,.03*s,
+  0,0,0,color); /* couleur de clan pleine, design d'origine */
 }
 function palisade(ex,ey,h,a,radius,gapAngle,n,ht){
  if(LOD>=3)return; /* vue strategique : silhouette seulement */
@@ -491,43 +612,74 @@ function house(ex,ey,h,a,lx,lz,w,d,ht,roofPool,wallPool){
 function watchTower(ex,ey,h,a,lx,lz,r,ht,stonePool){
  emit(stonePool||"eTower",ex,ey,h,a,lx,ht/2,lz,r*2,ht,r*2);
  emit("eWoodD",ex,ey,h,a,lx,ht+.09,lz,r*2.35,.18,r*2.35);
- emit("eConeS",ex,ey,h,a,lx,ht+.18+r*1.05,lz,r*2.7,r*2.1,r*2.7);
+ emit("eConeS",ex,ey,h,a,lx,ht+.18+r*.85,lz,r*2.25,r*1.7,r*2.25);
+ emit("eGold",ex,ey,h,a,lx,ht+.18+r*1.82,lz,.1,.22,.1);
  emit("eCore",ex,ey,h,a,lx,ht*.72,lz+r*.92,.12,.17,.04);
 }
 function keep(ex,ey,h,a,s,roofPool){
- emit("eStone",ex,ey,h,a,0,.5*s,0,1.05*s,1*s,.9*s);
- emit("eStoneD",ex,ey,h,a,0,1.04*s,0,1.16*s,.14*s,1*s);
- emit(roofPool||"eRoofS",ex,ey,h,a,0,1.1*s,0,1.02*s,.62*s,.92*s);
- emit("eWoodD",ex,ey,h,a,.16*s,.34*s,.46*s,.3*s,.68*s,.05*s);
- emit("eCore",ex,ey,h,a,-.28*s,.68*s,.46*s,.14*s,.2*s,.04*s);
- emit("eCore",ex,ey,h,a,.34*s,.68*s,.46*s,.14*s,.2*s,.04*s);
+ emit("eStone",ex,ey,h,a,0,.55*s,0,1.1*s,1.1*s,.95*s);
+ emit("eStoneD",ex,ey,h,a,0,1.13*s,0,1.22*s,.12*s,1.05*s);
+ /* grand toit violet pointu + faite dore, comme ses chateaux */
+ emit(roofPool||"eRoofS",ex,ey,h,a,0,1.16*s,0,1.14*s,.85*s,1.02*s);
+ emit("eGold",ex,ey,h,a,0,2.02*s,0,1.16*s,.07*s,.09*s);
+ emit("eGold",ex,ey,h,a,-.55*s,2.1*s,0,.09*s,.24*s,.09*s);
+ emit("eGold",ex,ey,h,a,.55*s,2.1*s,0,.09*s,.24*s,.09*s);
+ emit("eWoodD",ex,ey,h,a,.14*s,.36*s,.49*s,.3*s,.72*s,.05*s);
+ emit("eCore",ex,ey,h,a,-.3*s,.74*s,.49*s,.15*s,.22*s,.04*s);
+ emit("eCore",ex,ey,h,a,.38*s,.74*s,.49*s,.15*s,.22*s,.04*s);
+ emit("eCore",ex,ey,h,a,-.3*s,.34*s,.49*s,.13*s,.18*s,.04*s);
 }
 function fortress(ex,ey,h,a,s,color,opts){
  opts=opts||{};
- palisade(ex,ey,h,a,.98*s,Math.PI/2,18,.55*s);
- keep(ex,ey,h,a,s);
- watchTower(ex,ey,h,a,-.72*s,-.55*s,.24*s,1.25*s);
- watchTower(ex,ey,h,a,.72*s,-.55*s,.24*s,1.25*s);
- if(opts.big){
-  watchTower(ex,ey,h,a,-.78*s,.5*s,.2*s,1.02*s,"eTowerD");
-  watchTower(ex,ey,h,a,.78*s,.5*s,.2*s,1.02*s,"eTowerD");
+ /* terrasse de pierre claire + liseré d'or : le chateau peint
+    de Johan est pose dessus, lisible a tous les zooms */
+ var src=opts.art||null;
+ var w=opts.width||(2.9*s);
+ /* socle de pierre sable discret sous le chateau peint d'origine,
+    sans gros disque dore : on voit le chateau, pas la terrasse */
+ emit("eDisc",ex,ey,h,a,0,.035*s,0,w*1.02,.07*s,w*1.02);
+ var painted=src?castleBillboard(src,ex,ey,h+.05*s,w):false;
+ if(!painted){
+  /* repli temporaire dans le MEME design que ses anciens
+     chateaux : pierre claire, toits violets pointus, dorures,
+     fenetres chaudes — jamais des blocs gris */
+  keep(ex,ey,h+.05*s,a,s*1.3);
+  watchTower(ex,ey,h,a,-.88*s,-.45*s,.3*s,1.75*s);
+  watchTower(ex,ey,h,a,.88*s,-.45*s,.3*s,1.75*s);
+  watchTower(ex,ey,h,a,0,-.78*s,.34*s,2.15*s);
+  house(ex,ey,h,a,-.62*s,.55*s,.55*s,.45*s,.46*s,"eRoofS","eStone");
+  house(ex,ey,h,a,.64*s,.57*s,.5*s,.4*s,.42*s,"eRoofS","eStone");
  }
- house(ex,ey,h,a,-.55*s,.42*s,.52*s,.42*s,.42*s,"eRoofW","eWood");
- house(ex,ey,h,a,.58*s,.45*s,.46*s,.38*s,.38*s,"eRoofW","eWoodD");
- /* portail bois sombre + braseros */
- emit("eWoodD",ex,ey,h,a,-.3*s,.34*s,.98*s,.1*s,.68*s,.1*s);
- emit("eWoodD",ex,ey,h,a,.3*s,.34*s,.98*s,.1*s,.68*s,.1*s);
- emit("eWoodD",ex,ey,h,a,0,.72*s,.98*s,.72*s,.1*s,.12*s);
- brazier(ex,ey,h,a,-.48*s,1.05*s,.9*s);
- brazier(ex,ey,h,a,.48*s,1.05*s,.9*s);
- banner(ex,ey,h,a,0,1.95*s,0,color,1.15*s);
- if(opts.dome)
-  emit("eDome",ex,ey,h,a,0,.02,0,2.5*s,1.75*s,2.5*s);
- emitters.push({x:ex,y:ey,h:h+1.35*s});
+ /* bannieres de clan + braseros + palmiers, aux cotes du
+    chateau peint (jamais par-dessus son image) */
+ banner(ex,ey,h,a,-w*.6,1.05*s,w*.3,color,1.15*s);
+ banner(ex,ey,h,a,w*.6,1.05*s,w*.3,color,1.15*s);
+ brazier(ex,ey,h,a,-w*.36,w*.52,.95*s);
+ brazier(ex,ey,h,a,w*.36,w*.52,.95*s);
+ if(LOD<3){
+  palmTree(ex,ey,h,a,-w*.64,-.35*s,.95*s);
+  palmTree(ex,ey,h,a,w*.66,-.2*s,.85*s);
+ }
+ if(opts.big&&LOD<2){
+  /* fontaine doree devant le chateau du joueur / royal */
+  emit("eDisc",ex,ey,h,a,0,.1*s,1.32*s,.72*s,.2*s,.72*s,0,0,0,0xffc93c);
+  emit("eCrystal",ex,ey,h,a,0,.42*s,1.32*s,.2*s,.5*s,.2*s);
+ }
+ if(opts.dome){
+  /* LE DOME : bulle bleutee hexagonale par-dessus tout le
+     chateau (diametre 1,55x sa largeur, hauteur au-dessus des
+     fleches), anneau lumineux au sol, facettes en fil clair.
+     Chateau lisible dessous, protection impossible a manquer. */
+  var dd=w*1.9,dh=w*2.05;
+  emit("eDome",ex,ey,h,a,0,.02,0,dd,dh*2,dd);
+  if(LOD<3)emit("eDomeWire",ex,ey,h,a,0,.02,0,dd*1.002,dh*2.004,dd*1.002);
+  emit("eDomeRing",ex,ey,h,0,0,.06*s,0,dd,dd*STRETCH,1,-Math.PI/2,0,0);
+ }
+ emitters.push({x:ex,y:ey,h:h+1.5*s});
 }
 function gateModel(ex,ey,h,a,zone,color){
- var s=zone===3?1.28:1.12;
- var accent=zone===3?"#a85a78":"#b08a3a"; /* roses / dorees, desaturees */
+ var s=zone===3?1.12:.98;
+ var accent=zone===3?"#b45cff":"#ffc93c"; /* violet royal / or */
  watchTower(ex,ey,h,a,-.78*s,0,.34*s,1.55*s);
  watchTower(ex,ey,h,a,.78*s,0,.34*s,1.55*s);
  emit("eStone",ex,ey,h,a,0,1.28*s,0,1.35*s,.42*s,.62*s);
@@ -571,6 +723,7 @@ function temple(ex,ey,h,a,s,color){
  }
  emit("eStone",ex,ey,h,a,0,1.28*s,0,1.45*s,.16*s,1.05*s);
  emit("eRoofS",ex,ey,h,a,0,1.36*s,0,1.4*s,.5*s,1.02*s);
+ emit("eGold",ex,ey,h,a,0,1.62*s,.0,1.46*s,.07*s,1.08*s);
  emit("eGold",ex,ey,h,a,0,1.95*s,0,.1*s,.3*s,.1*s);
  brazier(ex,ey,h,a,-.62*s,.62*s,1*s);
  brazier(ex,ey,h,a,.62*s,.62*s,1*s);
@@ -594,8 +747,13 @@ function mineModel(ex,ey,h,a,s,color,crystal){
  brazier(ex,ey,h,a,.72*s,.6*s,.8*s);
  banner(ex,ey,h,a,-.72*s,1*s,.3*s,color,.85*s);
 }
-function beast(ex,ey,h,a,s,tier){
- var dark=tier>=2?0x4d443c:tier===1?0x5d4f3d:0x665a4a;
+function beast(ex,ey,h,a,s,tier,kind){
+ var KIND_COL={crab:0xc4502e,spider:0x5a3a7a,snake:0x3e8a3a,
+  tiger:0xd9822e,panther:0x3a3444,scorpion:0x8a5a2e,
+  gorilla:0x4a3a30,croc:0x4a7a3a,boar:0x7a5c3e,parrot:0x2ea86a,
+  golem:0x7a6a8a,kraken:0x2e8a9a,octopus:0xb04a8a,jelly:0x7ab8e8,
+  shark:0x6a8aa8};
+ var dark=KIND_COL[kind]||(tier>=2?0x6b5138:tier===1?0x7a5c3e:0x86684a);
  emit("eBeast",ex,ey,h,a,0,.42*s,0,1.05*s,.72*s,.58*s,0,0,0,dark);
  emit("eBeast",ex,ey,h,a,.58*s,.58*s,0,.52*s,.5*s,.46*s,0,0,-.2,dark);
  emit("eBone",ex,ey,h,a,.62*s,.92*s,-.2*s,.13*s,.5*s,.13*s,.5,0,-.5);
@@ -631,9 +789,9 @@ function resModel(ex,ey,h,a,s,cur){
    var th=(1.15+hash(i*3,ey)*.7)*s;
    emit("eTrunk",ex,ey,h,a,lx,th*.22,lz,.13*s,th*.45,.13*s);
    emit("eLeaf",ex,ey,h,a,lx,th*.62,lz,.62*s,th*.85,.62*s,
-    0,hash(i,ey)*3,0,0x4c613c);
+    0,hash(i,ey)*3,0,0x1f8a4c);
    emit("eLeaf",ex,ey,h,a,lx,th*.92,lz,.42*s,th*.6,.42*s,
-    0,hash(ey,i)*3,0,0x556b43);
+    0,hash(ey,i)*3,0,0x2aa85e);
   }
   return;
  }
@@ -650,7 +808,7 @@ function resModel(ex,ey,h,a,s,cur){
     (hash(ey,k)-.5)*1.05*s,(.55+hash(k,ey)*.5)*s,
     (.5+hash(ex,k)*.55)*s,(.55+hash(k*2,ex)*.4)*s,
     hash(k,1)*.6,hash(k,2)*3,hash(k,3)*.6,
-    cur==="iron"?0x77675a:0x8b8f93);
+    cur==="iron"?0xa87a4a:0xcbb28f);
   if(cur==="iron")for(var j=0;j<4;j++)
    emit("eGold",ex,ey,h,a,(hash(j,ey)-.5)*s,.55*s,(hash(ex,j)-.5)*s,
     .1*s,.08*s,.1*s,0,j,0);
@@ -723,12 +881,12 @@ function terrainGeo(cx,cy,seg){
 }
 function buildTerrainAssets(){
  TERRAIN_COLORS={
-  olive:new THREE.Color(0x7d8a52),olive2:new THREE.Color(0x687847),
-  wet:new THREE.Color(0x715c40),granite:new THREE.Color(0x92969a),
-  shore:new THREE.Color(0xa68d63),bed:new THREE.Color(0x425e66),
-  dry:new THREE.Color(0x9c8f5e)};
- var detail=noiseTex("#d6d0c0",["#b3ac9a","#ece6d6","#98917e",
-  "#c2baa6"],[1,1],11);
+  olive:new THREE.Color(0x3f8f3c),olive2:new THREE.Color(0x2c6e30),
+  wet:new THREE.Color(0xa39054),granite:new THREE.Color(0xb09a72),
+  shore:new THREE.Color(0xeed9a0),bed:new THREE.Color(0x1b7f96),
+  dry:new THREE.Color(0x93a856)};
+ var detail=noiseTex("#c9cfa4",["#a8b57e","#ddd8b8","#8a9a5e",
+  "#c2bc98"],[1,1],11);
  detail.colorSpace=THREE.SRGBColorSpace;
  var nrm=normalTex([1,1],8,2.6);
  terrainMat=new THREE.MeshStandardMaterial({map:detail,
@@ -739,10 +897,10 @@ function buildTerrainAssets(){
  /* eau profonde bleu-acier : un seul plan redimensionne au
     rectangle visible, jamais plus grand que l'ecran + marge */
  waterNorm=normalTex([40,28],23,1.6);
- waterMat=new THREE.MeshStandardMaterial({color:0x33606f,
+ waterMat=new THREE.MeshStandardMaterial({color:0x14a8c0,
   normalMap:waterNorm,normalScale:new THREE.Vector2(.7,.7),
-  roughness:.16,metalness:.28,transparent:true,opacity:.94});
- waterMatLite=new THREE.MeshLambertMaterial({color:0x33606f,
+  roughness:.14,metalness:.2,transparent:true,opacity:.93});
+ waterMatLite=new THREE.MeshLambertMaterial({color:0x14a8c0,
   transparent:true,opacity:.94});
  water=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
   quality>=3?waterMatLite:waterMat);
@@ -787,8 +945,8 @@ function buildWalls(){
   var k=cy*CHX+cx;
   if(!byChunk[k]){
    byChunk[k]=chunkPools([
-    ["wStone",GEOS.box,MATS.stone,180],
-    ["wCrenel",GEOS.box,MATS.stoneDark,180],
+    ["wStone",GEOS.box,MATS.wall,180],
+    ["wCrenel",GEOS.box,MATS.wallDark,180],
     ["wTower",GEOS.cyl,MATS.stoneDark,28],
     ["wCone",GEOS.cone,MATS.roofSlate,28],
     ["wFlame",GEOS.cone6,MATS.flame,28,false]]);
@@ -931,7 +1089,7 @@ function buildNatureChunk(cx,cy,band){
  cp.lastUse=++natureClock;
  poolOverride=cp.ov;
  var step=NATURE_STEP[band],sem=NATURE_SEM[band];
- var density=quality>=2?.55:1;
+ var density=quality>=3?.12:quality>=2?.28:1;
  var x0=cx*CHUNK,x1=Math.min(MAP_W,x0+CHUNK);
  var y0=cy*CHUNK,y1=Math.min(MAP_H,y0+CHUNK);
  for(var gx=Math.floor(x0/step);gx*step<x1;gx++)
@@ -947,14 +1105,16 @@ function buildNatureChunk(cx,cy,band){
      clearOfEntities(x,y,300)&&!nearWall(x,y)){
    var th=(1.55+hsh*1.05)*sem;
    var baseH=heightAt(x,y);
-   var tone=[0x4f6540,0x5a7048,0x465c39,0x637a4e][(hsh*4)|0];
-   emit("tTrunk",x,y,baseH,0,0,th*.2,0,.14*sem,th*.42,.14*sem);
-   emit("tLeaf",x,y,baseH,0,0,th*.52,0,.78*sem,th*.72,.78*sem,
+   var tone=[0x1f8a4c,0x27985a,0x1c7d55,0x35a862][(hsh*4)|0];
+   /* palmier : tronc fin incline, couronne large et plate */
+   emit("tTrunk",x,y,baseH,0,0,th*.26,0,.11*sem,th*.55,.11*sem,
+    .12,0,.09);
+   emit("tLeaf",x,y,baseH,0,.1*sem,th*.6,0,.88*sem,th*.34,.88*sem,
     0,hsh*6.28,0,tone);
-   emit("tLeaf",x,y,baseH,0,0,th*.78,0,.56*sem,th*.6,.56*sem,
+   emit("tLeaf",x,y,baseH,0,.1*sem,th*.76,0,.72*sem,th*.3,.72*sem,
     0,hsh*9.4,0,tone);
    if(band<2)
-    emit("tLeaf",x,y,baseH,0,0,th*1.0,0,.34*sem,th*.48,.34*sem,
+    emit("tLeaf",x,y,baseH,0,.1*sem,th*.9,0,.42*sem,th*.26,.42*sem,
      0,hsh*4.2,0,tone);
    if(hsh>.72&&band<2){
     var x2=x+150,y2=y+90;
@@ -966,19 +1126,19 @@ function buildNatureChunk(cx,cy,band){
     }
    }
   }else if(d>0.4&&hsh>.9&&clearOfEntities(x,y,260)){
-   var rs=(.7+hsh*.9)*sem;
+   var rs=(.42+hsh*.55)*sem;
    var cliff=d<2.2?1.5:1;
    emit("nRock",x,y,heightAt(x,y),0,0,rs*.32*cliff,0,
     rs*1.25,rs*.85*cliff,rs,
     hash(gx,gy)*.7,hsh*6.28,hash(gy,gx)*.6,
-    [0x92969a,0xa0a4a8,0x84898e][(hsh*3)|0]);
+    [0x9a8a72,0xa89880,0x8a7a64][(hsh*3)|0]);
    if(hsh>.96&&band<2)
     emit("nRock",x+180,y+120,heightAt(x+180,y+120),0,0,rs*.2,0,
-     rs*.7,rs*.55,rs*.6,.4,hsh*9,.3,0x7d8185);
+     rs*.7,rs*.55,rs*.6,.4,hsh*9,.3,0x8a7a64);
   }else if(band<2&&quality<2&&d>1.2&&hsh>.62&&hsh<.78&&
      clearOfEntities(x,y,220)&&!nearWall(x,y)){
    emit("nGrass",x,y,heightAt(x,y),0,0,.14*sem,0,.42*sem,.3*sem,
-    .42*sem,0,hsh*6.28,0,hsh>.7?0x7d8a52:0x687847);
+    .42*sem,0,hsh*6.28,0,hsh>.7?0x35a862:0x27985a);
   }
  }
  poolOverride=null;
@@ -1058,7 +1218,9 @@ function syncChunks(){
  for(cy=viewCy0;cy<=viewCy1;cy++)for(cx=viewCx0;cx<=viewCx1;cx++){
   var rec=terrainChunk(cx,cy); /* basse resolution immediate */
   if(LOD<3){
-   if(!rec.hi)queueBuild("terrain",cx,cy,0,true);
+   if(quality<3&&!rec.hi)queueBuild("terrain",cx,cy,0,true);
+   /* nature meme en qualite minimale, mais tres eparse :
+      la carte ne doit jamais etre un gazon vide */
    if(!natureCache[natureKey(cx,cy,LOD)])
     queueBuild("nature",cx,cy,LOD,true);
   }
@@ -1071,7 +1233,7 @@ function syncChunks(){
    if(cx<0||cy<0||cx>=CHX||cy>=CHY)continue;
    var r2=terrainChunks[cy*CHX+cx];
    if(!r2||!r2.hi)queueBuild("terrain",cx,cy,0,false);
-   if(!natureCache[natureKey(cx,cy,LOD)])
+   if(quality<3&&!natureCache[natureKey(cx,cy,LOD)])
     queueBuild("nature",cx,cy,LOD,false);
   }
  }
@@ -1097,6 +1259,7 @@ function eachVisible(kind,fn){
 function rebuildEntities(){
  resetPools(ENTITY_POOLS);
  emitters.length=0;
+ castleSpriteN=0;
  function angleFor(id){return (hashStr(id)-.5)*.9}
  eachVisible("players",function(p){
    if(!inView(p.x,p.y))return;
@@ -1104,8 +1267,22 @@ function rebuildEntities(){
    var dome=false;
    try{dome=typeof playerShielded==="function"&&playerShielded(p)}
    catch(e){}
+   /* son chateau peint : le tien avec ton skin, les autres
+      selon leur niveau (castle-1..4 du design d'origine) */
+   var art=null,width=null;
+   try{
+    if(p.me&&typeof ownCastleArt==="function"){
+     art=ownCastleArt();
+     /* anciens chateaux peints, en grand et lisibles (Johan) */
+     width=(185+(typeof S!=="undefined"?(S.castle||1):1)*7)/100*1.5;
+    }else if(typeof castleArtFor==="function"){
+     art=castleArtFor(p.lvl||1);
+     width=(122+(p.lvl||1)*7)/100*1.45;
+    }
+   }catch(e){}
    fortress(p.x,p.y,Math.max(heightAt(p.x,p.y),0),
-    angleFor(p.id),s,clanColor(p.clan),{big:p.me,dome:dome});
+    angleFor(p.id),s,clanColor(p.clan),
+    {big:p.me,dome:dome,art:art,width:width});
  });
  eachVisible("builds",function(b){
   if(!inView(b.x,b.y))return;
@@ -1116,12 +1293,16 @@ function rebuildEntities(){
    for(var i=0;i<6;i++){
     var t=i/6*Math.PI*2;
     emit("eBeast",b.x,b.y,h,a,Math.cos(t)*.8*s,.55*s,Math.sin(t)*.8*s,
-     .3*s,1.5*s,.3*s,Math.sin(t)*.55,0,-Math.cos(t)*.55,0x556266);
+     .3*s,1.5*s,.3*s,Math.sin(t)*.55,0,-Math.cos(t)*.55,0x7b2fbf);
    }
-   emit("eRock",b.x,b.y,h,a,0,.3*s,0,1.2*s,.8*s,1*s,.2,a,.1,0x6d777d);
+   emit("eRock",b.x,b.y,h,a,0,.3*s,0,1.2*s,.8*s,1*s,.2,a,.1,0xcbb28f);
    brazier(b.x,b.y,h,a,0,1.15*s,1.1*s);
-  }else if(b.type==="Fort")
-   fortress(b.x,b.y,h,a,s,col,{big:b.lvl>=8});
+  }else if(b.type==="Fort"){
+   var bart=null;
+   try{if(typeof castleArtFor==="function")bart=castleArtFor(b.lvl||1)}
+   catch(e){}
+   fortress(b.x,b.y,h,a,s,col,{big:b.lvl>=8,art:bart,width:2.7*s});
+  }
   else if(b.type==="Temple")temple(b.x,b.y,h,a,s,col);
   else if(b.type==="Mine")mineModel(b.x,b.y,h,a,s,col,false);
   else if(b.type==="Tour de guet"){
@@ -1155,16 +1336,16 @@ function rebuildEntities(){
  });
  if(inView(MAP_W/2,MAP_H/2)){
   var fh=Math.max(heightAt(MAP_W/2,MAP_H/2),0);
-  fortress(MAP_W/2,MAP_H/2,fh,.4,1.85,"#b08a3a",{big:true});
-  watchTower(MAP_W/2,MAP_H/2,fh,.4,0,-1.7,.42,2.6);
-  banner(MAP_W/2,MAP_H/2,fh,.4,0,4.4,-1.7,"#b08a3a",1.5);
+  fortress(MAP_W/2,MAP_H/2,fh,.4,1.85,"#ffc93c",
+   {big:true,art:"assets/buildings/forteresse-royale.png",width:5.4});
+  banner(MAP_W/2,MAP_H/2,fh,.4,0,4.6,-1.9,"#ffc93c",1.6);
  }
  eachVisible("mobs",function(m){
   if(!m.alive||!inView(m.x,m.y))return;
   var waterMob=["octopus","jelly","shark","kraken"].indexOf(m.kind)>=0;
   var h=waterMob?-0.32:Math.max(heightAt(m.x,m.y),0);
   beast(m.x,m.y,h,angleFor(m.id),
-   (m.tier===2?1.35:m.tier===1?1.12:.92),m.tier);
+   (m.tier===2?1.35:m.tier===1?1.12:.92),m.tier,m.kind);
  });
  /* entites dynamiques du DOM, via les buckets de chunks visibles :
     memes positions que les boutons cliquables, aucune regle touchee */
@@ -1221,15 +1402,17 @@ function rebuildEntities(){
   }
  });
  flushPools(ENTITY_POOLS);
+ for(var ci=castleSpriteN;ci<castleSprites.length;ci++)
+  castleSprites[ci].visible=false;
  shadowDirty=true;
 }
 
 /* ---------- marches : troupe sombre a pied / drakkar sur l'eau ---- */
 function buildMarchPools(){
  soldierPool={
-  body:pool("sBody",GEOS.cyl,MATS.beast,90,true,true),
-  helm:pool("sHelm",GEOS.cone6,MATS.iron,90,true,true),
-  shield:pool("sShield",GEOS.disc,MATS.woodDark,90,true,true),
+  body:pool("sBody",GEOS.cyl,MATS.banner,90,true,true),
+  helm:pool("sHelm",GEOS.cone6,MATS.gold,90,true,true),
+  shield:pool("sShield",GEOS.disc,MATS.banner,90,true,true),
   spear:pool("sSpear",GEOS.cyl,MATS.woodDark,90,true,true),
   banner:pool("sBanner",GEOS.box,MATS.banner,24,false,true),
   ring:new THREE.InstancedMesh(
@@ -1247,6 +1430,17 @@ function buildMarchPools(){
  selRing.rotation.x=-Math.PI/2;
  selRing.visible=false;
  scene.add(selRing);
+ /* tetes de marche peintes : heros principal + sa monture
+    (skin equipe = aura doree), pool fixe, textures en cache */
+ for(var hi=0;hi<14;hi++){
+  var aura=makePaintedSprite(6);
+  aura.material.map=spriteTex();
+  aura.material.alphaTest=0;
+  aura.material.color.setHex(0xffc93c);
+  aura.center.set(.5,.5);
+  headPool.push({mount:makePaintedSprite(7),
+   rider:makePaintedSprite(8),aura:aura});
+ }
  /* drakkars (pool de groupes, max 4 marches en eau visibles) */
  for(var i=0;i<4;i++){
   var g=new THREE.Group();
@@ -1296,9 +1490,16 @@ function updateMarches(){
   updateSelRing();
   return;
  }
+ if(!nMarch){
+  for(var hk=0;hk<headPool.length;hk++){
+   headPool[hk].mount.visible=false;
+   headPool[hk].rider.visible=false;
+   headPool[hk].aura.visible=false;
+  }
+ }
  lastMarchN=nMarch;
  resetPools(MARCH_POOLS);
- var ringN=0,boatN=0,i,g;
+ var ringN=0,boatN=0,headN=0,i,g;
  for(i=0;i<marchPool.length;i++)marchPool[i].visible=false;
  for(var mi=0;mi<nMarch;mi++){
   var m=marches[mi];
@@ -1335,37 +1536,95 @@ function updateMarches(){
     g.rotation.z=reduced?0:Math.sin(elapsed*1.4)*.035;
     g.visible=true;
    }
-   continue;
   }
-  /* colonne : chef + rangs, boucliers et lances, banniere.
-     Vue strategique : anneau + banniere seulement. */
-  if(LOD<3){
-   var ranks=m.mine?7:5;
-   for(i=0;i<ranks;i++){
-    var back=i===0?0:-(.55+Math.floor((i-1)/2)*.5);
-    var side=i===0?0:((i%2)?-.3:.3);
-    var bob=reduced||m.stopped?0:
-     Math.abs(Math.sin(elapsed*7+i*1.3))*.07;
-    var sc=i===0?1.12:.95;
-    emit("sBody",m.pos.x,m.pos.y,baseH+bob,ang,back,.34*sc,side,
-     .34*sc,.68*sc,.34*sc);
-    emit("sHelm",m.pos.x,m.pos.y,baseH+bob,ang,back,.82*sc,side,
-     .36*sc,.34*sc,.36*sc);
-    emit("sShield",m.pos.x,m.pos.y,baseH+bob,ang,back+.16*sc,.42*sc,
-     side-.2*sc,.44*sc,.05*sc,.44*sc,Math.PI/2,0,0);
-    emit("sSpear",m.pos.x,m.pos.y,baseH+bob,ang,back-.05*sc,.72*sc,
-     side+.22*sc,.045*sc,1.35*sc,.045*sc,0,0,.16);
+  /* TETE DE MARCHE : ton heros principal SUR SA MONTURE,
+     images peintes de Johan, skin equipe = aura doree.
+     Sur l'eau : le heros reste visible sur le bateau. */
+  var head=headPool[headN<14?headN++:13];
+  var leaderId=null,mountId=m.mountId||null,skinOn=false;
+  try{
+   leaderId=(typeof marchLeaderId==="function")
+    ?marchLeaderId(m):(m.heroId||"s2f");
+   if(!mountId&&typeof marchMountId==="function")
+    mountId=marchMountId(m);
+   skinOn=!!(m.mine&&mountId
+    &&typeof mountSkinOn==="function"&&mountSkinOn(mountId));
+  }catch(e){}
+  var flip=(m._flip!=null?m._flip:(Math.cos(ang)<-0.18?-1:1));
+  var gallop=(reduced||m.stopped)?0:Math.abs(Math.sin(elapsed*8.5))*.06;
+  var hx=(m.pos.x-MAP_W/2)/100,hz=(m.pos.y-MAP_H/2)/100*STRETCH;
+  var big=m.mine?1.18:1;
+  if(head){
+   var mRec=mountId?paintedTex("assets/montures/"+mountId+".webp"):null;
+   var rRec=leaderId?paintedTex("assets/sprites/"+leaderId+".png"):null;
+   var mw=(skinOn?2.15:2.0)*big;
+   head.mount.visible=!onWater&&!!(mRec&&mRec.tex);
+   if(mRec&&mRec.tex){
+    head.mount.material.map=mRec.tex;
+    head.mount.material.color.setHex(skinOn?0xffe9b0:0xffffff);
+    head.mount.material.needsUpdate=true;
+    head.mount.position.set(hx,baseH+.02+gallop,hz);
+    head.mount.scale.set(flip*mw,mw/Math.max(.4,mRec.aspect),1);
+   }
+   var rh=(onWater?1.1:1.34)*big;
+   head.rider.visible=!!(rRec&&rRec.tex);
+   if(rRec&&rRec.tex){
+    head.rider.material.map=rRec.tex;
+    head.rider.material.color.setHex(0xffffff);
+    head.rider.material.needsUpdate=true;
+    /* assis sur la selle : centre legerement en arriere */
+    head.rider.position.set(
+     hx-Math.cos(ang)*.1,baseH+(onWater?.55:.74)*big+gallop*1.4,
+     hz-Math.sin(ang)*.1*STRETCH);
+    head.rider.scale.set(flip*rh*Math.max(.3,rRec.aspect),rh,1);
+   }
+   head.aura.visible=skinOn&&!onWater;
+   if(skinOn){
+    var pulse=reduced?2.5:2.5+Math.sin(elapsed*4)*.28;
+    head.aura.position.set(hx,baseH+.95*big,hz);
+    head.aura.scale.set(pulse*big,pulse*big,1);
+    head.aura.material.opacity=.5;
    }
   }
-  emit("sBanner",m.pos.x,m.pos.y,baseH,ang,-.35,1.28,0,
-   .05,1.5,.05);
-  tmpColor.setHex(col);
-  var grey=(tmpColor.r+tmpColor.g+tmpColor.b)/3;
-  tmpColor.r=grey+(tmpColor.r-grey)*.5;
-  tmpColor.g=grey+(tmpColor.g-grey)*.5;
-  tmpColor.b=grey+(tmpColor.b-grey)*.5;
-  emit("sBanner",m.pos.x,m.pos.y,baseH,ang,-.16,1.78,0,
-   .4,.52,.03,0,0,0,tmpColor.getHex());
+  /* colonne derriere : porte-banniere du clan, puis rangs de
+     soldats aux couleurs du District (turquoise/or/violet).
+     Vue strategique : anneau + heros monte + banniere. */
+  var clanCol=0x0e7a6a;
+  try{
+   if(m.mine)clanCol=0x0e7a6a;
+   else if(m.clan==="DT")clanCol=0x2f7fd0;
+   else clanCol=new THREE.Color(clanColor(m.clan)).getHex();
+  }catch(e){}
+  if(LOD<3&&!onWater){
+   var ranks=m.mine?7:5;
+   for(i=0;i<ranks;i++){
+    var back=-.95-Math.floor(i/2)*.52;
+    var side=(i%2)?-.3:.3;
+    if(i===0){back=-.95;side=0} /* porte-banniere, centre */
+    var bob=reduced||m.stopped?0:
+     Math.abs(Math.sin(elapsed*7+i*1.3))*.07;
+    var sc=i===0?1.05:.92;
+    emit("sBody",m.pos.x,m.pos.y,baseH+bob,ang,back,.34*sc,side,
+     .36*sc,.68*sc,.36*sc,0,0,0,clanCol);
+    emit("sHelm",m.pos.x,m.pos.y,baseH+bob,ang,back,.84*sc,side,
+     .38*sc,.36*sc,.38*sc);
+    emit("sShield",m.pos.x,m.pos.y,baseH+bob,ang,back+.17*sc,.42*sc,
+     side-.21*sc,.46*sc,.05*sc,.46*sc,Math.PI/2,0,0,
+     i%2?0x7b2fbf:0xffc93c);
+    emit("sSpear",m.pos.x,m.pos.y,baseH+bob,ang,back-.05*sc,.74*sc,
+     side+.23*sc,.045*sc,1.4*sc,.045*sc,0,0,.16);
+   }
+  }
+  /* grande banniere de clan du porte-banniere, couleur pleine */
+  emit("sBanner",m.pos.x,m.pos.y,baseH,ang,-.95,1.35,0,
+   .05,1.7,.05);
+  emit("sBanner",m.pos.x,m.pos.y,baseH,ang,-.74,1.86,0,
+   .38,.5,.03,0,0,0,clanCol);
+ }
+ for(var hj=headN;hj<headPool.length;hj++){
+  headPool[hj].mount.visible=false;
+  headPool[hj].rider.visible=false;
+  headPool[hj].aura.visible=false;
  }
  flushPools(MARCH_POOLS);
  soldierPool.ring.count=ringN;
@@ -1417,9 +1676,9 @@ function buildParticles(){
   scene.add(pt);
   return pt;
  }
- var nEmber=isMobile()?220:380;
- emberPts=points(nEmber,0xd8a05a,.09,.55,true);
- smokePts=points(160,0x8d9296,.55,.16,false);
+ var nEmber=isMobile()?150:320;
+ emberPts=points(nEmber,0xffc93c,.09,.5,true);
+ smokePts=points(140,0xffffff,.5,.13,false);
  /* graines pre-calculees une fois : la boucle ne fait plus que
     de l'arithmetique, aucun hash trigonometrique par image */
  emberSeed=new Float32Array(nEmber*3);
@@ -1467,10 +1726,10 @@ function dprForQuality(){
  /* devicePixelRatio plafonne a 1.5 maximum, puis allege par
     la qualite adaptative si le telephone rame */
  var cap=Math.min(window.devicePixelRatio||1,1.5);
- if(quality>=3)return Math.min(cap,.6);
- if(quality===2)return Math.min(cap,.85);
+ if(quality>=3)return Math.min(cap,.5);
+ if(quality===2)return Math.min(cap,.75);
  if(quality===1)return Math.min(cap,isMobile()?1:1.15);
- return Math.min(cap,isMobile()?1.2:1.4);
+ return Math.min(cap,isMobile()?1.05:1.15);
 }
 function computeView(vw,vh){
  var z=W.cam.z;
@@ -1483,21 +1742,36 @@ function computeView(vw,vh){
  viewCy1=clamp(Math.floor(vy1/CHUNK),0,CHY-1);
  LOD=lodBand(z);
 }
-function init(){
- if(inited)return !failed;
+/* FLUIDITE premiere ouverture Monde : la construction 3D est
+   decoupee en etapes. Avant, init() faisait tout d'un bloc
+   (grille de distance, textures procedurales, pools, sprites
+   chateaux, terrain, muraille, particules, chunks) : plusieurs
+   centaines de ms a quelques secondes de gel, soit en ville
+   pendant le prechauffage, soit a la premiere ouverture.
+   Maintenant initAsync() avance par tranches de ~8 ms entre les
+   images ; la carte peinte 2D reste visible et glissable, puis
+   la 3D prend le relais quand elle est prete. init() synchrone
+   reste en repli. */
+var initing=false,initWaiters=[];
+function initSteps(){
+ if(inited||initing)return null;
  if(typeof THREE==="undefined"||typeof MAP_W==="undefined"){
-  failed=true;return false}
+  failed=true;return null}
  var vp=document.getElementById("worldViewport");
- if(!vp)return false;
- inited=true;
- try{
+ if(!vp)return null;
+ inited=true;initing=true;
+ return [
+ function(){
   CHX=Math.ceil(MAP_W/CHUNK);CHY=Math.ceil(MAP_H/CHUNK);
   buildDistGrid();
   dummy=new THREE.Object3D();
   tmpColor=new THREE.Color();
+ },
+ function(){
   canvas=document.createElement("canvas");
   canvas.id="dtWorld3d";
   canvas.setAttribute("aria-hidden","true");
+  canvas.style.display="none"; /* visible seulement quand pret */
   var wm=document.getElementById("worldMap");
   if(wm)vp.insertBefore(canvas,wm);else vp.appendChild(canvas);
   renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:false,
@@ -1510,43 +1784,50 @@ function init(){
    if(/swiftshader|llvmpipe|software/i.test(rname))quality=3;
   }catch(e){}
   var lite=window.DTPerf&&DTPerf.lite&&DTPerf.lite();
-  if(lite&&quality<1)quality=1;
+  if(lite&&quality<2)quality=2;
+  if((navigator.hardwareConcurrency||8)<=4&&quality<1)quality=1;
+  if(navigator.deviceMemory&&navigator.deviceMemory<=3&&quality<2)
+   quality=2;
   renderer.setPixelRatio(dprForQuality());
   renderer.shadowMap.enabled=quality<3;
   renderer.shadowMap.type=THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate=false; /* ombres a la demande */
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.62;
+  renderer.toneMappingExposure=1.1;
   canvas.addEventListener("webglcontextlost",function(e){
    e.preventDefault();fail("contexte WebGL perdu")});
+ },
+ function(){
   scene=new THREE.Scene();
-  scene.background=new THREE.Color(0x9db8b4);
-  scene.fog=new THREE.FogExp2(0xa8bfba,0.0016);
+  scene.background=new THREE.Color(0x8fe0ea);
+  scene.fog=new THREE.FogExp2(0xc4f0f2,0.0012);
   camera=new THREE.PerspectiveCamera(15,1,.1,9000);
-  /* soleil bas rasant, lumiere doree froide, longues ombres nettes */
-  sun=new THREE.DirectionalLight(0xffe7c2,4.4);
+  sun=new THREE.DirectionalLight(0xfff0c8,3.1);
   sun.castShadow=true;
-  sun.shadow.mapSize.set(1024,1024);
+  sun.shadow.mapSize.set(isMobile()?768:1024,isMobile()?768:1024);
   sun.shadow.bias=-0.0004;
   sun.shadow.normalBias=.03;
   if("intensity" in sun.shadow)sun.shadow.intensity=.68;
   scene.add(sun);scene.add(sun.target);
-  scene.add(new THREE.HemisphereLight(0xd8ecf4,0x7a6f52,2.0));
-  scene.add(new THREE.AmbientLight(0xfff3de,.55));
-  var fill=new THREE.DirectionalLight(0xbcd4e4,1.05);
+  scene.add(new THREE.HemisphereLight(0xe8fbff,0x8a7a4a,1.2));
+  scene.add(new THREE.AmbientLight(0xfff3de,.3));
+  var fill=new THREE.DirectionalLight(0xbdf3ff,.85);
   fill.position.set(300,220,420);
   scene.add(fill);
-  buildAssets();
-  makePools();
-  buildTerrainAssets();
-  buildWalls();
-  buildMarchPools();
-  buildParticles();
+ },
+ function(){buildAssets()},
+ function(){makePools()},
+ function(){buildCastleSprites()},
+ function(){buildTerrainAssets()},
+ function(){buildWalls()},
+ function(){buildMarchPools()},
+ function(){buildParticles()},
+ function(){
   collectEntityPts();
   built=true;
   document.body.classList.add("dt-nordic3d");
-  /* les anciennes couches peintes/2D ne dessinent plus a l'ecran */
+  if(canvas)canvas.style.display="";
   ["dtTerrainFx","dtWaterFx","dtDecor3d"].forEach(function(id){
    var el=document.getElementById(id);
    if(el&&el.parentNode)el.parentNode.removeChild(el);
@@ -1557,8 +1838,9 @@ function init(){
    var mc=document.getElementById("march3dCanvas");
    if(mc)mc.style.display="none";
   }
-  /* pre-construction autour de la camera courante : la premiere
-     ouverture du Monde trouve terrain et nature deja en cache */
+ },
+ function(){
+  /* pre-construction autour de la camera courante */
   if(window.W&&W.cam){
    computeView(window.innerWidth||800,window.innerHeight||600);
    syncChunks();
@@ -1567,11 +1849,53 @@ function init(){
    prevCx0=viewCx0;prevCy0=viewCy0;prevCx1=viewCx1;prevCy1=viewCy1;
    prevBand=LOD;prevQuality=quality;
   }
+ },
+ function(){
+  /* compilation des shaders en arriere-plan : la premiere image
+     3D ne paie plus la compilation de tous les programmes */
+  try{if(renderer&&scene&&camera&&quality<3)
+   renderer.compile(scene,camera)}catch(e){}
+ }];
+}
+function initDone(ok){
+ initing=false;
+ var w=initWaiters;initWaiters=[];
+ w.forEach(function(cb){try{cb(ok)}catch(e){}});
+}
+function init(){
+ if(built)return !failed;
+ if(initing)return false; /* construction par tranches en cours */
+ var steps=initSteps();
+ if(!steps)return !failed&&built;
+ try{
+  steps.forEach(function(fn){fn()});
+  initDone(true);
   return true;
  }catch(err){
   fail(String(err&&err.message||err));
+  initDone(false);
   return false;
  }
+}
+function initAsync(cb){
+ if(built){if(cb)cb(!failed);return}
+ if(cb)initWaiters.push(cb);
+ if(initing)return;
+ var steps=initSteps();
+ if(!steps){initDone(built&&!failed);return}
+ var i=0;
+ (function slice(){
+  var t0=performance.now();
+  try{
+   while(i<steps.length&&performance.now()-t0<8)steps[i++]();
+  }catch(err){
+   fail(String(err&&err.message||err));
+   initDone(false);
+   return;
+  }
+  if(i<steps.length){requestAnimationFrame(slice);return}
+  initDone(true);
+ })();
 }
 function fail(reason){
  failed=true;
@@ -1625,7 +1949,7 @@ function frame(t){
   fpsEma=1000/deltaEma;
  }
  var cpu0=performance.now();
- if(!built&&!init())return;
+ if(!built){initAsync();return} /* carte peinte en attendant, 3D par tranches */
  if(canvas.style.display)canvas.style.display="";
  if(!vpEl)vpEl=document.getElementById("worldViewport");
  /* taille relue au plus une fois par seconde (jamais de recalcul
@@ -1653,14 +1977,19 @@ function frame(t){
    if(window.console)console.warn("[carte 3D] chunk",e);
   }
   lastEntityAt=t;
- }else if(t-lastEntityAt>2000){
+ }else if(entitiesDirty||t-lastEntityAt>2000){
   /* etat du monde (domes, proprietaires, mobs) : 1 fois / 2 s,
-     jamais pendant les images de glissement */
+     jamais pendant les images de glissement ; tout de suite
+     quand une image de chateau vient de charger */
+  entitiesDirty=false;
   lastEntityAt=t;
   try{collectEntityPts();rebuildEntities()}catch(e){}
  }
- /* au plus une construction lourde par image */
- processBuildQueue();
+ /* au plus une construction lourde par image, et jamais
+    quand l'image precedente a deja depasse le budget :
+    le glissement du doigt reste prioritaire */
+ if(deltaEma<26||idleTick%3===0)processBuildQueue();
+ idleTick++;
  /* camera perspective 45 degres, meme centre et meme echelle
     que la carte de jeu. Aucune allocation : nombres seulement. */
  var tx=(W.cam.x-MAP_W/2)/100,tz=(W.cam.y-MAP_H/2)/100*STRETCH;
@@ -1677,11 +2006,11 @@ function frame(t){
  }
  camera.position.set(tx,dist*.70710678,tz+dist*.70710678);
  camera.lookAt(tx,0,tz);
- scene.fog.density=0.0068*z*(quality>=2?.7:1);
+ scene.fog.density=0.0048*z*(quality>=2?.7:1);
  /* soleil bas : cible accrochee a une grille de 4 unites, les
     ombres ne sont re-rendues que quand la cellule change */
  var viewU=Math.max(viewW,viewH)/(100*z);
- var sr=clamp(viewU*.78,14,120);
+ var sr=clamp(viewU*.78,14,90);
  var snapX=Math.round(tx/4)*4,snapZ=Math.round(tz/4)*4;
  if(snapX!==sunSnapX||snapZ!==sunSnapZ||
     Math.abs(sr-shadowR)>shadowR*.12){
@@ -1703,6 +2032,9 @@ function frame(t){
  }
  if(flameMat)
   flameMat.emissiveIntensity=2.25+Math.sin(elapsed*11)*.35;
+ /* le dome respire doucement : on le voit vivre, sans clignoter */
+ if(MATS.dome)
+  MATS.dome.opacity=reduced?.26:.26+Math.sin(elapsed*2.2)*.04;
  if(water){
   /* plan d'eau limite au rectangle visible + marge */
   var ww=(vx1-vx0)/100,wh=(vy1-vy0)/100*STRETCH;
@@ -1714,17 +2046,25 @@ function frame(t){
    waterNorm.offset.y=(elapsed*.004)%1;
   }
  }
- try{updateMarches();updateParticles()}catch(e){}
- renderer.render(scene,camera);
+ try{if(quality<3||idleTick%2===0)updateMarches();
+  updateParticles()}catch(e){}
+ /* GPU faible : rendu 1 image sur 2 ou 3, le doigt et les
+    boutons restent reactifs, jamais de gel de la carte */
+ renderTick++;
+ var skip=deltaEma>110?3:deltaEma>55?2:1;
+ if(renderTick%skip===0)renderer.render(scene,camera);
  var cpuMs=performance.now()-cpu0;
  cpuEma=cpuEma*.92+cpuMs*.08;
  /* qualite adaptative mesuree sur les intervalles reels entre
     images ET le temps CPU : on allege (DPR, particules, ombres,
     materiaux) sans jamais retirer de contenu au jeu */
- if(quality<3&&deltaEma>21&&cpuEma>9){
+ if(quality<3&&deltaEma>21&&cpuEma>7){
   if(!slowSince)slowSince=t;
-  else if(t-slowSince>2400){
-   quality++;slowSince=0;deltaEma=16.7;cpuEma=4;
+  else if(t-slowSince>900){
+   /* tres lent (rendu logiciel, vieux telephone) : on saute
+      directement a la qualite minimale, sans gel prolonge */
+   quality=deltaEma>42?3:quality+1;
+   slowSince=0;deltaEma=16.7;cpuEma=4;
    applyQuality();
   }
  }else slowSince=0;
@@ -1734,7 +2074,7 @@ function boot(){
     Monde : la premiere ouverture ne bloque pas le doigt. */
  function tryInit(){
   if(typeof MAP_W==="undefined"||typeof W==="undefined")return;
-  init();
+  initAsync();
  }
  if(window.requestIdleCallback)
   requestIdleCallback(tryInit,{timeout:2500});
@@ -1746,6 +2086,8 @@ if(document.readyState==="loading")
  document.addEventListener("DOMContentLoaded",boot);
 else boot();
 window.DTWorld3d={
+ warm:function(cb){initAsync(cb)},
+ building:function(){return initing},
  active:function(){return built&&!failed},
  quality:function(){return quality},
  setQuality:function(q){quality=clamp(q|0,0,3);applyQuality()},
