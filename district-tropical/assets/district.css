@@ -27207,3 +27207,78 @@ body.dt-nordic3d #dtFogCanvas{opacity:.5}
 @media (prefers-reduced-motion:reduce){
  body.dt-nordic3d #worldMarchLines polyline{animation:none}}
 
+
+/* ===== DONJONS SIMPLIFIÉS (21 déc., demande de Johan) =====
+   Écran clair : décor visible, pas de gros panneau, équipe en
+   une barre, gros bouton doré Lancer le donjon sans défiler,
+   cartes de niveaux lisibles. Scopé .dg-simple : arène et boss
+   de clan gardent leur écran habituel. */
+#listScreen.dg-simple .shade2{background:linear-gradient(180deg,rgba(8,10,28,.34),transparent 30%,transparent 62%,rgba(8,10,28,.52))}
+#listScreen.dg-simple #listTeam{background:rgba(10,14,34,.72)!important;border:1px solid rgba(255,233,168,.28);border-radius:20px;box-shadow:0 14px 34px rgba(0,0,0,.42);max-width:1050px;padding:12px 14px!important;margin-bottom:12px!important}
+.dg-team-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between}
+.dg-team-title{font-family:var(--disp);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:21px;color:#fff}
+.dg-team-pow{font-weight:800;color:#ffe9a8;font-size:14px}
+.dg-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
+.dg-slot{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);min-width:0}
+.dg-slot img{width:58px;height:58px;object-fit:cover;border-radius:50%;border:2px solid #ffd95e}
+.dg-slot b{color:#fff;font-size:13px;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+.dg-slot.dg-empty{border-style:dashed;color:#bcd7ea}
+.dg-slot.dg-empty i{font-style:normal;font-size:34px;line-height:58px;height:58px}
+.dg-slot.dg-empty b{color:#bcd7ea}
+.dg-team-btns{display:flex;gap:10px;flex-wrap:wrap}
+.dg-small{flex:1 1 160px;min-height:46px;border-radius:999px;border:1px solid rgba(255,233,168,.55);background:rgba(255,255,255,.08);color:#fff6e0;font-weight:900;font-size:15px;cursor:pointer}
+.dg-small:active{transform:translateY(1px)}
+.dg-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}
+.dg-pick{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-weight:800;font-size:13px;cursor:pointer;min-width:0}
+.dg-pick img{width:48px;height:48px;object-fit:cover;border-radius:50%}
+.dg-pick small{color:#ffe9a8;font-size:11px}
+.dg-pick.in{border-color:#3fe0a0;background:rgba(63,224,160,.16)}
+#listScreen.dg-simple #listCards{grid-template-columns:repeat(auto-fill,minmax(330px,1fr));max-width:1050px}
+.dg-launch{grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 16px;border-radius:20px;background:linear-gradient(135deg,rgba(58,36,0,.78),rgba(24,14,52,.78));border:1px solid rgba(255,217,94,.65);box-shadow:0 16px 38px rgba(0,0,0,.5)}
+.dg-launch-foe{width:72px;height:72px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.65))}
+.dg-launch-txt{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.dg-launch-txt b{font-family:var(--disp);font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:26px;line-height:1.05;color:#fff}
+.dg-launch-txt span{font-weight:800;color:#ffe9a8;font-size:14px}
+.dg-launch-btn{flex:1 1 260px;min-height:68px;font-size:24px!important;padding:16px 26px!important}
+#listScreen.dg-simple .dg-card{background:rgba(10,14,34,.74)!important;border:1px solid rgba(255,233,168,.26);border-radius:20px;padding:16px}
+#listScreen.dg-simple .dg-card.dg-locked{opacity:.78}
+.dg-card-head{display:flex;align-items:center;gap:10px;text-align:left}
+.dg-card-ic{display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,233,168,.35);font-size:26px}
+.dg-card-ic img{width:40px;height:40px;object-fit:contain}
+#listScreen.dg-simple .dg-card-head h3{flex:1;min-width:0;margin:0;font-size:23px;line-height:1.05}
+.dg-card-prog{flex:none;font-weight:900;color:#3fe0a0;background:rgba(63,224,160,.14);border:1px solid rgba(63,224,160,.45);border-radius:999px;padding:4px 10px;font-size:14px}
+.dg-nodes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0 10px}
+.dg-node{position:relative;height:56px!important;width:56px!important;min-width:56px;max-width:56px;min-height:56px;border-radius:50%;padding:0;justify-self:center;border:2px solid rgba(255,255,255,.28);background:linear-gradient(180deg,rgba(138,63,252,.5),rgba(50,20,90,.62));color:#fff;font-weight:900;font-size:17px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.dg-node.cur{background:linear-gradient(180deg,#ffe9a8,#ffb300);color:#3a2400;border-color:#fff3c4;box-shadow:0 0 0 3px rgba(255,179,0,.35),0 8px 20px rgba(255,179,0,.4)}
+.dg-node.done{background:linear-gradient(180deg,rgba(63,224,160,.5),rgba(20,90,60,.6));color:#d8ffe9;border-color:#3fe0a0}
+.dg-node.locked{background:rgba(255,255,255,.06);color:#93a7ba}
+.dg-stars{display:block;font-size:9px;line-height:1;color:#ffd95e;margin-top:2px}
+#listScreen.dg-simple .dg-card p{min-height:0;margin:6px 0}
+.dg-level{font-weight:900;color:#ffd95e;font-size:17px}
+.dg-gold{color:#ffd95e}
+.dg-foes{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:6px 0}
+.dg-foe{display:inline-flex;flex-direction:column;align-items:center;gap:2px;max-width:110px}
+.dg-foe img{width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
+.dg-foe small{font-size:11px;font-weight:800;color:#e6e2d2;line-height:1.15}
+.dg-loot{font-weight:800;color:#f7ead0;font-size:14px;line-height:1.4}
+.dg-fight{width:100%;min-height:62px;font-size:21px!important;padding:15px 18px!important;margin-top:10px}
+.dg-lockbtn{width:100%;min-height:56px;margin-top:10px}
+@media (max-width:640px){
+ #listScreen.dg-simple #listCards{grid-template-columns:1fr}
+ #listScreen.dg-simple #listTeam{padding:10px!important;border-radius:16px}
+ .dg-slots{gap:7px}
+ .dg-slot img{width:48px;height:48px}
+ .dg-slot.dg-empty i{line-height:48px;height:48px;font-size:28px}
+ .dg-slot b{font-size:11.5px}
+ .dg-launch{gap:10px;padding:12px}
+ .dg-launch-foe{width:54px;height:54px}
+ .dg-launch-txt b{font-size:22px}
+ .dg-launch-btn{flex-basis:100%;min-height:64px;font-size:23px!important}
+ #listScreen.dg-simple .dg-card{padding:13px}
+ #listScreen.dg-simple .dg-card-head h3{font-size:20px}
+ .dg-node{height:50px!important;width:50px!important;min-width:50px;max-width:50px;min-height:50px;font-size:16px}
+ .dg-fight{min-height:60px;font-size:20px!important}
+}
+@media (prefers-reduced-motion:reduce){
+ .dg-small:active{transform:none}
+}

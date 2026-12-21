@@ -24255,67 +24255,140 @@ function foeByKind(kind){
  for(var i=0;i<FOES.length;i++)if(FOES[i].kind===kind)return FOES[i];
  return FOES[0];
 }
-function dungeonIntroHTML(){
+/* ===== DONJONS SIMPLIFIÉS (demande de Johan, 21 déc.) =====
+   Écran clair, sans bazar : ton équipe en une barre simple,
+   un GROS bouton doré pour lancer tout de suite le prochain
+   niveau, puis les donjons en cartes lisibles (solo d'abord,
+   donjon en équipe en dernier). Aucun enregistrement d'équipe,
+   aucun ordre de frappe, aucun long texte sur cet écran.
+   Volontairement SANS les classes .teamline/.pickrow/.teamsel :
+   ce sont elles qui attiraient les panneaux empilés
+   (équipes mémorisées, ordre de frappe, équilibre) ici. */
+var DG_PICK_OPEN=false;
+function dungeonNext(){
  ensureDungeons();
- var total=0;DUNGEONS.forEach(function(d,di){total+=dungeonDoneCount(di)});
- var dPtsTot=(S.stats&&S.stats.dungeonPts)||0;
- return '<div class="panel shopcard" style="grid-column:1/-1"><div class="ic">🏰</div>'
-  +'<h3>🏰 Les donjons : des stages sur 10 niveaux</h3>'
-  +'<p>Chaque donjon se monte <b>niveau par niveau, du 1 au 10</b>, contre des <b>monstres de plus en plus forts</b> : '
-  +'<b>mini-boss au niveau 5</b>, <b>gros boss au niveau 10</b>. Gagne un niveau pour débloquer le suivant, '
-  +'termine le niveau 10 pour <b>ouvrir le donjon suivant</b>. Le joueur vs joueur, c\'est l\'arène ! '
-  +'Et le <b>Donjon en Équipe</b> se joue à <b>4 joueurs</b> : invite tes coéquipiers dans le <b>tchat clan</b> ou le <b>tchat serveur</b> !<br>'
-  +'Ta progression : <b>'+total+' / '+(DUNGEONS.length*DUNGEON_LEVELS)+' niveaux terminés</b>'
-  +' · 💎 <b>'+fmt(dPtsTot)+' points de classement donjon</b></p></div>';
+ for(var di=0;di<DUNGEONS.length-1;di++){
+  if(!dungeonUnlocked(di))continue;
+  var pr=dungeonProg(di);
+  for(var l=1;l<=DUNGEON_LEVELS;l++)
+   if(!pr.stars[l]&&l<=pr.unlocked)return{di:di,level:l};
+ }
+ return{di:0,level:dungeonSelLevel(0)};
 }
+function dungeonTeamBarHTML(){
+ var total=S.team.reduce(function(a,id){return a+power(hero(id))},0);
+ var slots="";
+ for(var i=0;i<4;i++){
+  var id=S.team[i];
+  if(id){var h=hero(id);
+   slots+='<span class="dg-slot"><img src="'+h.img+'" alt="'+h.name+'">'
+    +'<b>'+h.name+'</b></span>';
+  }else slots+='<span class="dg-slot dg-empty"><i>＋</i><b>Libre</b></span>';
+ }
+ var picks="";
+ if(DG_PICK_OPEN){
+  picks='<div class="dg-picks">'
+   +HEROES.filter(function(h){return !h.locked}).map(function(h){
+     var inTeam=S.team.indexOf(h.id)>=0;
+     return '<button type="button" class="dg-pick'+(inTeam?" in":"")+'" data-dg-pick="'+h.id+'"'
+      +' aria-pressed="'+(inTeam?"true":"false")+'" title="'+(inTeam?"Retirer ":"Ajouter ")+h.name+'">'
+      +'<img src="'+h.img+'" alt=""><span>'+h.name+'</span>'
+      +'<small>'+(inTeam?"✔ Dans l'équipe":"★ "+fmt(power(h)))+'</small></button>';
+    }).join("")
+   +'</div>';
+ }
+ return '<div class="dg-team">'
+  +'<div class="dg-team-head"><span class="dg-team-title">Ton équipe · '+S.team.length+'/4</span>'
+  +'<span class="dg-team-pow">Puissance '+fmt(total)+' · ⚡ '+fmt(S.energy||0)+' énergie</span></div>'
+  +'<div class="dg-slots">'+slots+'</div>'
+  +'<div class="dg-team-btns">'
+  +'<button type="button" class="dg-small" data-dg-auto>Équipe auto</button>'
+  +'<button type="button" class="dg-small" data-dg-change aria-expanded="'+(DG_PICK_OPEN?"true":"false")+'">'
+  +(DG_PICK_OPEN?"Fermer":"Changer les héros")+'</button>'
+  +'</div>'+picks+'</div>';
+}
+function bindDungeonTeam(container,refresh){
+ var auto=container.querySelector("[data-dg-auto]");
+ if(auto)auto.onclick=function(){
+  S.team=HEROES.filter(function(h){return !h.locked})
+   .sort(function(a,b){return power(b)-power(a)}).slice(0,4)
+   .map(function(h){return h.id});
+  toast("Équipe auto : "+S.team.map(function(id){return hero(id).name}).join(", "));
+  refresh();
+ };
+ var ch=container.querySelector("[data-dg-change]");
+ if(ch)ch.onclick=function(){DG_PICK_OPEN=!DG_PICK_OPEN;sfx("select");refresh()};
+ container.querySelectorAll("[data-dg-pick]").forEach(function(b){
+  b.onclick=function(){
+   var id=b.getAttribute("data-dg-pick"),ix=S.team.indexOf(id);
+   if(ix>=0){S.team.splice(ix,1);toast(hero(id).name+" retiré de l'équipe ("+S.team.length+"/4)")}
+   else{
+    if(S.team.length>=4){toast("Équipe pleine : 4 héros maximum ! Retire-en un d'abord.");return}
+    S.team.push(id);toast("✔ "+hero(id).name+" ajouté à l'équipe ("+S.team.length+"/4)");
+   }
+   refresh();
+  };
+ });
+}
+function dungeonLaunchHTML(){
+ var nx=dungeonNext(),d=DUNGEONS[nx.di],def=dungeonLevelDef(nx.di,nx.level);
+ var total=0;DUNGEONS.forEach(function(dd,di){total+=dungeonDoneCount(di)});
+ var foeKind=def.boss?d.boss.kind:def.elite?d.elite.kind:d.foes[nx.level%d.foes.length];
+ return '<div class="dg-launch">'
+  +'<img class="dg-launch-foe" src="assets/sprites/'+foeKind+'.png" alt="">'
+  +'<div class="dg-launch-txt"><b>'+d.n+' — Niveau '+nx.level+'/'+DUNGEON_LEVELS+'</b>'
+  +'<span>'+total+'/'+(DUNGEONS.length*DUNGEON_LEVELS)+' niveaux terminés · 8 énergie'
+  +(def.boss?' · 👑 GROS BOSS : '+d.boss.name:def.elite?' · ☠️ MINI-BOSS : '+d.elite.name:'')
+  +'</span></div>'
+  +'<button type="button" class="btn gold dg-launch-btn" data-dfight="'+nx.di+':'+nx.level+'">'
+  +'⚔️ Lancer le donjon</button></div>';
+}
+function dungeonIntroHTML(){return dungeonLaunchHTML()}
 function dungeonCardHTML(di,teamPower){
  var d=DUNGEONS[di],pr=dungeonProg(di),open=dungeonUnlocked(di);
  var sel=dungeonSelLevel(di),def=dungeonLevelDef(di,sel);
  var rec=recommendedPower(def.diff,def.boss||def.elite);
- var firstClear=!(pr.stars[sel]>0);
  var nodes="";
  for(var l=1;l<=DUNGEON_LEVELS;l++){
   var st=pr.stars[l]||0,locked=!open||l>pr.unlocked,cur=open&&l===sel;
   var label=l===DUNGEON_LEVELS?"👑":l===5?"☠️":l;
-  nodes+='<button data-dnode="'+di+':'+l+'" aria-label="'+d.n+' niveau '+l+(locked?" verrouillé":"")+'"'
-   +' style="width:46px;height:46px;border-radius:50%;border:2px solid '+(cur?"#ffe9a8":st?"#3fe0a0":"rgba(255,255,255,.25)")
-   +';font-weight:900;font-size:'+(l===5||l===DUNGEON_LEVELS?"17px":"16px")+';cursor:pointer;'
-   +(cur?"background:linear-gradient(180deg,#ffe9a8,#ffb300);color:#3a2400;box-shadow:0 0 14px rgba(255,179,0,.65)"
-     :st?"background:linear-gradient(180deg,rgba(63,224,160,.45),rgba(20,90,60,.55));color:#d8ffe9"
-     :locked?"background:rgba(255,255,255,.06);color:#7d8fa3"
-     :"background:linear-gradient(180deg,rgba(138,63,252,.5),rgba(50,20,90,.6));color:#fff")
-   +'">'+(locked&&l!==DUNGEON_LEVELS&&l!==5?"🔒":label)
-   +(st?'<span style="display:block;font-size:9px;line-height:1;color:#ffd95e">'+"★".repeat(st)+'</span>':"")
+  nodes+='<button type="button" class="dg-node'+(cur?" cur":st?" done":locked?" locked":"")+'"'
+   +' data-dnode="'+di+':'+l+'" aria-label="'+d.n+' niveau '+l+(locked?" verrouillé":"")+'"'
+   +(cur?' aria-current="true"':"")+'>'
+   +(locked&&l!==DUNGEON_LEVELS&&l!==5?"🔒":label)
+   +(st?'<span class="dg-stars">'+"★".repeat(st)+'</span>':"")
    +'</button>';
  }
- var foeKinds=def.boss?[d.boss.kind]:def.elite?[d.elite.kind]:d.foes;
+ var head='<div class="dg-card-head"><span class="dg-card-ic">'+icImg(d.ic)+'</span>'
+  +'<h3>'+d.n+'</h3>'
+  +'<span class="dg-card-prog">'+dungeonDoneCount(di)+'/'+DUNGEON_LEVELS+'</span></div>';
+ if(!open){
+  return '<div class="panel shopcard dg-card dg-locked">'+head
+   +'<div class="dg-nodes">'+nodes+'</div>'
+   +'<button type="button" class="btn ghost dg-lockbtn" data-dlocked="'+di+'" aria-disabled="true">'
+   +'🔒 Termine le niveau 10 de '+DUNGEONS[di-1].n+'</button></div>';
+ }
+ var foeKinds=def.boss?[d.boss.kind]:def.elite?[d.elite.kind]:d.foes.slice(0,3);
  var foePreview=foeKinds.map(function(k){var f=foeByKind(k);
-  return '<span style="display:inline-flex;flex-direction:column;align-items:center;margin:2px 4px;font-size:11px;font-weight:800;color:#e6e2d2">'
-   +'<img src="assets/sprites/'+k+'.png" alt="'+f.n+'" style="width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))">'
-   +(def.boss?d.boss.name:def.elite?d.elite.name:f.n)+'</span>'}).join("");
- return '<div class="panel shopcard"'+(open?"":' style="opacity:.72"')+'><div class="ic">'+icImg(d.ic)+'</div>'
-  +'<h3>'+d.n+' <span style="color:#ffd95e">· '+dungeonDoneCount(di)+'/'+DUNGEON_LEVELS+' niveaux</span>'
-  +difficultyTag(teamPower,rec)+'</h3><p>'+d.d+'</p>'
-  +(open
-   ?'<div style="display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:10px 0">'+nodes+'</div>'
-    +'<p style="font-weight:900;color:'+(def.boss?"#ff8ad8":def.elite?"#ffb35e":"#ffd95e")+'">'
-    +(def.boss?"👑 NIVEAU "+sel+" — GROS BOSS : "+d.boss.name
-      :def.elite?"☠️ NIVEAU "+sel+" — MINI-BOSS : "+d.elite.name
-      :"⚔️ Niveau "+sel+" / "+DUNGEON_LEVELS)
-    +(pr.stars[sel]?' · <span style="color:#ffd95e">'+"★".repeat(pr.stars[sel])+"☆".repeat(3-pr.stars[sel])+'</span>':"")
-    +'</p><div style="text-align:center">'+foePreview+'</div>'
-    +'<p style="min-height:0;color:#ffd95e">Butin : +'+fmt(def.gold)+' or · +'+def.gems+' gemmes · +'+def.frags
-    +' fragments · +'+(firstClear?def.pts:Math.round(def.pts/2))+' pts classement · 8 énergie'
-    +' · Puissance conseillée : '+fmt(rec)+'</p>'
-    +(firstClear?'<p style="min-height:0;color:#3fe0a0;font-weight:900">🎁 Première réussite : +'+def.firstGems+' gemmes bonus'
-      +(def.boss&&di<DUNGEONS.length-2?" + ouverture du donjon suivant : "+DUNGEONS[di+1].n:"")+'</p>':"")
-    +(d.team?teamLobbyHTML(sel)
-      :'<button class="btn green" data-dfight="'+di+':'+sel+'">'
-       +(def.boss?"👑 AFFRONTER LE BOSS — Niveau "+sel:def.elite?"☠️ AFFRONTER LE MINI-BOSS — Niveau "+sel:"⚔️ COMBATTRE — Niveau "+sel)
-       +'</button>')
-   :'<div style="display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:10px 0">'+nodes+'</div>'
-    +'<button class="btn ghost" data-dlocked="'+di+'" aria-disabled="true">🔒 Bloqué — termine le niveau 10 de '
-    +DUNGEONS[di-1].n+' pour ouvrir ce donjon</button>')
+  return '<span class="dg-foe"><img src="assets/sprites/'+k+'.png" alt="'+f.n+'">'
+   +'<small>'+(def.boss?d.boss.name:def.elite?d.elite.name:f.n)+'</small></span>'}).join("");
+ return '<div class="panel shopcard dg-card">'+head
+  +'<div class="dg-nodes">'+nodes+'</div>'
+  +'<p class="dg-level">'
+  +(def.boss?"👑 Niveau "+sel+" — GROS BOSS : "+d.boss.name
+    :def.elite?"☠️ Niveau "+sel+" — MINI-BOSS : "+d.elite.name
+    :"⚔️ Niveau "+sel+" / "+DUNGEON_LEVELS)
+  +(pr.stars[sel]?' · <span class="dg-gold">'+"★".repeat(pr.stars[sel])+"☆".repeat(3-pr.stars[sel])+'</span>':"")
+  +'</p>'
+  +'<div class="dg-foes">'+foePreview+'</div>'
+  +'<p class="dg-loot">🎁 +'+fmt(def.gold)+' or · +'+def.gems+' gemmes · +'+def.frags
+  +' fragments · 8 énergie · Puissance conseillée '+fmt(rec)+'</p>'
+  +(d.team?teamLobbyHTML(sel)
+    :'<button type="button" class="btn gold dg-fight" data-dfight="'+di+':'+sel+'">'
+     +(def.boss?"👑 Combattre le boss — Niveau "+sel
+       :def.elite?"☠️ Combattre le mini-boss — Niveau "+sel
+       :"⚔️ Combattre — Niveau "+sel)
+     +'</button>')
   +'</div>';
 }
 
@@ -24346,7 +24419,7 @@ function teamLobbyHTML(level){
   html+='<p style="font-weight:900;color:#ffd95e">'+(waiting
     ?"⏳ Invitation envoyée dans le tchat "+(TEAM_LOBBY.chan==="clan"?"clan [DT]":"serveur")
      +" : "+(1+joined.length)+"/4 joueurs…"
-    :"📣 Invite 3 coéquipiers pour jouer ce niveau à 4 joueurs :")+'</p>'
+    :"👥 Donjon à 4 joueurs — invite 3 coéquipiers :")+'</p>'
    +'<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'
    +'<button class="btn" data-dinvite="clan:'+level+'">📣 Inviter — tchat clan</button>'
    +'<button class="btn" data-dinvite="server:'+level+'">🌐 Inviter — tchat serveur</button></div>';
@@ -24386,15 +24459,21 @@ function renderList(kind){
  else{items=[];
   title="Boss de clan du District";bg="assets/affiche-pirate.jpg"}
  $("#listTitle").textContent=title;$("#listBg").src=bg;
- $("#listTeam").innerHTML=teamHTML();
- bindTeam($("#listTeam"),function(){renderList(kind)});
+ var listScr=$("#listScreen");
+ if(listScr)listScr.classList.toggle("dg-simple",kind==="dungeon");
+ if(kind==="dungeon"){
+  $("#listTeam").innerHTML=dungeonTeamBarHTML();
+  bindDungeonTeam($("#listTeam"),function(){renderList(kind)});
+ }else{
+  $("#listTeam").innerHTML=teamHTML();
+  bindTeam($("#listTeam"),function(){renderList(kind)});
+ }
  var teamPower=S.team.reduce(function(a,id){return a+power(hero(id))},0);
  $("#listCards").innerHTML=(kind==="boss"?clanBossPanelHTML("pirate")+clanBossPanelHTML("kraken"):"")
   +(kind==="arena"?arenaLeagueHTML():"")
   +(kind==="arena"&&typeof crossArenaHTML==="function"?crossArenaHTML():"")
-  +(kind==="dungeon"?dungeonIntroHTML()
-    +dungeonCardHTML(DUNGEONS.length-1,teamPower)
-    +DUNGEONS.slice(0,-1).map(function(d,di){return dungeonCardHTML(di,teamPower)}).join(""):"")
+  +(kind==="dungeon"?dungeonLaunchHTML()
+    +DUNGEONS.map(function(d,di){return dungeonCardHTML(di,teamPower)}).join(""):"")
   +items.map(function(it,i){
    var rec=recommendedPower(it.diff,kind==="boss");
    var locked=kind==="arena"&&i!==arenaLeagueIdx();
@@ -24450,7 +24529,20 @@ function renderList(kind){
    if(DUNGEONS[di].team&&!teamLobbyReady(lv)){
     toast("👥 Donjon en équipe : invite d'abord 3 coéquipiers dans le tchat clan ou le tchat serveur !");
     sfx("select");return;}
-   startDungeonLevel(di,lv);
+   /* retour immediat au clic, puis lancement du combat :
+      le joueur voit que ca part, aucun enregistrement requis */
+   if(b.dataset.dgLaunching)return;
+   b.dataset.dgLaunching="1";b.disabled=true;
+   b.textContent="⚔️ Lancement du combat…";
+   sfx("select");
+   setTimeout(function(){
+    startDungeonLevel(di,lv);
+    var bt=document.getElementById("battle");
+    if(!bt||!bt.classList.contains("on")){
+     delete b.dataset.dgLaunching;b.disabled=false;
+     b.textContent="⚔️ Lancer le donjon";
+    }
+   },60);
  }});
  $$("#listCards [data-dinvite]").forEach(function(b){b.onclick=function(){
    var parts=b.getAttribute("data-dinvite").split(":");
@@ -65352,7 +65444,7 @@ function routeTickTimers(){
   if(card.querySelector("[data-cross-fight]"))return 25;
   if(card.querySelector("[data-dfight]"))
    return /10\/10 niveaux/.test(title)?30:10;
-  if(card.querySelector("[data-dinvite]"))return 20;
+  if(card.querySelector("[data-dinvite]"))return 50; /* donjon en equipe en dernier */
   if(card.querySelector("[data-dlocked]"))return 40;
   var fight=card.querySelector("[data-fight]");
   if(fight){
@@ -70296,6 +70388,14 @@ function routeTickTimers(){
  function enhance(){
   var cards=document.getElementById("listCards");
   if(!cards||typeof S==="undefined")return;
+  /* ecran Donjons simplifie (Johan) : pas de panneau
+     Reconnaissance dans les cartes, le bouton Combattre
+     doit rester visible et evident. Arene inchangee. */
+  var scr=document.getElementById("listScreen");
+  if(scr&&scr.classList.contains("dg-simple")){
+   cards.querySelectorAll(".dt-scout").forEach(function(b){b.remove()});
+   return;
+  }
   cards.querySelectorAll("[data-dfight]").forEach(function(btn){
    var p=btn.getAttribute("data-dfight").split(":");
    place(btn,dungeonScout(+p[0],+p[1]));
