@@ -3,8 +3,8 @@
 "use strict";
 var container=null,labelLayer=null,splashEl=null,renderer=null,scene=null,camera=null,composer=null;
 var unitGroup=null,fxGroup=null,lastT=0,rafId=null,visible=false,inited=false;
-var units=[],tweens=[],particles=[],projectiles=[],rings=[],pillars=[];
-var curToken=0,shakeAmp=0,flashLight=null,elapsed=0,hitStop=0,particleMul=1;
+var units=[],tweens=[],projectiles=[],rings=[],pillars=[];
+var curToken=0,shakeAmp=0,flashLight=null,elapsed=0,hitStop=0;
 var camPos=null,camLook=null,camPosGoal=null,camLookGoal=null;
 var raycaster=null,pointerV=null,onTargetClick=null;
 var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -898,7 +898,144 @@ function applySpriteScale(rig,squashY,stretchX){
 }
 function resetFacing(u){
  u.rig.root.rotation.y=u.faceY;
- if(u.rig.sprite)u.rig.flip=1;
+ if(u.rig.sprite&&!u.rig.model3d)u.rig.flip=1;
+}
+
+/* ---------- héros 3D texturés validés par Johan ----------
+   S2F, Alybaby, DJ INDY RÄ et Momo : vrais modèles GLB texturés
+   (design d'origine, ~1,2-1,6 Mo, hauteur 1, pieds y=0, face +Z,
+   sans squelette). Animations procédurales du modèle entier :
+   marche, attaque, compétence et victoire par déplacement,
+   rotation et échelle du corps. Les autres héros et les ennemis
+   restent en sprites peints en attendant leurs modèles.
+   Léger mobile : un seul écran de combat 3D à la fois (celui-ci),
+   géométrie et textures partagées entre combats, chargement en
+   file séquentielle pendant le préchauffage, sprite peint affiché
+   en attendant l'arrivée du modèle (jamais de héros invisible),
+   et repli définitif sur le sprite si le GLB échoue. */
+var HERO_MODELS={s2f:"assets/models/hero-s2f.glb",
+ alybaby:"assets/models/hero-alybaby.glb",
+ djindy:"assets/models/hero-djindy.glb",
+ momo:"assets/models/hero-momo.glb"};
+var modelCache={},modelPending={},modelFailed={};
+function loadHeroModel(kind){
+ if(modelCache[kind])return Promise.resolve(modelCache[kind]);
+ if(modelFailed[kind])return Promise.resolve(null);
+ if(modelPending[kind])return modelPending[kind];
+ if(typeof THREE==="undefined"||!THREE.GLTFLoader)
+  return Promise.resolve(null);
+ modelPending[kind]=new Promise(function(res){
+  var fail=function(){
+   modelFailed[kind]=true;delete modelPending[kind];res(null);
+  };
+  var parse=function(buf){
+   try{
+    new THREE.GLTFLoader().parse(buf,"assets/models/",onGltf,fail);
+   }catch(e){fail()}
+  };
+  /* GLB direct quand il est là ; sinon repli sur le même modèle
+     encodé en base64 (.glb.b64), seul format que l'envoi GitHub
+     de Muse accepte pour ces fichiers binaires */
+  fetch(HERO_MODELS[kind]).then(function(r){
+   if(r.ok)return r.arrayBuffer().then(parse);
+   return fetch(HERO_MODELS[kind]+".b64").then(function(r2){
+    if(!r2.ok)throw new Error("model absent");
+    return r2.text();
+   }).then(function(txt){
+    var bin=atob(txt.replace(/\s+/g,""));
+    var bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    parse(bytes.buffer);
+   });
+  }).catch(fail);
+  function onGltf(gltf){
+   var tpl=gltf.scene;
+   tpl.traverse(function(m){
+    if(m.isMesh){
+     m.castShadow=!lowPowerFlag;m.receiveShadow=false;
+     m.frustumCulled=false;
+     /* géométrie + textures partagées : jamais détruites quand
+        une unité quitte l'arène (voir disposeObject) */
+     if(m.geometry)m.geometry.userData.shared=true;
+     var mats=Array.isArray(m.material)?m.material:[m.material];
+     mats.forEach(function(mat){
+      if(!mat)return;
+      mat.userData.shared=true;
+      ["map","normalMap","roughnessMap","metalnessMap",
+       "emissiveMap","aoMap"].forEach(function(k){
+       if(mat[k]){mat[k].userData.shared=true;
+        mat[k].anisotropy=renderer
+         ?Math.min(8,renderer.capabilities.getMaxAnisotropy()):4}
+      });
+     });
+    }
+   });
+   modelCache[kind]=tpl;delete modelPending[kind];res(tpl);
+  }
+ });
+ return modelPending[kind];
+}
+/* préchauffage léger : les 4 modèles un par un, en temps mort,
+   après le moteur de combat — jamais en parallèle sur mobile */
+var heroPreloadStarted=false;
+function preloadHeroModels(){
+ if(heroPreloadStarted)return;heroPreloadStarted=true;
+ /* économie de données / connexion lente : pas de préchargement,
+    le modèle du héros en combat se charge à la demande */
+ try{
+  var conn=navigator.connection;
+  if(conn&&(conn.saveData||/2g/.test(conn.effectiveType||"")))return;
+ }catch(e){}
+ var kinds=Object.keys(HERO_MODELS),i=0;
+ /* départ retardé : ne jamais concurrencer l'affiche, la ville
+    ni le préchauffage de la carte Monde ; ensuite un modèle à
+    la fois, en temps mort, avec une pause entre chaque */
+ setTimeout(function next(){
+  if(i>=kinds.length)return;
+  loadHeroModel(kinds[i++]).then(function(){
+   setTimeout(function(){
+    if(window.requestIdleCallback)
+     requestIdleCallback(next,{timeout:6000});
+    else next();
+   },2500);
+  });
+ },12000);
+}
+function buildModelRig(kind,side){
+ /* même squelette d'animation que le sprite peint : le sprite
+    sert d'affiche en attendant le GLB, puis disparaît */
+ var rig=buildSpriteRig(kind,side);
+ rig.model3d=true;rig.modelReady=false;
+ rig.modelHolder=grp(rig.body,0,0,0);
+ loadHeroModel(kind).then(function(tpl){
+  if(!tpl)return; /* échec : le sprite peint reste, combat intact */
+  var model=tpl.clone(true);
+  model.traverse(function(m){
+   if(m.isMesh){
+    /* matériau cloné par unité : flash de coup et fondu de mort
+       ne touchent pas les autres exemplaires du même héros.
+       Métal plafonné : sans environnement studio (mobile faible)
+       un métal à 1 rendrait le héros presque noir. */
+    var cloneMat=function(mat){
+     var c=mat.clone();c.userData.shared=false;
+     if("metalness" in c)c.metalness=Math.min(c.metalness,.25);
+     if("roughness" in c)c.roughness=Math.max(c.roughness,.72);
+     if("envMapIntensity" in c)c.envMapIntensity=1.1;
+     return c;
+    };
+    m.material=Array.isArray(m.material)
+     ?m.material.map(cloneMat):cloneMat(m.material);
+   }
+  });
+  /* modèle de hauteur 1, pieds y=0 : même hauteur en jeu que
+     le sprite peint qu'il remplace */
+  model.scale.setScalar(rig.h);
+  rig.modelHolder.add(model);
+  rig.model=model;rig.modelReady=true;
+  if(rig.sprite)rig.sprite.visible=false;
+  if(rig.glow)rig.glow.visible=false;
+ });
+ return rig;
 }
 
 /* ---------- arène ---------- */
@@ -1482,7 +1619,9 @@ function applyTheme(name){
 }
 
 /* ---------- effets ---------- */
-function burst(pos,color,n,pow,life,up){
+/* effet moderne : un halo lumineux unique qui grandit et
+   s'efface — aucune particule vieux jeu dans les combats */
+function haloFx(pos,color,n,pow,life,up){
  if(reduced)return;
  if(!spriteTex)spriteTex=softSprite();
  var halo=new THREE.Sprite(new THREE.SpriteMaterial({map:spriteTex,
@@ -1529,7 +1668,7 @@ function chestPos(u){
 }
 function headPos(u){
  var p=new THREE.Vector3();u.rig.head.getWorldPosition(p);
- p.y+=(u.rig.sprite?.18:.72)*(u.rig.root.scale.y||1);return p;
+ p.y+=((u.rig.sprite||u.rig.model3d)?.18:.72)*(u.rig.root.scale.y||1);return p;
 }
 function shake(amt){if(!reduced)shakeAmp=Math.max(shakeAmp,amt)}
 function fovPunch(amount){
@@ -1601,7 +1740,7 @@ function formationSlots(side,count,mode){
  return slots.map(function(s){return[sign*s[0],s[1]]});
 }
 function unitScale(u,mode){
- var sprite=!!u.rig.sprite;
+ var sprite=!!u.rig.sprite||!!u.rig.model3d;
  if(mode==="portrait")return sprite?(u.side==="hero"?1.06:.88):1.1;
  if(mode==="square")return sprite?1.34:1.44;
  return sprite?1.42:1.52;
@@ -1697,9 +1836,13 @@ function refreshHP(u){
 }
 function disposeObject(obj){
  obj.traverse(function(m){
-  if(m.geometry)m.geometry.dispose();
+  /* héros 3D : géométrie et textures du GLB sont partagées entre
+     combats, on ne détruit que le matériau cloné de l'unité */
+  if(m.geometry&&!(m.geometry.userData&&m.geometry.userData.shared))
+   m.geometry.dispose();
   if(m.material){
    (Array.isArray(m.material)?m.material:[m.material]).forEach(function(mat){
+    if(mat.userData&&mat.userData.shared)return;
     if(mat.map&&mat.map!==spriteTex&&!(mat.map.userData&&mat.map.userData.shared))mat.map.dispose();
     mat.dispose();
    });
@@ -1713,11 +1856,16 @@ function clearGroup(group){
 }
 function createBattleUnit(u){
  var isSprite=!!SPRITE_H[u.kind];
- u.rig=isSprite?buildSpriteRig(u.kind,u.side):(BUILDERS[u.kind]||BUILDERS.gorilla)();
+ /* les 4 héros validés entrent en vraie 3D texturée, en
+    campagne, donjon et arène (même écran de combat) */
+ u.rig=HERO_MODELS[u.kind]?buildModelRig(u.kind,u.side)
+  :(isSprite?buildSpriteRig(u.kind,u.side)
+   :(BUILDERS[u.kind]||BUILDERS.gorilla)());
  u.rig.baseScale=u.rig.root.scale.x||1;
  u.home=new THREE.Vector3(0,0,0);
  u.rig.root.position.copy(u.home);
- u.faceY=u.rig.sprite?0:(u.side==="hero"?.42:-.42);
+ /* modèle face +Z : trois-quarts vers l'adversaire, design lisible */
+ u.faceY=(u.rig.sprite&&!u.rig.model3d)?0:(u.side==="hero"?.42:-.42);
  resetFacing(u);
  u.phase=Math.random()*6.28;
  u.deadShown=false;u.active=false;u.targetable=false;u._posing=false;
@@ -1754,9 +1902,13 @@ function walkUnitsIn(list,fromRight,dur){
     u.rig.root.position.z=u.home.z;
     u.rig.body.position.y=Math.abs(Math.sin(k*Math.PI*5+i))*.075*(1-k*.35);
     u.rig.body.rotation.z=Math.sin(k*Math.PI*5+i)*.025;
+    /* marche du modèle 3D : balancement des épaules */
+    if(u.rig.model3d)
+     u.rig.body.rotation.y=Math.sin(k*Math.PI*5+i)*.16*(1-k*.4);
    },easeIO).then(function(){
     u.rig.root.position.set(u.home.x,0,u.home.z);
-    u.rig.body.position.y=0;u.rig.body.rotation.z=0;u._posing=false;
+    u.rig.body.position.y=0;u.rig.body.rotation.z=0;
+    u.rig.body.rotation.y=0;u._posing=false;
    });
   },i*70);
  });
@@ -1768,7 +1920,7 @@ function setup(heroes,foes,clickCb,theme,decor){
  applyDecor(decor||null);
  applyTheme(theme||"vibe");
  units=[];clearGroup(unitGroup);clearGroup(fxGroup);
- particles=[];rings=[];pillars=[];projectiles=[];
+ rings=[];pillars=[];projectiles=[];
  labelLayer.innerHTML="";
  heroes.concat(foes).forEach(createBattleUnit);
  layoutUnits(true);
@@ -1814,6 +1966,8 @@ function advanceWave(heroes,foes,clickCb,progress){
    u.rig.root.position.z=heroStarts[i].z+(u.home.z-heroStarts[i].z)*e;
    u.rig.body.position.y=Math.abs(Math.sin(k*Math.PI*6+i))*.085;
    u.rig.body.rotation.z=Math.sin(k*Math.PI*6+i)*.028;
+   if(u.rig.model3d)
+    u.rig.body.rotation.y=Math.sin(k*Math.PI*6+i)*.16;
   });
   foes.forEach(function(u,i){
    var fk=Math.max(0,Math.min(1,(k-.28)/.72));
@@ -1834,7 +1988,8 @@ function advanceWave(heroes,foes,clickCb,progress){
   if(!alive(token))return false;
   heroes.concat(foes).forEach(function(u){
    u.rig.root.position.set(u.home.x,0,u.home.z);
-   u.rig.body.position.y=0;u.rig.body.rotation.z=0;u._posing=false;
+   u.rig.body.position.y=0;u.rig.body.rotation.z=0;
+   u.rig.body.rotation.y=0;u._posing=false;
   });
   camPosGoal.copy(home.pos);camLookGoal.copy(home.look);
   return true;
@@ -1925,12 +2080,22 @@ function hitReact(u,crit){
 function victoryPose(winners){
  winners.filter(function(u){return u.alive}).forEach(function(u,i){
   var y0=u.rig.root.position.y;
+  u._posing=true;
   setTimeout(function(){
    tw(1.05,function(k){
     u.rig.root.position.y=y0+Math.abs(Math.sin(k*Math.PI*2.4))*.34*(1-k*.35);
     u.rig.body.rotation.z=Math.sin(k*Math.PI*2.4)*.035;
+    /* victoire du modèle 3D : sauts avec pivot complet,
+       retour face caméra à la fin */
+    if(u.rig.model3d){
+     u.rig.body.rotation.y=k*Math.PI*2;
+     var vs=1+Math.abs(Math.sin(k*Math.PI*2.4))*.06;
+     u.rig.body.scale.set(2-vs,vs,2-vs);
+    }
    },easeIO).then(function(){
     u.rig.root.position.y=y0;u.rig.body.rotation.z=0;
+    u.rig.body.rotation.y=0;u.rig.body.scale.set(1,1,1);
+    u._posing=false;
    });
   },i*140);
  });
@@ -1939,7 +2104,7 @@ function victoryPose(winners){
 /* ---------- attaques ---------- */
 function faceToward(u,targetPos){
  var p=u.rig.root.position;
- if(u.rig.sprite){
+ if(u.rig.sprite&&!u.rig.model3d){
   var d=targetPos.x>=p.x?1:-1;
   u.rig.flip=(d===u.rig.artDir)?1:-1;
   return;
@@ -1988,8 +2153,8 @@ function coconutRain(targets,token,opts){
        coco.rotation.x+=spin*dt;coco.rotation.z+=spin*.7*dt;
        if(coco.position.y<=groundY){
         coco.position.y=groundY;
-        burst(coco.position.clone(),0x8a5f33,10,2,.5,.7);
-        burst(coco.position.clone(),0x2ee66b,6,1.6,.5,.8);
+        haloFx(coco.position.clone(),0x8a5f33,10,2,.5,.7);
+        haloFx(coco.position.clone(),0x2ee66b,6,1.6,.5,.8);
         if(!landed){landed=true;shake(.13);
          impactFx(t,0x9be15d,true,false);
          if(opts.onImpact)opts.onImpact(t);}
@@ -2313,7 +2478,7 @@ function projectile(from,to,color,big,token,kind,icon){
    shape.rotation.y+=dt*5.5;shape.rotation.z=Math.sin(elapsed*10)*.14;
    glow.material.opacity=.42+Math.sin(elapsed*26)*.14;
    trail-=dt;
-   if(trail<=0){trail=.055;burst(g.position.clone(),color,1,.55,.34,.25)}
+   if(trail<=0){trail=.055;haloFx(g.position.clone(),color,1,.55,.34,.25)}
    if(k>=1){fxGroup.remove(g);resolve();return false}
    return true;
   }});
@@ -2336,7 +2501,7 @@ function starTex(){
 }
 function impactFx(target,color,big,crit){
  var p=chestPos(target);
- burst(p,color,big?36:22,big?3.6:2.6,.5,1);
+ haloFx(p,color,big?36:22,big?3.6:2.6,.5,1);
  shockRing(new THREE.Vector3(target.rig.root.position.x,.06,
   target.rig.root.position.z),color,big?2.7:1.9);
  slashArc(p,color,big);
@@ -2346,6 +2511,18 @@ function impactFx(target,color,big,crit){
 }
 function castPose(u,token){
  var rig=u.rig;
+ if(rig.model3d){
+  /* compétence, modèle entier sans squelette : il se redresse,
+     pivote vers l'adversaire et grandit légèrement, en l'air */
+  u._posing=true;
+  var dirM=u.side==="hero"?1:-1;
+  return tw(.34,function(k){
+   rig.body.position.y=Math.sin(k*Math.PI)*.3;
+   rig.body.rotation.y=dirM*.38*k;
+   rig.body.rotation.x=-.1*k;
+   var s=1+.09*k;rig.body.scale.set(s,1+.05*k,s);
+  },easeOut);
+ }
  if(rig.sprite){
   u._posing=true;
   var dir=u.side==="hero"?1:-1;
@@ -2365,6 +2542,18 @@ function castPose(u,token){
 }
 function resetPose(u){
  var rig=u.rig;
+ if(rig.model3d){
+  return tw(.34,function(k){
+   rig.body.position.y=0;
+   rig.body.rotation.y*=(1-k);
+   rig.body.rotation.x*=(1-k);
+   rig.body.rotation.z*=(1-k);
+   var s=1+.09*(1-k);rig.body.scale.set(s,1+.05*(1-k),s);
+  }).then(function(){
+   u._posing=false;rig.body.scale.set(1,1,1);
+   rig.body.rotation.set(0,0,0);
+  });
+ }
  if(rig.sprite){
   return tw(.34,function(k){
    rig.body.position.y=0;
@@ -2390,7 +2579,9 @@ function meleeStrike(u,target,color,big,token,onImpact){
  if(rig.sprite)u._posing=true;
  var anticipation=tw(big?.2:.13,function(k){
   if(rig.sprite){applySpriteScale(rig,1-.14*k,1+.06*k);rig.body.rotation.z=dir*.1*k}
-  rig.body.position.y=-.16*k;
+  /* modèle 3D : accroupissement avant le bond */
+  if(rig.model3d)rig.body.scale.set(1+.07*k,1-.13*k,1+.07*k);
+  rig.body.position.y=rig.model3d?0:-.16*k;
   rig.body.rotation.x=.22*k;
   rig.armR.rotation.x=-2.5*k;
   rig.armL.rotation.x=.75*k;
@@ -2407,7 +2598,15 @@ function meleeStrike(u,target,color,big,token,onImpact){
   rig.armR.rotation.x=-2.2*k;
   if(rig.sprite){rig.body.rotation.z=-dir*.24*k;
    applySpriteScale(rig,1,1)}
-  if(big&&Math.random()<.7)burst(chestPos(u),color,2,.7,.35,.4);
+  /* modèle 3D : course en balancement, épaules qui pivotent,
+     corps penché en avant — aucun squelette nécessaire */
+  if(rig.model3d){
+   rig.body.rotation.y=Math.sin(k*Math.PI*6)*.22;
+   rig.body.rotation.x=.16;
+   var rs=1+Math.abs(Math.sin(k*Math.PI*3))*.04;
+   rig.body.scale.set(2-rs,rs,2-rs);
+  }
+  if(big&&Math.random()<.7)haloFx(chestPos(u),color,2,.7,.35,.4);
   });
  });
  return run.then(function(){
@@ -2418,6 +2617,11 @@ function meleeStrike(u,target,color,big,token,onImpact){
   return tw(.16,function(k){           /* frappe ! */
    if(rig.sprite){rig.body.rotation.z=-dir*(.24+.2*k);
     applySpriteScale(rig,1,1)}
+   /* modèle 3D : le corps entier part dans le coup */
+   if(rig.model3d){
+    var ps=1+.12*k;rig.body.scale.set(ps,1-.04*k,ps);
+    rig.body.position.y=-.06*k;
+   }
    rig.armR.rotation.x=-2.2+3.1*k;
    rig.armL.rotation.x=.6-1.7*k;
    rig.body.rotation.y=.55*k*(u.side==="hero"?1:-1);
@@ -2443,18 +2647,25 @@ function meleeStrike(u,target,color,big,token,onImpact){
    rig.armL.rotation.x=-.15*k;
    if(rig.sprite){rig.body.rotation.z=dir*.14*(1-k);
     applySpriteScale(rig,1+Math.abs(Math.sin(k*Math.PI*2))*.05,1)}
+   if(rig.model3d){
+    rig.body.rotation.y=Math.sin(k*Math.PI*5)*.18*(1-k);
+    var bs=1+Math.abs(Math.sin(k*Math.PI*2))*.05;
+    rig.body.scale.set(2-bs,bs,2-bs);
+   }
   });
  }).then(function(){
   rig.root.position.copy(home);rig.legL.rotation.x=0;rig.legR.rotation.x=0;
   rig.armL.rotation.x=-.15;rig.armR.rotation.x=-.15;
   if(rig.sprite){rig.body.rotation.z=0;applySpriteScale(rig,1,1);u._posing=false}
+  if(rig.model3d){rig.body.scale.set(1,1,1);
+   rig.body.rotation.set(0,0,0);rig.body.position.y=0}
  });
 }
 function rangedStrike(u,target,color,big,token,onImpact,icon){
  faceToward(u,target.rig.root.position);
  return castPose(u,token).then(function(){
   if(!alive(token))return;
-  burst(chestPos(u).add(new THREE.Vector3(0,.7,0)),color,big?30:16,2,.5,.5);
+  haloFx(chestPos(u).add(new THREE.Vector3(0,.7,0)),color,big?30:16,2,.5,.5);
   flash(chestPos(u),color,16);
   var from=chestPos(u);from.y+=.75;
   return projectile(from,chestPos(target),color,big,token,u.kind,icon);
@@ -2510,7 +2721,7 @@ function lightningStrike(target,color){
  }
  rings.push({m:bolt,t:0,life:.34,maxR:1,arc:true,bolt:true});
  flash(p,color,42);shake(.18);
- burst(p,color,44,4.6,.8,1.1);burst(p,0xffffff,20,3,.5,.8);
+ haloFx(p,color,44,4.6,.8,1.1);haloFx(p,0xffffff,20,3,.5,.8);
  shockRing(new THREE.Vector3(target.rig.root.position.x,.07,
   target.rig.root.position.z),color,3.1);
 }
@@ -2546,10 +2757,10 @@ function arrowRain(targets,color,token,opts){
        tt+=dt/.42;var k=Math.min(1,tt);
        arrow.position.lerpVectors(from,dest,k*k);
        if(Math.random()<.75)
-        burst(arrow.position.clone(),0xffa63c,2,.35,.35,.2);
+        haloFx(arrow.position.clone(),0xffa63c,2,.35,.35,.2);
        if(k>=1){
         fxGroup.remove(arrow);
-        burst(dest,0xff8a2a,12,2,.55,.9);
+        haloFx(dest,0xff8a2a,12,2,.55,.9);
         flash(dest,0xffa63c,10);
         res();return false;
        }
@@ -2634,7 +2845,7 @@ function playAttack(u,skillIdx,skill,targets,opts){
      lightPillar(t.rig.root.position,0x3ee06f);
      healCrossFx(t.rig.root.position);
      shockRing(new THREE.Vector3(t.rig.root.position.x,.07,t.rig.root.position.z),0x3ee06f,1.9);
-     burst(new THREE.Vector3(t.rig.root.position.x,.4,t.rig.root.position.z),0x7CFC9B,24,1.4,1,1.6);
+     haloFx(new THREE.Vector3(t.rig.root.position.x,.4,t.rig.root.position.z),0x7CFC9B,24,1.4,1,1.6);
      flash(chestPos(t),0x3ee06f,14);
      if(opts.onImpact)opts.onImpact(t);
     });
@@ -2650,7 +2861,7 @@ function playAttack(u,skillIdx,skill,targets,opts){
    return castPose(u,token);
   }).then(function(){
    if(!alive(token))return;
-   burst(chestPos(u).add(new THREE.Vector3(0,1,0)),color,44,3.4,.8,.7);
+   haloFx(chestPos(u).add(new THREE.Vector3(0,1,0)),color,44,3.4,.8,.7);
    flash(chestPos(u),color,30);shake(.12);
    camHome(.55);
    if(u.kind==="chipi"&&skillIdx===2){
@@ -2696,7 +2907,7 @@ function playAttack(u,skillIdx,skill,targets,opts){
   if(big){
    seq=camClose(u,.55).then(function(){
     if(!alive(token))return;
-    burst(new THREE.Vector3(u.rig.root.position.x,.2,u.rig.root.position.z),color,30,2.2,.8,1.4);
+    haloFx(new THREE.Vector3(u.rig.root.position.x,.2,u.rig.root.position.z),color,30,2.2,.8,1.4);
     shockRing(new THREE.Vector3(u.rig.root.position.x,.07,u.rig.root.position.z),color,2.4);
     return wait(.32);
    }).then(function(){
@@ -2734,7 +2945,7 @@ function playFury(heroes,targets,opts){
     return castPose(h,token);
    }).then(function(){
     if(!alive(token))return;
-    burst(chestPos(h).add(new THREE.Vector3(0,.8,0)),color,26,2.4,.6,.7);
+    haloFx(chestPos(h).add(new THREE.Vector3(0,.8,0)),color,26,2.4,.6,.7);
     flash(chestPos(h),color,20);
     var from=chestPos(h);from.y+=.85;
     return projectile(from,chestPos(t),color,true,token,h.kind,"fury");
@@ -2751,20 +2962,6 @@ function playFury(heroes,targets,opts){
 
 /* ---------- boucle ---------- */
 function updateFx(dt){
- for(var i=particles.length-1;i>=0;i--){
-  var p=particles[i];p.t+=dt;
-  var pos=p.pts.geometry.attributes.position;
-  for(var j=0;j<p.vel.length;j++){
-   p.vel[j][1]-=5.5*dt;
-   pos.array[j*3]+=p.vel[j][0]*dt;
-   pos.array[j*3+1]+=p.vel[j][1]*dt;
-   pos.array[j*3+2]+=p.vel[j][2]*dt;
-   if(pos.array[j*3+1]<.04){pos.array[j*3+1]=.04;p.vel[j][1]*=-.35}
-  }
-  pos.needsUpdate=true;
-  p.pts.material.opacity=Math.max(0,1-p.t/p.life);
-  if(p.t>=p.life){fxGroup.remove(p.pts);p.pts.geometry.dispose();particles.splice(i,1)}
- }
  for(var r=rings.length-1;r>=0;r--){
   var rg=rings[r];rg.t+=dt;var k=Math.min(1,rg.t/rg.life);
   if(rg.bolt){rg.m.material.opacity=.98*(1-k)}
@@ -2794,9 +2991,19 @@ function updateUnits(dt){
   var rig=u.rig,t=elapsed*2.1+u.phase;
   if(u.alive){
    var amp=u.active?.11:.06;
-   if(rig.floaty)rig.body.position.y=.22+Math.sin(t*1.3)*.14;
-   else if(Math.abs(rig.body.rotation.x)<.2)rig.body.position.y=Math.abs(Math.sin(t))*amp;
-   rig.body.rotation.z=Math.sin(t*.85)*.035;
+   /* pendant une pose (marche, attaque, compétence, victoire)
+      l'animation procédurale conduit le corps, pas l'idle */
+   if(!u._posing){
+    if(rig.floaty)rig.body.position.y=.22+Math.sin(t*1.3)*.14;
+    else if(Math.abs(rig.body.rotation.x)<.2)rig.body.position.y=Math.abs(Math.sin(t))*amp;
+    rig.body.rotation.z=Math.sin(t*.85)*.035;
+    if(rig.model3d){
+     /* idle vivant du modèle 3D : respiration et léger pivot */
+     rig.body.rotation.y=Math.sin(t*.55)*.07;
+     var brs=1+Math.sin(t*1.5)*.012;
+     rig.body.scale.set(brs,1+Math.sin(t*1.5)*.008,brs);
+    }
+   }
    if(rig.glow)rig.glow.visible=false;
    if(rig.sprite&&!u._posing)applySpriteScale(rig,1,1);
    if(rig.torso&&rig.torso.geometry&&rig.torso.geometry.type==="CapsuleGeometry"){
@@ -2890,7 +3097,7 @@ function adaptQuality(rawMs){
     if(o.material)o.material.needsUpdate=true});
   }
   renderer.setPixelRatio(lowPowerFlag?.55:.8);
-  particleMul*=.6;resize();
+  resize();
  }
  frameEma=16;
 }
@@ -2985,7 +3192,6 @@ function initSteps(cont,labels,splash){
      &&/swiftshader|llvmpipe|software/i.test(rname))lowPower=true;
  }catch(e){}
  lowPowerFlag=lowPower;
- particleMul=lowPower?.3:(smallScreen?.9:1.15);
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPower?.65:(smallScreen?1.35:1.75))); /* FLUIDITE : plafond DPR resserre, image toujours nette */
  renderer.shadowMap.enabled=!lowPower;
  renderer.shadowMap.type=THREE.PCFShadowMap;
@@ -3157,6 +3363,9 @@ function warmAll(cb){
   var jobs=[function(){
     try{if(renderer&&scene&&camera&&!lowPowerFlag)
      renderer.compile(scene,camera)}catch(e){}
+    /* héros 3D : préchargés un par un en temps mort, sans
+       bloquer le lancement d'un combat (sprite en attendant) */
+    preloadHeroModels();
    }];
   (function next(){
    if(!jobs.length){if(cb)cb(true);return}
