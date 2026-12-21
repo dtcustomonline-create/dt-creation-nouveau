@@ -3906,7 +3906,15 @@ function renderVipShortcut(){
 function go(id){
  if(id==="dungeon"||id==="arena"||id==="boss"){renderList(id);id="listScreen"}
  $$(".screen").forEach(function(s){s.classList.remove("on")});
- $("#"+id).classList.add("on");curScreen=id;if(typeof liveStartSimulation==="function")liveStartSimulation(id);if(typeof W!=="undefined"&&W&&typeof worldClockSync==="function")worldClockSync();renderRes();window.scrollTo(0,0);
+ $("#"+id).classList.add("on");curScreen=id;
+ /* FLUIDITE : 3D chargee a l'intention, pas a l'ouverture.
+    Modes/Donjons/Campagne preparent le combat, Monde prepare
+    marches + carte 3D (et le combat, pour les batailles du Monde). */
+ if(window.DTLoad3D){
+  if(id==="modes"||id==="listScreen"||id==="campaign"||id==="arena")
+   DTLoad3D("battle");
+  else if(id==="world"){DTLoad3D("world");DTLoad3D("battle")}
+ }if(typeof liveStartSimulation==="function")liveStartSimulation(id);if(typeof W!=="undefined"&&W&&typeof worldClockSync==="function")worldClockSync();renderRes();window.scrollTo(0,0);
  if(id==="home"&&pendingCityPop){
   var popEl=pendingCityPop==="castle"?$("#cityCastle"):$("#"+troopDef(pendingCityPop).cityId);
   pendingCityPop=null;
@@ -23506,7 +23514,7 @@ function updateAmbient(){
  var ctx=cv.getContext("2d");
  function resize(){
   var r=cv.parentElement.getBoundingClientRect();
-  var dpr=Math.min(1.5,window.devicePixelRatio||1); /* plafond DPR 1.5 */
+  var dpr=Math.min(1,window.devicePixelRatio||1); /* FLUIDITE : ambiance douce, DPR 1 suffit */
   cv.width=Math.max(2,Math.round(r.width*dpr));cv.height=Math.max(2,Math.round(r.height*dpr));
  }
  resize();
@@ -23523,6 +23531,9 @@ function updateAmbient(){
  }
  function frame(now){
   if(!ambientCanvas()){ambient.raf=null;return}
+  /* FLUIDITE : 30 images/s pour l'ambiance (reflets, brume,
+     torches) : invisible a l'oeil, moitie moins de peinture */
+  if(now-last<33){ambient.raf=requestAnimationFrame(frame);return}
   var dt=Math.min(.05,(now-last)/1000);last=now;
   var w=W(),h=H(),t=now/1000,isCity=curScreen==="home";
   ctx.clearRect(0,0,w,h);
@@ -44295,6 +44306,20 @@ function startBattle(cfg){
  var cost=cfg.energyCost||((cfg.kind==="campaign"||cfg.kind==="world")?6:8);
  if(S.energy<cost){toast("⚡ Pas assez d'énergie ! Boutique → Énergie pleine.");return}
  if(!S.team.length){toast("Choisis au moins 1 héros !");return}
+ /* FLUIDITE : si le moteur de combat 3D n'est pas encore charge
+    (premier lancement tres rapide), on le charge puis on relance
+    le meme combat, sans toucher a l'energie. */
+ if(!window.Battle3D&&window.DTLoad3D){
+  if(cfg._dt3dWait)return;
+  cfg._dt3dWait=true;
+  toast("⏳ Chargement du combat 3D…");
+  DTLoad3D("battle").then(function(ok){
+   cfg._dt3dWait=false;
+   if(ok&&window.Battle3D)startBattle(cfg);
+   else toast("⚠️ La 3D n’a pas pu démarrer sur cet appareil.");
+  });
+  return;
+ }
  S.energy-=cost;renderRes();
  var earlyFactor=(cfg.kind==="campaign"&&(cfg.campDiff||0)===0)?(S.unlockedHeroes.length<=1?.8:S.unlockedHeroes.length===2?.92:1):1;
  var nFoes=cfg.teamDungeon?4:(cfg.boss?4:(cfg.diff>1.3?4:3));
@@ -120548,8 +120573,8 @@ function loop(ts){
  fpsNow=Math.round(frames*1000/span);
  frames=0;winStart=ts;
  if(lite)return;
- if(ts-born<4000)return; /* laisser le chargement se poser */
- if(fpsNow<30){
+ if(ts-born<2500)return; /* laisser le chargement se poser */
+ if(fpsNow<38){
   if(++lowStreak>=2)setLite(true,fpsNow+" i/s");
  }else if(fpsNow>=45)lowStreak=0;
 }
@@ -120558,7 +120583,14 @@ requestAnimationFrame(loop);
 function sweepImages(){
  try{
   var imgs=document.querySelectorAll("img:not([decoding])");
-  for(var i=0;i<imgs.length;i++)imgs[i].decoding="async";
+  for(var i=0;i<imgs.length;i++){
+   imgs[i].decoding="async";
+   if(!imgs[i].getAttribute("loading")
+      &&imgs[i].getAttribute("fetchpriority")!=="high"
+      &&!imgs[i].closest(".screen.on")
+      &&!imgs[i].closest("#startScreen"))
+    imgs[i].loading="lazy";
+  }
  }catch(e){}
 }
 sweepImages();

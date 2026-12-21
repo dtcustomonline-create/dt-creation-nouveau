@@ -14,14 +14,14 @@
 
 <link rel="preload" as="image" href="assets/bg-affiche.webp" media="(min-aspect-ratio:3/4)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/bg-affiche-mobile.webp" media="(max-aspect-ratio:3/4)" fetchpriority="high">
-<link rel="preload" as="image" href="assets/bg-carte.webp" fetchpriority="low">
 <link rel="preconnect" href="https://www.youtube-nocookie.com">
 <link rel="preconnect" href="https://www.youtube.com">
 <link rel="preconnect" href="https://i.ytimg.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&family=Noto+Sans+SC:wght@500;700;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&family=Noto+Sans+SC:wght@500;700;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet"></noscript>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
+<link rel="preload" as="style" fetchpriority="low" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <link rel="stylesheet" href="assets/district.css">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#0b0618}.screen{display:none}.screen.on{display:block;position:fixed;inset:0;overflow:hidden}.start-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}</style>
 <script defer src="assets/district.js"></script>
@@ -909,11 +909,108 @@
 </div>
 <div class="toast" id="toast"></div>
 <div id="roseGiftPop" aria-live="polite" aria-hidden="true"></div>
-<script defer src="assets/three.min.js"></script>
-<script defer src="assets/battle3d.js"></script>
-<script defer src="assets/premium3d.js"></script>
-<script defer src="assets/march3d.js"></script>
-
-<script defer src="assets/world3d-nordic.js"></script>
+<script>
+/* FLUIDITE : la 3D (Three.js + combat + marches + carte Monde,
+   ~1,2 Mo de JS) ne se charge plus a l'ouverture du jeu. Elle se
+   prechauffe en temps mort apres l'affiche, ou immediatement des
+   que Johan entre dans Modes / Donjons / Monde (voir go() et
+   startBattle() dans district.js). Rien n'est retire : memes
+   moteurs, juste charges au moment utile. */
+(function(){
+"use strict";
+var BUNDLES={
+ battle:["assets/three.min.js","assets/battle3d.js"],
+ world:["assets/three.min.js","assets/march3d.js","assets/world3d-nordic.js"],
+ premium:["assets/premium3d.js"]
+};
+var loaded={},pending={},chain=Promise.resolve();
+function loadOne(src){
+ if(loaded[src])return Promise.resolve(true);
+ if(pending[src])return pending[src];
+ pending[src]=new Promise(function(res){
+  var sc=document.createElement("script");
+  sc.src=src;sc.async=false;
+  sc.onload=function(){loaded[src]=true;res(true)};
+  sc.onerror=function(){delete pending[src];res(false)};
+  document.head.appendChild(sc);
+ });
+ return pending[src];
+}
+window.DTLoad3D=function(kind){
+ var files=BUNDLES[kind]||[];
+ /* file sequentielle : Three.js une seule fois, ordre garanti
+    meme si combat et Monde sont demandes en meme temps */
+ chain=chain.then(function(){
+  var p=Promise.resolve(true);
+  files.forEach(function(f){
+   p=p.then(function(ok){return ok?loadOne(f):false});
+  });
+  return p;
+ });
+ return chain;
+};
+/* images generees hors ecran : decodage async + chargement
+   paresseux, sauf l'ecran visible et les images prioritaires */
+try{
+ var mo=new MutationObserver(function(muts){
+  var roots=[];
+  for(var i=0;i<muts.length;i++){
+   var nodes=muts[i].addedNodes;
+   for(var j=0;j<nodes.length;j++){
+    var n=nodes[j];
+    if(!n||n.nodeType!==1)continue;
+    if(n.closest&&n.closest("#worldMap,#worldBg"))continue;
+    roots.push(n);
+   }
+  }
+  /* ne garder que les racines : un seul balayage par bloc ajoute,
+     jamais un par element (construction du Monde protegee) */
+  roots=roots.filter(function(n){
+   return !roots.some(function(o){return o!==n&&o.contains(n)});
+  });
+  roots.forEach(function(n){
+   var imgs=n.tagName==="IMG"?[n]:(n.querySelectorAll?n.querySelectorAll("img"):[]);
+   for(var k=0;k<imgs.length;k++){
+    var im=imgs[k];
+    if(!im.getAttribute("decoding"))im.decoding="async";
+    if(!im.getAttribute("loading")&&im.getAttribute("fetchpriority")!=="high"
+       &&!im.closest(".screen.on")&&!im.closest("#startScreen"))
+     im.loading="lazy";
+   }
+  });
+ });
+ mo.observe(document.documentElement,{childList:true,subtree:true});
+}catch(e){}
+/* prechauffage en temps mort, apres l'affiche : combat d'abord
+   (donjon), Monde ensuite, inclinaison des cartes en dernier */
+function idle(fn,timeout){
+ if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:timeout});
+ else setTimeout(fn,timeout);
+}
+/* jamais de prechauffage pendant un combat ou sur la carte
+   Monde : analyser 1 Mo de JS en pleine bataille, c'est le lag.
+   On repousse jusqu'a un ecran calme (affiche, ville, menus). */
+function calmScreen(){
+ var c=window.curScreen;
+ return !c||c==="startScreen"||c==="home"||c==="modes"
+  ||c==="listScreen"||c==="campaign"||c==="heroes";
+}
+function warm(kind,next){
+ if(!calmScreen()){setTimeout(function(){warm(kind,next)},8000);return}
+ window.DTLoad3D(kind).then(function(){if(next)next()});
+}
+window.addEventListener("load",function(){
+ idle(function(){
+  warm("battle",function(){
+   idle(function(){
+    warm("world",function(){
+     idle(function(){warm("premium")},8000);
+    });
+   },9000);
+  });
+ },6000);
+});
+})();
+</script>
 </body>
 </html>

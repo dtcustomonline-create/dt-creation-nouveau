@@ -13,8 +13,16 @@
   var TILT_SEL = ".hcard,.shopcard,.clan-card,.eqcard,.skill,.mode," +
     ".cards>.panel,.list-card,.arena-card,.mount-hero,.node";
   if (finePointer && !reduced) {
-    var tiltEl = null;
+    var tiltEl = null, tiltRaf = 0, tiltEv = null;
+    /* FLUIDITE : un seul recalcul par image, jamais par evenement
+       souris (getBoundingClientRect force le layout) */
     document.addEventListener("pointermove", function (ev) {
+      tiltEv = ev;
+      if (tiltRaf) return;
+      tiltRaf = requestAnimationFrame(function () {
+        tiltRaf = 0;
+        var ev = tiltEv;
+        if (!ev) return;
       var el = ev.target.closest ? ev.target.closest(TILT_SEL) : null;
       if (tiltEl && tiltEl !== el) {
         tiltEl.style.transform = "";
@@ -33,6 +41,7 @@
       el.style.transform = "perspective(900px) rotateX(" +
         ((0.5 - py) * 9).toFixed(2) + "deg) rotateY(" +
         ((px - 0.5) * 11).toFixed(2) + "deg) translateY(-4px) scale(1.015)";
+      });
     }, { passive: true });
     document.addEventListener("pointerleave", function () {
       if (tiltEl) {

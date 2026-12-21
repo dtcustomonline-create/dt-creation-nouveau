@@ -1605,8 +1605,12 @@ function frame(t){
    canvas.style.display="none";
   lastT=0;
   /* pre-construction en arriere-plan pendant la ville : une
-     construction toutes les 6 images, sans gener le reste */
-  if(built&&buildQueue.length&&++idleTick%6===0)processBuildQueue();
+     construction toutes les 6 images, sans gener le reste.
+     FLUIDITE : jamais pendant un combat (donjon/arene). */
+  var battleEl=document.getElementById("battle");
+  if(built&&buildQueue.length&&++idleTick%6===0
+     &&!(battleEl&&battleEl.classList.contains("on")))
+   processBuildQueue();
   return;
  }
  if(failed)return;

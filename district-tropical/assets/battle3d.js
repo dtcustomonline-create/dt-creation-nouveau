@@ -2976,7 +2976,13 @@ function updateUnits(dt){
   if(u.label){
    var p=project(headPos(u));
    if(p){u.label.style.display="block";
-    var half=Math.max(34,(u.label.offsetWidth||76)/2);
+    /* FLUIDITE : largeur d'etiquette en cache (offsetWidth a
+       chaque image forcait un recalcul de mise en page) */
+    if(!u.label._half||elapsed-(u.label._halfAt||0)>1.5){
+     u.label._half=Math.max(34,(u.label.offsetWidth||76)/2);
+     u.label._halfAt=elapsed;
+    }
+    var half=u.label._half;
     /* position quantifiée : l'étiquette ne bouge plus à chaque image
        avec le balancement du personnage, le toucher la trouve */
     var lx=Math.round(Math.max(half+3,Math.min(window.innerWidth-half-3,p.x))/6)*6;
@@ -3004,8 +3010,33 @@ function loop(){
  rafId=requestAnimationFrame(loop);
  try{loopFrame()}catch(e){if(!loop._err){loop._err=1;console.error("Battle3D frame",e)}}
 }
+var frameEma=16,frameCount=0,qualityStage=0;
+function adaptQuality(rawMs){
+ frameEma=frameEma*.92+rawMs*.08;
+ if(++frameCount<90||qualityStage>=3)return;
+ frameCount=0;
+ if(frameEma<30)return;
+ qualityStage++;
+ /* FLUIDITE : si l'appareil ne suit pas, on allege par paliers
+    (bloom, ombres, resolution, particules) au lieu de ramer.
+    Sur une bonne machine, rien ne change. */
+ if(qualityStage===1){composer=null}
+ else if(qualityStage===2){
+  if(renderer.shadowMap.enabled){
+   renderer.shadowMap.enabled=false;
+   scene.traverse(function(o){
+    if(o.material)o.material.needsUpdate=true});
+  }
+  renderer.setPixelRatio(1);resize();
+ }else{
+  renderer.setPixelRatio(.8);particleMul*=.6;resize();
+ }
+ frameEma=16;
+}
 function loopFrame(){
- var now=performance.now();var dt=Math.min(.3,Math.max(0,(now-lastT)/1000));lastT=now;
+ var now=performance.now();var rawMs=now-lastT;
+ var dt=Math.min(.3,Math.max(0,rawMs/1000));lastT=now;
+ if(rawMs>0&&rawMs<1000)adaptQuality(rawMs);
  var sdt=dt*speedMul();
  if(hitStop>0){hitStop-=dt;sdt*=0.12}
  elapsed+=sdt;
@@ -3110,8 +3141,17 @@ function init(cont,labels,splash){
  }
  var smallScreen=smallScreen0;
  var lowPower=lowPower0;
+ /* FLUIDITE : rendu logiciel ou GPU tres faible detecte ->
+    qualite legere d'emblee (pas d'ombres, pas de bloom, DPR 1) */
+ try{
+  var gl=renderer.getContext();
+  var ext=gl.getExtension("WEBGL_debug_renderer_info");
+  var rname=ext?String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)):"";
+  if(/swiftshader|llvmpipe|software|angle \(google/i.test(rname)
+     &&/swiftshader|llvmpipe|software/i.test(rname))lowPower=true;
+ }catch(e){}
  particleMul=lowPower?.6:(smallScreen?.9:1.15);
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPower?1.1:(smallScreen?1.3:1.8)));
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPower?1:(smallScreen?1.15:1.5))); /* FLUIDITE : plafond DPR resserre, image toujours nette */
  renderer.shadowMap.enabled=!lowPower;
  renderer.shadowMap.type=THREE.PCFShadowMap;
  renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -3188,6 +3228,9 @@ function init(cont,labels,splash){
  if(!lowPower&&THREE.EffectComposer&&THREE.UnrealBloomPass){
   try{
    composer=new THREE.EffectComposer(renderer);
+   /* FLUIDITE : bloom en resolution reduite, meme eclat */
+   if(composer.setPixelRatio)
+    composer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.1));
    composer.addPass(new THREE.RenderPass(scene,camera));
    var bloom=new THREE.UnrealBloomPass(
     new THREE.Vector2(window.innerWidth,window.innerHeight),.38,.55,.82);

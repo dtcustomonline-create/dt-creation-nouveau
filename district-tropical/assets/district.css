@@ -27282,3 +27282,24 @@ body.dt-nordic3d #dtFogCanvas{opacity:.5}
 @media (prefers-reduced-motion:reduce){
  .dg-small:active{transform:none}
 }
+
+/* --- FLUIDITE (21/12) : mode leger renforce, rien de retire ---
+   Quand l'appareil rame (DTPerf), on coupe ce qui coute le plus
+   cher a peindre : flous, ombres portees geantes, filtres et
+   animations decoratives permanentes. Le jeu reste le meme. */
+body.dt-perf-lite *{
+ will-change:auto!important}
+body.dt-perf-lite .panel,body.dt-perf-lite .card,
+body.dt-perf-lite .hcard,body.dt-perf-lite .shopcard,
+body.dt-perf-lite .clan-card,body.dt-perf-lite .eqcard,
+body.dt-perf-lite .mode,body.dt-perf-lite .list-card{
+ box-shadow:0 4px 14px rgba(0,0,0,.45)!important}
+body.dt-perf-lite img{filter:none!important}
+body.dt-perf-lite .rays,body.dt-perf-lite .halo,
+body.dt-perf-lite .lanterns i,body.dt-perf-lite .crystal,
+body.dt-perf-lite .hot-glow,body.dt-perf-lite .phare-beam{
+ animation-play-state:paused!important}
+/* ecrans caches : aucune animation ne tourne hors ecran */
+.screen:not(.on) *, .screen:not(.on) *::before,
+.screen:not(.on) *::after{
+ animation-play-state:paused!important}
