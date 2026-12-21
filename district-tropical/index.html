@@ -22,9 +22,9 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="style" fetchpriority="low" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="stylesheet" href="assets/district.css">
+<link rel="stylesheet" href="assets/district.css?v=20261221h">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#0b0618}.screen{display:none}.screen.on{display:block;position:fixed;inset:0;overflow:hidden}.start-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}</style>
-<script defer src="assets/district.js"></script>
+<script defer src="assets/district.js?v=20261221h"></script>
 </head>
 <body>
 <section class="screen on" id="startScreen">
@@ -919,8 +919,8 @@
 (function(){
 "use strict";
 var BUNDLES={
- battle:["assets/three.min.js","assets/battle3d.js"],
- world:["assets/three.min.js","assets/march3d.js","assets/world3d-nordic.js"],
+ battle:["assets/three.min.js","assets/battle3d.js?v=20261221h"],
+ world:["assets/three.min.js","assets/march3d.js?v=20261221c","assets/world3d-nordic.js?v=20261221h"],
  premium:["assets/premium3d.js"]
 };
 var loaded={},pending={},chain=Promise.resolve();
@@ -997,19 +997,36 @@ function calmScreen(){
 }
 function warm(kind,next){
  if(!calmScreen()){setTimeout(function(){warm(kind,next)},8000);return}
- window.DTLoad3D(kind).then(function(){if(next)next()});
+ window.DTLoad3D(kind).then(function(){
+  /* construction par tranches (~8 ms entre les images) :
+     le prechauffage ne gele ni la ville ni les menus */
+  if(kind==="battle"&&window.Battle3D&&Battle3D.warm){
+   Battle3D.warm(function(){if(next)next()});
+   return;
+  }
+  if(kind==="world"&&window.DTWorld3d&&DTWorld3d.warm){
+   DTWorld3d.warm(function(){if(next)next()});
+   return;
+  }
+  if(next)next();
+ });
 }
-window.addEventListener("load",function(){
+var warmStarted=false;
+function startWarm(){
+ if(warmStarted)return;warmStarted=true;
  idle(function(){
   warm("battle",function(){
    idle(function(){
     warm("world",function(){
      idle(function(){warm("premium")},8000);
     });
-   },9000);
+   },2500);
   });
- },6000);
-});
+ },1800);
+}
+if(document.readyState==="complete")startWarm();
+else window.addEventListener("load",startWarm);
+setTimeout(startWarm,6000); /* filet : meme si load tarde */
 })();
 </script>
 </body>
