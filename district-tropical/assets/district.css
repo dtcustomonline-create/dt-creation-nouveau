@@ -27507,3 +27507,408 @@ body.dt-zoom-vfar #worldMap .wshield-lab{visibility:hidden!important}
  .pool-chat-msg span{overflow-wrap:break-word;word-break:normal}
  .game-hud b{white-space:normal}
 }
+
+/* ============================================================
+   PASSE COMBATS MODERNES (21 dec, demande Johan)
+   - zero confetti / particule rectangle, ville et combats
+   - design d'origine exact des heros conserve : aucun sprite
+     remplace, deforme ou cache par un effet
+   - campagne en progression dans le stage : Vague 1/3, 2/3, Boss
+   - verre sombre, or et violet ; aucun gros panneau
+   - ne touche ni carte Monde, ni billard, ni Bar Pub
+   ============================================================ */
+#celConfetti,.cel-fly,.city-celebrate .burst{display:none!important}
+
+/* ---------- Modes : vraies cartes peintes, pas des aplats ---------- */
+#modes .modes-intro{
+ background:linear-gradient(145deg,rgba(24,15,46,.82),rgba(10,7,26,.78))!important;
+ border:1px solid rgba(255,217,94,.34);border-radius:18px;
+ box-shadow:0 14px 34px rgba(0,0,0,.34)}
+#modes .md-chip{border:1px solid rgba(255,255,255,.22);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 6px 16px rgba(0,0,0,.25)}
+#modes .mode{
+ position:relative;overflow:hidden;isolation:isolate;
+ min-height:clamp(132px,17vh,176px);
+ padding:20px 112px 16px 20px;border-radius:20px;
+ border:1px solid rgba(255,217,94,.42)!important;
+ color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.78);
+ box-shadow:0 18px 42px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.16);
+ background-size:cover!important;background-position:center!important;
+ transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+#modes .mode::before{content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(90deg,rgba(8,5,24,.9) 0%,rgba(16,9,38,.72) 48%,rgba(16,9,38,.12) 100%)}
+#modes .mode:hover,#modes .mode:focus-visible{
+ transform:translateY(-2px);border-color:rgba(255,233,168,.82)!important;
+ box-shadow:0 22px 48px rgba(0,0,0,.5),0 0 0 1px rgba(255,217,94,.18)}
+#modes .mode.camp{background-image:url("decors/battle-jungle.webp")!important}
+#modes .mode.donj{background-image:url("bg-arene-noir.webp")!important}
+#modes .mode.aren{background-image:url("bg-arene.webp")!important}
+#modes .mode.boss{background-image:url("affiche-pirate.jpg")!important}
+#modes .mode b{font-size:clamp(23px,3vw,32px);letter-spacing:.01em}
+#modes .mode small{max-width:560px;font-size:14px;color:#fff4d6}
+#modes .mode .ic{right:18px;top:50%;transform:translateY(-50%);
+ width:88px;height:88px;display:grid;place-items:center;border-radius:50%;
+ background:radial-gradient(circle,rgba(255,217,94,.2),rgba(12,7,30,.58) 68%);
+ border:1px solid rgba(255,217,94,.48);
+ box-shadow:0 12px 28px rgba(0,0,0,.42)}
+#modes .mode .ic img{width:72px;height:72px;object-fit:contain}
+#modes .mode .ic img.bossic{width:auto;height:96px}
+#modes .md-bar{max-width:560px;height:8px;margin-top:auto;
+ background:rgba(5,3,16,.68);border:1px solid rgba(255,255,255,.18)}
+#modes .md-next{max-width:560px;color:#ffe9a8}
+
+/* ---------- Preparation campagne / donjon / arene ---------- */
+#stageBox{
+ width:min(720px,calc(100vw - 18px))!important;
+ max-height:min(72dvh,620px)!important;
+ background:linear-gradient(160deg,rgba(29,18,54,.94),rgba(10,7,28,.96))!important;
+ border:1px solid rgba(255,217,94,.5)!important;border-radius:22px!important;
+ box-shadow:0 24px 60px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.12)}
+#stageBox h3{color:#ffe9a8;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+#stageBox .campdiff{
+ background:rgba(255,255,255,.055)!important;
+ border:1px solid rgba(255,255,255,.13)!important;border-radius:14px}
+#stageBox .campdiff.sel{
+ background:linear-gradient(160deg,rgba(255,217,94,.2),rgba(138,63,252,.18))!important;
+ border-color:rgba(255,217,94,.78)!important;
+ box-shadow:0 0 0 1px rgba(255,217,94,.18),0 10px 24px rgba(0,0,0,.32)}
+#stageBox .cp-recon{
+ background:rgba(7,5,22,.58)!important;
+ border:1px solid rgba(176,107,232,.34)!important;border-radius:16px}
+#stageBox .cp-recon .cr-foe img{width:42px;height:42px;object-fit:contain}
+#stageBox .cp-recon .cr-foe.boss img{width:58px;height:58px}
+#stageBox #stageFight{
+ min-height:56px;border-radius:999px!important;
+ background:linear-gradient(180deg,#ffe9a8,#f5b921 58%,#c98208)!important;
+ color:#2a1a00!important;border:1px solid #fff3c4!important;
+ box-shadow:0 14px 30px rgba(245,185,33,.28),inset 0 1px 0 #fff}
+#listScreen .shade2{
+ background:linear-gradient(180deg,rgba(7,5,24,.3),transparent 32%,transparent 60%,rgba(7,5,24,.58))!important}
+#listScreen #listTeam,#listScreen .dg-card,#listScreen .ar-card,
+#listScreen .tm-balance,#listScreen .tm-presets{
+ background:linear-gradient(160deg,rgba(27,17,52,.9),rgba(10,7,28,.94))!important;
+ border:1px solid rgba(255,217,94,.34)!important;border-radius:20px!important;
+ box-shadow:0 18px 42px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.1)}
+#listScreen .dg-launch-big{
+ min-height:62px;border-radius:999px!important;
+ background:linear-gradient(180deg,#ffe9a8,#f5b921 58%,#c98208)!important;
+ color:#2a1a00!important;border:1px solid #fff3c4!important;
+ box-shadow:0 16px 34px rgba(245,185,33,.3),inset 0 1px 0 #fff}
+#listScreen .dg-card .dg-foes img,#listScreen .ar-card .ar-foes img{
+ width:52px;height:52px;object-fit:contain}
+#listTeam .tm-head{flex-wrap:wrap}
+#listTeam .tm-head b,#listTeam .ls-title{overflow-wrap:anywhere}
+
+/* ---------- Combat : cadre, haut d'ecran, vague ---------- */
+#battle{background:#120b28}
+#battle .bshade{
+ background:linear-gradient(180deg,rgba(7,5,24,.42),transparent 18%,transparent 68%,rgba(7,5,24,.48))!important}
+#battle .btop{
+ padding:calc(8px + env(safe-area-inset-top,0px)) 10px 4px;gap:8px}
+#battle .btop h3{
+ max-width:min(520px,44vw);padding:7px 14px;border-radius:999px;
+ background:linear-gradient(145deg,rgba(24,15,46,.82),rgba(10,7,26,.78));
+ border:1px solid rgba(255,217,94,.38);color:#fff6df;
+ font-size:clamp(14px,2vw,19px);line-height:1.15;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ box-shadow:0 10px 24px rgba(0,0,0,.34)}
+#battle .bbtn{
+ min-height:38px;padding:7px 13px;border-radius:999px;
+ background:linear-gradient(145deg,rgba(35,22,66,.9),rgba(13,9,34,.9))!important;
+ border:1px solid rgba(255,217,94,.42)!important;color:#ffe9a8!important;
+ box-shadow:0 10px 22px rgba(0,0,0,.32)}
+#battle #arenaChip{display:none!important}
+#waveChip{
+ position:absolute;top:calc(58px + env(safe-area-inset-top,0px));left:50%;
+ z-index:36;transform:translate(-50%,-6px);opacity:0;pointer-events:none;
+ display:flex;align-items:center;gap:10px;padding:7px 13px;border-radius:999px;
+ background:linear-gradient(145deg,rgba(29,18,54,.9),rgba(10,7,28,.88));
+ border:1px solid rgba(255,217,94,.55);color:#ffe9a8;
+ box-shadow:0 12px 28px rgba(0,0,0,.42);
+ transition:opacity .25s ease,transform .25s ease}
+#waveChip.on{opacity:1;transform:translate(-50%,0)}
+#waveChip .wave-label{font-size:14px;font-weight:1000;letter-spacing:.03em;white-space:nowrap}
+#waveChip .wave-track{display:flex;gap:5px}
+#waveChip .wave-track i{
+ width:24px;height:5px;border-radius:99px;background:rgba(255,255,255,.2)}
+#waveChip .wave-track i.done{background:linear-gradient(90deg,#8a3ffc,#b06be8)}
+#waveChip .wave-track i.cur{background:linear-gradient(90deg,#ffd95e,#fff0b3);
+ box-shadow:0 0 10px rgba(255,217,94,.55)}
+#waveChip.boss{border-color:rgba(255,138,90,.78);color:#ffd2b8}
+#battle #turnOrder{
+ top:calc(58px + env(safe-area-inset-top,0px));padding:4px 9px;
+ transform:translateX(-50%) scale(1);border-radius:999px;
+ background:rgba(10,7,28,.72)!important;
+ border:1px solid rgba(255,217,94,.32)!important;
+ box-shadow:0 10px 24px rgba(0,0,0,.32)}
+#battle:has(#waveChip.on) #turnOrder{top:calc(102px + env(safe-area-inset-top,0px))}
+#battle:has(#battleTuto.on) #turnOrder{display:none}
+#battle .vs{
+ font-size:clamp(24px,4vw,42px);color:#ffe9a8;
+ text-shadow:0 3px 0 rgba(0,0,0,.55),0 0 22px rgba(255,217,94,.42)}
+#battle #skillSplash{
+ top:16%;max-width:92vw;padding:8px 18px;border-radius:999px;
+ background:linear-gradient(145deg,rgba(35,22,66,.9),rgba(13,9,34,.9))!important;
+ border:1px solid rgba(255,217,94,.62)!important;color:#fff6df!important;
+ font-size:clamp(16px,2.5vw,24px);line-height:1.15;
+ box-shadow:0 16px 36px rgba(0,0,0,.44)}
+#battle #skillSplash .ss-img{width:34px;height:34px;vertical-align:-10px}
+
+/* Tutoriel combat : petite pastille, jamais une affiche */
+#battle #battleTuto{
+ top:calc(104px + env(safe-area-inset-top,0px));
+ width:min(460px,calc(100vw - 18px));padding:7px 8px 7px 13px;
+ border-radius:999px;border:1px solid rgba(255,217,94,.52);
+ background:linear-gradient(145deg,rgba(29,18,54,.9),rgba(10,7,28,.9));
+ box-shadow:0 14px 32px rgba(0,0,0,.42);backdrop-filter:none;-webkit-backdrop-filter:none}
+#battle:has(#waveChip.on) #battleTuto{top:calc(148px + env(safe-area-inset-top,0px))}
+#battle #battleTutoText{
+ font-size:13px;line-height:1.3;color:#fff6df;
+ white-space:normal;overflow:visible;text-overflow:clip}
+#battle #battleTutoSkip{
+ min-height:34px;padding:6px 12px;border-radius:999px;
+ background:linear-gradient(180deg,#ffe9a8,#f5b921);color:#2a1a00;
+ border:1px solid #fff3c4;font-weight:1000}
+
+/* ---------- Etiquettes de vie ---------- */
+#battle .u-label{width:118px}
+#battle .u-label.foe{width:150px}
+#battle .u-label .u-name{
+ max-width:118px;padding:3px 8px;border-radius:999px;
+ background:rgba(10,7,28,.82);border:1px solid rgba(255,217,94,.5);
+ color:#fff6df;font-size:11.5px;font-weight:900;line-height:1.12;
+ white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;
+ text-shadow:0 1px 3px #000;box-shadow:0 6px 16px rgba(0,0,0,.34)}
+#battle .u-label.foe .u-name{
+ max-width:150px;border-color:rgba(255,138,90,.62);font-size:11.5px}
+#battle .u-label.active .u-name{
+ background:linear-gradient(180deg,#ffe9a8,#f5b921);color:#2a1a00;
+ border-color:#fff3c4;text-shadow:none}
+#battle .u-label.targetable .u-name{
+ background:linear-gradient(180deg,#5b2a86,#2c174e);color:#ffe9a8;
+ border-color:#ffd95e}
+#battle .u-label .u-hp{
+ height:16px;margin-top:4px;border-radius:999px;overflow:hidden;
+ background:rgba(5,3,16,.88);border:1px solid rgba(255,255,255,.62);
+ box-shadow:0 5px 14px rgba(0,0,0,.42)}
+#battle .u-label.foe .u-hp{height:17px}
+#battle .u-label .u-hp i{border-radius:999px}
+#battle .u-label .u-hp span{
+ font-size:10px;line-height:1;font-weight:1000;color:#fff;
+ text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.8)}
+#battle .u-label .u-rage{height:5px;margin-top:3px}
+#battle .u-label .u-status{min-height:0;font-size:12px}
+#battle .floater{
+ font-weight:1000;text-shadow:0 2px 0 #000,0 0 16px currentColor}
+
+/* ---------- Bas du combat : cibles puis competences ---------- */
+#battle .bbottom{
+ padding:6px 10px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ background:linear-gradient(180deg,transparent,rgba(7,5,24,.62) 42%,rgba(7,5,24,.88))!important}
+#battle .bhint{
+ width:fit-content;max-width:min(860px,96vw);margin:0 auto 7px;
+ padding:6px 15px;border-radius:999px;
+ background:rgba(10,7,28,.78);border:1px solid rgba(255,217,94,.42);
+ color:#fff6df;font-size:clamp(13px,1.8vw,16px);line-height:1.25;
+ white-space:normal;overflow:visible;text-overflow:clip;text-align:center;
+ box-shadow:0 10px 24px rgba(0,0,0,.34)}
+#battle #targetBar{
+ display:flex;flex-wrap:wrap;justify-content:center;gap:7px;
+ max-width:min(920px,98vw);margin:0 auto 8px}
+#battle #targetBar button{
+ min-height:44px;padding:9px 16px;border-radius:999px;
+ background:linear-gradient(145deg,rgba(64,31,104,.94),rgba(24,13,52,.94))!important;
+ border:1px solid rgba(255,217,94,.62)!important;color:#fff6df!important;
+ font-size:14px;font-weight:900;line-height:1.15;
+ box-shadow:0 12px 26px rgba(0,0,0,.4)}
+#battle #targetBar button:active{transform:scale(.97)}
+#battle #skillBar{
+ display:flex;gap:9px;justify-content:center;align-items:stretch;
+ max-width:1080px;margin:0 auto}
+#battle #skillBar .skill{
+ flex:1 1 0;max-width:350px;min-width:0;min-height:76px;
+ display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;
+ gap:4px 10px;padding:9px 12px 9px 9px;text-align:left;border-radius:18px;
+ background:linear-gradient(155deg,rgba(38,24,72,.94),rgba(13,9,34,.96))!important;
+ border:1px solid rgba(255,217,94,.42)!important;color:#fff6df!important;
+ box-shadow:0 16px 34px rgba(0,0,0,.44),inset 0 1px 0 rgba(255,255,255,.12);
+ transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+#battle #skillBar .skill:hover,#battle #skillBar .skill:focus-visible{
+ transform:translateY(-2px);border-color:rgba(255,233,168,.85)!important}
+#battle #skillBar .skill.armed{
+ border-color:#ffd95e!important;
+ box-shadow:0 0 0 2px rgba(255,217,94,.34),0 18px 38px rgba(0,0,0,.5)}
+#battle #skillBar .skill.ult{
+ background:linear-gradient(155deg,rgba(91,42,134,.96),rgba(28,13,58,.97))!important;
+ border-color:rgba(255,217,94,.72)!important}
+#battle #skillBar .skill .sic{
+ flex:none;width:56px;height:56px;margin:0;border-radius:14px;
+ border:1px solid rgba(255,217,94,.42);
+ box-shadow:0 8px 18px rgba(0,0,0,.36)}
+#battle #skillBar .skill.ult .sic{height:56px}
+#battle #skillBar .skill b{
+ flex:1 1 110px;min-width:92px;padding:0;color:#fff6df;
+ font-size:15.5px;line-height:1.12;white-space:normal}
+#battle #skillBar .skill small{
+ flex:2 1 130px;min-width:110px;padding:1px 0 0;color:#e9dcff;
+ font-size:11.5px;line-height:1.25;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#battle #skillBar .skill .bt-skill-forecast{
+ flex:none;padding:4px 8px;border-radius:999px;
+ background:rgba(255,217,94,.16);border:1px solid rgba(255,217,94,.42);
+ color:#ffe9a8;font-size:11px;line-height:1.15}
+#battle #skillBar .skill .ult-tag{
+ top:-10px;padding:2px 10px;border-radius:999px;
+ background:linear-gradient(180deg,#ffe9a8,#f5b921);color:#2a1a00;
+ border:1px solid #fff3c4;font-size:10px;font-weight:1000}
+#battle #furyBtn,#battle #dtCombo,#battle #dtInfoBtn{
+ background:linear-gradient(155deg,rgba(38,24,72,.92),rgba(13,9,34,.94))!important;
+ border:1px solid rgba(255,217,94,.58)!important;color:#ffe9a8!important;
+ box-shadow:0 14px 30px rgba(0,0,0,.44)}
+#battle #dtInfoSheet{
+ background:linear-gradient(160deg,rgba(29,18,54,.97),rgba(10,7,28,.98))!important;
+ border:1px solid rgba(255,217,94,.55)!important;border-radius:20px;
+ color:#fff6df;box-shadow:0 24px 56px rgba(0,0,0,.58)}
+
+/* ---------- Victoire / defaite : propre, aucun chevauchement ---------- */
+#resultBox.box{
+ left:50%!important;right:auto!important;
+ bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important;
+ transform:translateX(-50%)!important;
+ width:min(560px,calc(100vw - 20px))!important;
+ max-height:calc(100dvh - 28px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important;
+ overflow-y:auto!important;overscroll-behavior:contain;
+ padding:18px 18px 16px!important;border-radius:24px!important;
+ background:linear-gradient(160deg,rgba(35,22,66,.97),rgba(10,7,28,.98))!important;
+ border:1px solid rgba(255,217,94,.62)!important;color:#fff6df!important;
+ box-shadow:0 28px 70px rgba(0,0,0,.64),inset 0 1px 0 rgba(255,255,255,.14)}
+#resultBox .rs-title{
+ margin:0 0 4px;font-size:clamp(30px,6vw,44px);line-height:1.05;color:#ffe9a8;
+ text-shadow:0 3px 0 rgba(0,0,0,.45),0 0 24px rgba(255,217,94,.3)}
+#resultBox .rs-sub{margin:0 0 10px;color:#e9dcff;line-height:1.35}
+#resultBox .rs-stars{margin:4px 0 10px}
+#resultBox .rs-chips{
+ display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:10px 0}
+#resultBox .rs-chip{
+ padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.07);
+ border:1px solid rgba(255,217,94,.34);color:#fff6df;
+ font-size:12.5px;font-weight:900;line-height:1.2}
+#resultBox .rs-loot{
+ display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0 4px}
+#resultBox .rs-loot-item{
+ min-width:92px;padding:9px 11px;border-radius:16px;
+ background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
+ color:#fff6df}
+#resultBox .rs-actions{
+ position:static!important;display:flex;flex-wrap:wrap;gap:9px;
+ margin-top:14px;padding:0;background:none!important}
+#resultBox .rs-actions .btn,#resultBox .rs-actions button{
+ flex:1 1 150px;min-height:52px;padding:11px 16px;border-radius:999px;
+ font-size:15px;font-weight:1000;line-height:1.15}
+#resultBox .rs-actions .btn.gold,#resultBox .rs-actions .btn.primary{
+ background:linear-gradient(180deg,#ffe9a8,#f5b921 58%,#c98208)!important;
+ color:#2a1a00!important;border:1px solid #fff3c4!important;
+ box-shadow:0 14px 30px rgba(245,185,33,.28),inset 0 1px 0 #fff}
+#resultBox .rs-actions .btn:not(.gold):not(.primary){
+ background:linear-gradient(155deg,rgba(64,31,104,.94),rgba(24,13,52,.94))!important;
+ color:#fff6df!important;border:1px solid rgba(255,217,94,.48)!important}
+
+/* ---------- Mobile ---------- */
+@media (max-width:760px){
+ #modes .mode{min-height:150px;padding:17px 92px 14px 16px;text-align:left}
+ #modes .mode .ic{right:12px;width:72px;height:72px;margin:0;order:initial}
+ #modes .mode .ic img{width:58px;height:58px}
+ #modes .mode .ic img.bossic{height:80px}
+ #modes .mode b{font-size:22px}
+ #modes .mode small{font-size:12.5px}
+ #stageBox{max-height:76dvh!important;padding:14px!important}
+ #stageBox .cp-recon .cr-foe img{width:34px;height:34px}
+ #stageBox .cp-recon .cr-foe.boss img{width:44px;height:44px}
+ #listScreen .dg-card .dg-foes img,#listScreen .ar-card .ar-foes img{
+  width:44px;height:44px}
+ #battle .btop{padding-left:6px;padding-right:6px;gap:5px}
+ #battle .btop h3{max-width:42vw;padding:6px 10px;font-size:13px}
+ #battle .bbtn{min-height:36px;padding:6px 9px;font-size:12px}
+ #waveChip{top:calc(54px + env(safe-area-inset-top,0px));padding:6px 11px}
+ #waveChip .wave-label{font-size:13px}
+ #waveChip .wave-track i{width:18px}
+ #battle #turnOrder{top:calc(54px + env(safe-area-inset-top,0px));
+  transform:translateX(-50%) scale(.88)}
+ #battle:has(#waveChip.on) #turnOrder{top:calc(94px + env(safe-area-inset-top,0px))}
+ #battle #battleTuto{top:calc(96px + env(safe-area-inset-top,0px));
+  width:calc(100vw - 14px);border-radius:18px}
+ #battle:has(#waveChip.on) #battleTuto{top:calc(136px + env(safe-area-inset-top,0px))}
+ #battle #battleTutoText{font-size:12px}
+ #battle .u-label{width:92px}
+ #battle .u-label.foe{width:118px}
+ #battle .u-label .u-name{max-width:92px;font-size:10.5px;padding:2px 6px}
+ #battle .u-label.foe .u-name{max-width:118px;font-size:10.5px}
+ #battle .u-label .u-hp{height:14px}
+ #battle .u-label.foe .u-hp{height:15px}
+ #battle .u-label .u-hp span{font-size:9px}
+ #battle .bbottom{padding-left:7px;padding-right:7px}
+ #battle .bhint{font-size:12.5px;padding:5px 11px}
+ #battle #targetBar{gap:6px}
+ #battle #targetBar button{min-height:42px;padding:8px 12px;font-size:13px}
+ #battle #skillBar{gap:7px}
+ #battle #skillBar .skill{
+  min-height:92px;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;padding:8px 4px 7px;text-align:center;border-radius:16px}
+ #battle #skillBar .skill .sic,#battle #skillBar .skill.ult .sic{
+  width:42px;height:42px;border-radius:12px}
+ #battle #skillBar .skill b{
+  flex:none;min-width:0;max-width:100%;font-size:12px;line-height:1.12;text-align:center}
+ #battle #skillBar .skill small{display:none}
+ #battle #skillBar .skill .bt-skill-forecast{font-size:9.5px;padding:2px 6px}
+ #battle #skillBar .skill .skface{display:none}
+ #battle #furyBtn,#battle #dtCombo{width:52px;height:52px;right:7px}
+ #battle #dtInfoBtn{left:7px;width:44px;height:44px}
+ #resultBox.box{width:calc(100vw - 14px)!important;padding:16px 14px 14px!important;
+  border-radius:22px!important}
+ #resultBox .rs-actions .btn,#resultBox .rs-actions button{
+  flex:1 1 132px;min-height:50px;font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){
+ #modes .mode,#battle #skillBar .skill,#waveChip{transition:none}
+ #modes .mode:hover,#battle #skillBar .skill:hover{transform:none}
+}
+
+/* Modes mobile : une carte peinte pleine largeur, titres jamais coupes. */
+@media (max-width:760px){
+ #modes .modes-page{display:grid!important;grid-template-columns:1fr!important;
+  grid-template-rows:none!important;height:auto!important;gap:11px}
+ #modes .mode{min-height:148px}
+}
+
+/* Corrections apres test reel mobile : Modes, tuto, victoire. */
+#modes .mode{align-items:flex-start!important;text-align:left!important}
+#modes .mode .ic{position:absolute!important;right:18px!important;left:auto!important;
+ top:50%!important;transform:translateY(-50%)!important;margin:0!important;order:initial!important}
+#modes .mode b,#modes .mode small,#modes .mode .md-next{max-width:calc(100% - 6px)}
+#battle #battleTuto{display:flex;align-items:center;gap:10px}
+#battle #battleTutoText{flex:1 1 auto;min-width:0}
+#battle #battleTutoSkip{flex:none}
+#resultBox .box{
+ position:fixed!important;left:50%!important;right:auto!important;top:auto!important;
+ bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important;
+ transform:translateX(-50%)!important;
+ width:min(560px,calc(100vw - 20px))!important;
+ max-height:min(82dvh,720px)!important;overflow-y:auto!important;
+ padding:18px 18px 16px!important;border-radius:24px!important;
+ background:linear-gradient(160deg,rgba(35,22,66,.97),rgba(10,7,28,.98))!important;
+ border:1px solid rgba(255,217,94,.62)!important;color:#fff6df!important;
+ box-shadow:0 28px 70px rgba(0,0,0,.64),inset 0 1px 0 rgba(255,255,255,.14)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;z-index:140!important}
+@media (max-width:760px){
+ #modes .mode{padding-right:96px!important}
+ #modes .mode .ic{right:12px!important}
+ #resultBox .box{width:calc(100vw - 14px)!important;
+  max-height:calc(100dvh - 24px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important;
+  padding:16px 14px 14px!important}
+ #battle #skillBar .skill{min-height:88px}
+ #battle #skillBar .skill .sic,#battle #skillBar .skill.ult .sic{width:38px;height:38px}
+}
+
+@media (max-width:760px){
+ #battle #targetBar button{min-height:40px;padding:6px 10px;font-size:12px;line-height:1.15}
+}
