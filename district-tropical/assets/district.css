@@ -27303,3 +27303,207 @@ body.dt-perf-lite .hot-glow,body.dt-perf-lite .phare-beam{
 .screen:not(.on) *, .screen:not(.on) *::before,
 .screen:not(.on) *::after{
  animation-play-state:paused!important}
+
+/* ===== CARTE MONDE TROPICALE — design d'origine (21 déc.) =====
+   Fin de la désaturation nordique : lagon turquoise, couleurs
+   pleines, étiquettes de marche lisibles au-dessus du héros monté. */
+body.dt-nordic3d #worldViewport{background:#57c8d8}
+body.dt-nordic3d #worldViewport::after{opacity:.1}
+body.dt-nordic3d #worldTerritory2,
+body.dt-nordic3d #worldParcels{opacity:.55;filter:none}
+body.dt-nordic3d .cflag{filter:none}
+body.dt-nordic3d #worldMini img{filter:none}
+body.dt-nordic3d .wnote{filter:none}
+body.dt-nordic3d #dtFogCanvas{opacity:.42}
+/* trajet de marche net : contour sombre + couleur relation */
+body.dt-nordic3d #worldMarchLines polyline.march-line{
+ filter:drop-shadow(0 0 5px rgba(0,0,0,.45))}
+body.dt-perf-lite #worldMarchLines polyline.march-line{filter:none}
+/* nom du héros chef + infos : pastille moderne, jamais un panneau */
+body.dt-nordic3d .wmarch .mname{
+ background:linear-gradient(180deg,rgba(24,16,52,.94),rgba(10,14,36,.94));
+ border:1.5px solid #ffc93c;color:#ffe9a8;border-radius:999px;
+ box-shadow:0 6px 16px rgba(0,0,0,.5)}
+body.dt-nordic3d .wmarch.enemy .mname{border-color:#ff6a55;color:#ffd9d2}
+body.dt-nordic3d .wmarch .meta{
+ background:rgba(10,14,36,.92);border-radius:999px;
+ box-shadow:0 6px 16px rgba(0,0,0,.45)}
+
+/* ===== PASSE NUIT 21/12 : fluidite + billard cinema =====
+   Pendant le glissement/zoom de la carte, aucun filtre ni ombre
+   sur les etiquettes (le transform GPU suffit), billard avec
+   ombre chaude de table sous les lampes. */
+#worldViewport.cam-moving .wplate,
+#worldViewport.cam-moving .mname,
+#worldViewport.cam-moving .meta{box-shadow:none!important}
+#worldViewport.cam-moving #worldMap img{filter:none!important}
+.pool-canvas{box-shadow:0 24px 60px rgba(0,0,0,.65),
+ 0 0 0 1px rgba(255,201,60,.25),0 0 90px rgba(255,170,60,.14)}
+body.dt-perf-lite .pool-canvas{box-shadow:0 10px 28px rgba(0,0,0,.55)}
+
+/* panneau Monde : bouton d'action TOUJOURS visible en haut,
+   jamais sous le pli ni sous le tchat (bug vu en capture) */
+#worldPanel.on{display:flex;flex-direction:column;z-index:60;
+ max-height:min(52vh,520px)}
+#worldPanel.on>*{order:2}
+#worldPanel.on>.whead{order:0}
+#worldPanel.on>.world-actions{order:1;margin:8px 0}
+#worldPanel.on>.wclose{order:0}
+@media (max-width:760px){
+ #worldPanel.on{max-height:min(46vh,430px)}
+}
+
+/* tchat prive jamais par-dessus un panneau Monde / marche */
+body:has(#worldPanel.on) #privChatBtn,
+body:has(#marchHeroPicker.on) #privChatBtn{
+ opacity:0!important;pointer-events:none!important}
+
+/* FLUIDITE marches : colonne positionnee par transform GPU
+   (--mx/--my poses par positionMarch), memes echelles qu'avant.
+   left/top a chaque image repeignait le calque carte geant. */
+.mcol-unit{--mscale:.8}
+.mcol-banner{--mscale:.55}
+.mcol-hero2{--mscale:.68}
+.mcol-siege{--mscale:.42}
+.mcol-unit,.mcol-banner,.mcol-hero2,.mcol-siege{
+ left:0;top:0;
+ transform:translate(var(--mx,0px),var(--my,0px)) scale(var(--mscale,1));
+ transform-origin:50% 100%}
+
+/* ===== 21/12 Johan : dome visible + billard cinema plongee =====
+   Pastille compte a rebours sur chaque chateau sous dome,
+   au-dessus de la bulle, petite et lisible a tous les zooms. */
+body.dt-nordic3d #worldMap .wshield-lab{
+ top:-58px;z-index:6;font-size:15px;padding:2px 10px;
+ background:linear-gradient(180deg,rgba(10,64,96,.96),rgba(4,32,54,.96));
+ border:1.5px solid #8fe3ff;color:#e6f7ff;
+ box-shadow:0 4px 14px rgba(0,40,70,.55),0 0 12px rgba(90,210,255,.55)}
+#world.hide-labels .wshield-lab{display:none!important}
+/* billard : panneau sombre feutre, table en gros plan cinema,
+   tchat et spectateurs a droite (bureau), empiles en mobile */
+.pool-panel{background:linear-gradient(165deg,rgba(20,12,6,.97),rgba(8,8,14,.97))!important;
+ border:1.5px solid rgba(255,205,100,.5)!important}
+.pool-canvas{background:#120a05!important;border-radius:14px!important;
+ box-shadow:0 26px 60px rgba(0,0,0,.75),0 0 0 1px rgba(255,201,60,.28),
+  0 0 90px rgba(255,170,60,.16)!important;touch-action:none}
+@media (min-width:761px){
+ .pool-panel{width:min(1020px,calc(100vw - 124px));
+  grid-template-columns:minmax(0,1.72fr) minmax(230px,.8fr)}
+}
+@media (max-width:760px){
+ .pool-canvas{border-radius:12px!important}
+}
+@media (max-width:760px){
+ .pool-panel{left:66px;width:calc(100vw - 72px);padding:8px}
+}
+/* pastille dome visible des le zoom d'arrivee (25 %), cachee
+   seulement en vue strategique tres dezoomee */
+body.dt-zoom-far #worldMap .wshield-lab{visibility:visible!important}
+body.dt-zoom-vfar #worldMap .wshield-lab{visibility:hidden!important}
+/* pastille dome : reactivation (une ancienne regle la masquait
+   en permanence) + bulle 2D de repli plus grande, comme avant */
+#worldMap .wshield-lab.on{display:block!important}
+#world.hide-labels .wshield-lab{display:none!important}
+.wbubble{width:152%!important;top:-34px;
+ border:2.5px solid rgba(170,238,255,.92);
+ box-shadow:0 0 30px rgba(80,205,255,.6),
+  inset 0 0 34px rgba(150,230,255,.34),
+  inset 0 -20px 30px rgba(90,205,255,.32)}
+
+/* ===== 21/12 soir Johan : carte Monde + billard, passe h =====
+   Chateaux anciens pierre/toits violets (plus de hue clan),
+   dome 7j net meme en glissant, muraille pierre reliee aux
+   portes, decor jamais dans l'eau, HUD moderne sans gros
+   panneau, billard cinema plongee tchat a droite. */
+/* dome : verre cyan visible, reflet, anneau au sol, pastille 7j */
+#worldMap .wbubble{opacity:0;pointer-events:none}
+#worldMap .wbubble.on{opacity:1!important;width:138%!important;
+ background:radial-gradient(ellipse at 32% 18%,rgba(255,255,255,.5),rgba(140,225,255,.16) 42%,rgba(40,140,220,.10) 72%,rgba(20,90,180,.16));
+ border:3px solid rgba(165,240,255,.95)!important;
+ box-shadow:0 0 0 2px rgba(20,90,160,.35),0 0 34px rgba(80,205,255,.65),
+  inset 0 0 38px rgba(150,230,255,.38),inset 0 -26px 34px rgba(70,180,255,.34)}
+#worldMap .wbubble.on::before{content:"";position:absolute;left:14%;top:8%;
+ width:34%;height:22%;border-radius:50%;transform:rotate(-24deg);
+ background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,0))}
+#worldMap .wbubble.on::after{content:"";position:absolute;left:6%;right:6%;bottom:-4%;
+ height:16%;border-radius:50%;border:3px solid rgba(140,230,255,.8);
+ box-shadow:0 0 18px rgba(80,205,255,.7)}
+#worldViewport.cam-moving .wbubble.on{display:block!important;box-shadow:none}
+#worldMap .wshield-lab.on{display:block!important;z-index:8}
+#worldMap .wcastle .wart{filter:drop-shadow(0 14px 16px rgba(0,0,0,.6)) saturate(1.08)}
+/* fluidite glissement/zoom : GPU, decor secondaire en pause visuelle */
+#worldMap{will-change:transform;contain:layout style}
+#worldWallCanvas{will-change:transform}
+#worldViewport.cam-moving #worldDecor,
+#worldViewport.cam-moving #worldNotes,
+#worldViewport.cam-moving .wmarch .mtrail,
+#worldViewport.cam-moving .wmarch .mdust{visibility:hidden}
+#worldViewport.cam-moving *{animation-play-state:paused!important}
+#worldViewport.cam-moving .wbubble.on{animation:none!important}
+/* HUD Monde moderne : petites pastilles verre, aucun gros panneau */
+#world .world-server{width:auto!important;display:flex;gap:6px}
+#world .world-server button{width:auto!important;min-height:36px!important;
+ padding:6px 12px!important;font-size:12.5px!important;border-radius:999px!important;
+ background:rgba(10,18,28,.78)!important;border:1px solid rgba(255,217,94,.45)!important;
+ backdrop-filter:blur(8px)}
+#world #worldObjective{max-width:min(46vw,300px);border-radius:999px!important;
+ background:rgba(10,18,28,.78)!important;border:1px solid rgba(255,255,255,.22)!important;
+ backdrop-filter:blur(8px);font-size:12px!important;padding:7px 12px!important}
+#world .head .back,#world .world-profile{border-radius:999px!important;
+ background:rgba(10,18,28,.78)!important;backdrop-filter:blur(8px)}
+@media (max-width:760px){
+ #world .world-server{right:8px!important}
+ #world .world-server button{padding:6px 10px!important;font-size:11.5px!important}
+ #world #worldObjective{max-width:52vw}
+}
+/* billard cinema : table plein cadre, tchat a droite, meme mobile */
+.pool-panel.game-panel{background:radial-gradient(120% 90% at 38% 30%,rgba(70,42,16,.96),rgba(8,6,10,.98) 70%)!important;
+ border:1px solid rgba(255,205,100,.45)!important;border-radius:20px!important}
+.game-canvas-wrap .pool-canvas{border-radius:16px!important}
+.pool-power-track{height:14px!important;border-radius:999px;overflow:hidden;
+ background:rgba(255,255,255,.14);border:1px solid rgba(255,217,94,.4)}
+#poolPowerFill{height:100%;border-radius:999px;transition:width .05s linear}
+@media (min-width:761px){
+ .pool-panel.game-panel{left:88px;right:10px;top:76px;gap:12px;padding:12px}
+ .game-side{flex-basis:300px}
+}
+@media (max-width:760px){
+ .pool-panel.game-panel{left:58px;right:4px;top:104px;
+  bottom:calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  display:flex!important;flex-direction:row;gap:8px;padding:8px;overflow:hidden}
+ .game-stage{flex:1 1 63%;min-width:0}
+ .game-side{flex:0 0 34%;min-width:104px;padding:34px 0 0;overflow-y:auto;gap:6px}
+ .game-stage .salle-sec{font-size:13px}
+ .pool-modes{display:flex!important;gap:5px}
+ .pool-modes .salle-btn{font-size:11px!important;padding:7px 6px!important;min-height:38px}
+ .pool-modes .pool-chat-btn{display:none}
+ .game-canvas-wrap{flex:0 0 auto}
+ .game-canvas-wrap .pool-canvas{width:100%}
+ .game-msg{font-size:11px!important;line-height:1.3;min-height:0}
+ .game-hud{grid-template-columns:1fr!important}
+ .game-hud b{font-size:10.5px!important;padding:5px 7px!important}
+ .game-side .pool-specs{display:none}
+ .game-side .pool-chat{min-height:120px;flex:1 1 auto;padding:7px}
+ .game-side .pool-chat-msgs{max-height:none;min-height:44px;font-size:11px}
+ .pool-chat-form{flex-direction:column;gap:5px}
+ .pool-chat-form input{min-height:38px;font-size:16px!important}
+ .pool-chat-form .salle-btn{min-height:38px}
+ .game-big-btn{min-height:42px;font-size:13px}
+ .game-foot{display:none}
+ .salle-rail .salle-tool{width:50px!important}
+}
+@media (prefers-reduced-motion:reduce){
+ #poolPowerFill{transition:none}
+}
+/* billard mobile plein cadre : rail masque, table large, tchat droite lisible */
+@media (max-width:760px){
+ body:has(.pool-panel.game-panel) .salle-rail{display:none!important}
+ .pool-panel.game-panel{left:4px;right:4px;top:92px}
+ .game-stage{flex:1 1 64%}
+ .game-side{flex:0 0 33%;min-width:118px}
+ .pool-chat-msg{display:block!important;font-size:11px;line-height:1.35}
+ .pool-chat-msg img{display:none!important}
+ .pool-chat-msg b{display:block}
+ .pool-chat-msg span{overflow-wrap:break-word;word-break:normal}
+ .game-hud b{white-space:normal}
+}
