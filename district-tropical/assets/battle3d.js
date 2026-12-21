@@ -38,7 +38,37 @@ function setBackdrop(url){
  new THREE.TextureLoader().load(url,function(tex){
   backTexCache[url]=tex;
   if((curDecor?curDecor.img:factionBackUrl())===url)apply(tex);
+ },undefined,function(){
+  /* échec réseau : un nouvel essai, le fond peint de secours
+     (jamais blanc) reste affiché en attendant */
+  setTimeout(function(){
+   if(backTexCache[url])return;
+   new THREE.TextureLoader().load(url,function(tex){
+    backTexCache[url]=tex;
+    if((curDecor?curDecor.img:factionBackUrl())===url)apply(tex);
+   });
+  },1500);
  });
+}
+/* fonds peints des lieux préchargés un par un pendant le
+   préchauffage : au premier combat campagne le décor est déjà
+   là, net, au lieu d'un panneau blanc en attente de texture */
+var backPreloadStarted=false;
+function preloadBackdrops(){
+ if(backPreloadStarted||typeof THREE==="undefined")return;
+ backPreloadStarted=true;
+ var urls=[factionBackUrl(),"assets/decors/battle-jungle.webp",
+  "assets/decors/battle-plage.webp","assets/decors/battle-marche.webp",
+  "assets/decors/battle-palais.webp"],i=0;
+ (function next(){
+  if(i>=urls.length)return;
+  var url=urls[i++];
+  if(backTexCache[url]){next();return}
+  new THREE.TextureLoader().load(url,function(tex){
+   tex.colorSpace=THREE.SRGBColorSpace;backTexCache[url]=tex;
+   setTimeout(next,250);
+  },undefined,function(){setTimeout(next,250)});
+ })();
 }
 function setFactionDark(d){
  d=!!d;if(d===darkFaction&&scene&&scene.userData.arena&&scene.userData.arena.userData.backMats.length)return;
@@ -851,16 +881,26 @@ var SPRITE_H={s2f:2.55,koko:2.5,fifi:2.6,momo:2.45,thai:2.85,djindy:2.55,alybaby
 var texCache={};
 function loadSpriteTex(kind){
  if(texCache[kind])return texCache[kind];
- var t=new THREE.TextureLoader().load("assets/sprites/"+kind+".png");
+ var t=new THREE.TextureLoader().load("assets/sprites/"+kind+".png",
+  function(tex){tex.needsUpdate=true});
  t.colorSpace=THREE.SRGBColorSpace;
  t.anisotropy=renderer?Math.min(8,renderer.capabilities.getMaxAnisotropy()):4;
  t.userData.shared=true;texCache[kind]=t;return t;
 }
+var spritePreloadStarted=false;
 function preloadSprites(){
- if(typeof THREE==="undefined")return;
+ if(typeof THREE==="undefined"||spritePreloadStarted)return;
+ spritePreloadStarted=true;
  /* héros ET ennemis : un ennemi dont le sprite n'est pas encore
-    chargé est invisible dans l'arène, on précharge tout */
- Object.keys(SPRITE_H).forEach(function(k){loadSpriteTex(k)});
+    chargé est invisible dans l'arène, on précharge tout — mais
+    par petites vagues : lancer les ~40 sprites d'un coup sature
+    la file réseau et retarde le fond peint et les modèles 3D
+    texturés (héros blanc, fond blanc, ennemis invisibles) */
+ var kinds=Object.keys(SPRITE_H),i=0;
+ (function wave(){
+  for(var n=0;n<5&&i<kinds.length;n++)loadSpriteTex(kinds[i++]);
+  if(i<kinds.length)setTimeout(wave,350);
+ })();
 }
 function buildSpriteRig(kind,side){
  var h=SPRITE_H[kind]||2.5;
@@ -883,7 +923,8 @@ function buildSpriteRig(kind,side){
   legL:grp(body,-.2,.9,0),legR:grp(body,.2,.9,0),torso:null,floaty:kind==="jelly"};
  function fit(){
   var img=tex.image;
-  if(img&&img.width){rig.w=h*img.width/img.height;applySpriteScale(rig,1,1)}
+  if(img&&img.width){rig.w=h*img.width/img.height;applySpriteScale(rig,1,1);
+   tex.needsUpdate=true;mat.needsUpdate=true;glowMat.needsUpdate=true}
  }
  if(tex.image&&tex.image.width)fit();
  else{var iv=setInterval(function(){if(tex.image&&tex.image.width){clearInterval(iv);fit()}},60);
@@ -1018,9 +1059,16 @@ function buildModelRig(kind,side){
        un métal à 1 rendrait le héros presque noir. */
     var cloneMat=function(mat){
      var c=mat.clone();c.userData.shared=false;
-     if("metalness" in c)c.metalness=Math.min(c.metalness,.25);
-     if("roughness" in c)c.roughness=Math.max(c.roughness,.72);
-     if("envMapIntensity" in c)c.envMapIntensity=1.1;
+     /* la couleur peinte du héros d'abord : métal à 0 et pas de
+        carte ORM, environnement studio discret — l'éclairage de
+        l'arène ne doit jamais délaver la texture en blanc/gris */
+     if("metalness" in c)c.metalness=0;
+     if("roughness" in c)c.roughness=Math.max(c.roughness,.82);
+     if("envMapIntensity" in c)c.envMapIntensity=.45;
+     if(c.roughnessMap)c.roughnessMap=null;
+     if(c.metalnessMap)c.metalnessMap=null;
+     if(c.map){c.map.colorSpace=THREE.SRGBColorSpace}
+     if(c.normalScale)c.normalScale.set(.55,.55);
      return c;
     };
     m.material=Array.isArray(m.material)
@@ -1030,10 +1078,44 @@ function buildModelRig(kind,side){
   /* modèle de hauteur 1, pieds y=0 : même hauteur en jeu que
      le sprite peint qu'il remplace */
   model.scale.setScalar(rig.h);
+  /* JAMAIS de héros blanc/gris : la géométrie du GLB arrive
+     avant ses textures image, et un matériau dont la couleur
+     n'est pas encore décodée rend un modèle d'argile blanche.
+     Le sprite peint colorié reste donc affiché jusqu'à ce que
+     la texture couleur soit réellement là ; si elle n'arrive
+     pas, on garde le sprite plutôt que le modèle sans couleur. */
+  model.visible=false;
   rig.modelHolder.add(model);
-  rig.model=model;rig.modelReady=true;
-  if(rig.sprite)rig.sprite.visible=false;
-  if(rig.glow)rig.glow.visible=false;
+  var tries=0;
+  (function waitTexture(){
+   var hasMap=false,ready=false;
+   model.traverse(function(m){
+    if(!m.isMesh)return;
+    (Array.isArray(m.material)?m.material:[m.material])
+     .forEach(function(mat){
+      if(mat&&mat.map){hasMap=true;
+       var im=mat.map.image;
+       if(im&&(im.width||im.naturalWidth))ready=true}
+     });
+   });
+   if(hasMap&&ready){
+    model.traverse(function(m){
+     if(!m.isMesh)return;
+     (Array.isArray(m.material)?m.material:[m.material])
+      .forEach(function(mat){
+       if(mat&&mat.map){mat.map.colorSpace=THREE.SRGBColorSpace;
+        mat.map.needsUpdate=true;mat.needsUpdate=true}
+      });
+    });
+    model.visible=true;
+    rig.model=model;rig.modelReady=true;
+    if(rig.sprite)rig.sprite.visible=false;
+    if(rig.glow)rig.glow.visible=false;
+    return;
+   }
+   if(++tries<90)setTimeout(waitTexture,140);
+   /* texture jamais arrivée : le sprite peint reste, colorié */
+  })();
  });
  return rig;
 }
@@ -1277,7 +1359,30 @@ function buildArena(){
  arena.userData.backMats=[];arena.userData.bannerCloths=[];
  /* fond peint du lieu (campagne) ou de la faction (arène/donjon) :
     plage -> fond plage, marché -> fond marché, jungle -> fond jungle */
- var backMat=new THREE.MeshBasicMaterial({fog:false,color:0xffffff});
+ /* fond de secours peint (ciel du District, jungle, brume
+    dorée) affiché dès la création : le panneau du fond n'est
+    jamais blanc en attendant la texture du lieu */
+ var backFallback=canvasTex(512,256,function(g){
+  var sky=g.createLinearGradient(0,0,0,256);
+  sky.addColorStop(0,"#2a1450");sky.addColorStop(.45,"#4a2a6e");
+  sky.addColorStop(.72,"#7a4a3a");sky.addColorStop(1,"#2b2019");
+  g.fillStyle=sky;g.fillRect(0,0,512,256);
+  var sun=g.createRadialGradient(256,150,8,256,150,150);
+  sun.addColorStop(0,"rgba(255,217,94,.85)");
+  sun.addColorStop(.35,"rgba(255,160,60,.35)");
+  sun.addColorStop(1,"rgba(255,160,60,0)");
+  g.fillStyle=sun;g.fillRect(0,0,512,256);
+  g.fillStyle="#173d28";
+  for(var i=0;i<26;i++){
+   var x=(i*83)%512,h=60+((i*47)%70);
+   g.beginPath();g.moveTo(x-26,256);g.lineTo(x,256-h);
+   g.lineTo(x+26,256);g.closePath();g.fill();
+  }
+  g.fillStyle="rgba(10,30,20,.55)";g.fillRect(0,224,512,32);
+ });
+ backFallback.userData.shared=true;
+ var backMat=new THREE.MeshBasicMaterial({fog:false,color:0xffffff,
+  map:backFallback});
  arena.userData.backMats.push(backMat);
  var back=new THREE.Mesh(new THREE.PlaneGeometry(54,22.6),backMat);
  back.position.set(0,7.6,-24);arena.add(back);
@@ -1723,10 +1828,12 @@ function formationSlots(side,count,mode){
      trop proches ils se cachent les uns derriere les autres */
   /* x resserre : aucun personnage coupe au bord en portrait,
      ils restent en grand au premier plan */
+  /* diagonale franche : l'ennemi du fond ne doit jamais être
+     caché derrière celui du premier plan (visible entier) */
   if(count<=1)slots=[[1.15,0]];
-  else if(count===2)slots=[[.6,1.8],[1.55,-1.8]];
-  else if(count===3)slots=[[.55,2.05],[1.15,-.15],[1.7,-2.35]];
-  else slots=[[.45,2.3],[1.0,.8],[1.45,-.85],[1.75,-2.4]];
+  else if(count===2)slots=[[.3,2.0],[2.0,-2.0]];
+  else if(count===3)slots=[[.25,2.2],[1.25,-.15],[2.1,-2.45]];
+  else slots=[[.2,2.4],[.95,.75],[1.65,-.95],[2.15,-2.55]];
  }else{
   var spread=mode==="square"?.88:1;
   if(count<=1)slots=[[2.7*spread,0]];
@@ -1915,6 +2022,10 @@ function walkUnitsIn(list,fromRight,dur){
 }
 function setup(heroes,foes,clickCb,theme,decor){
  curToken++;tweens.forEach(function(t){t.res()});tweens=[];
+ /* les sprites des unités de CE combat d'abord : un ennemi
+    sans texture est invisible, il passe avant le préchargement */
+ heroes.concat(foes).forEach(function(u){
+  if(SPRITE_H[u.kind])loadSpriteTex(u.kind)});
  onTargetClick=clickCb;stageProgress=0;
  if(darkFaction&&(!theme||theme==="vibe")&&!decor)theme="noir";
  applyDecor(decor||null);
@@ -3366,6 +3477,7 @@ function warmAll(cb){
     /* héros 3D : préchargés un par un en temps mort, sans
        bloquer le lancement d'un combat (sprite en attendant) */
     preloadHeroModels();
+    preloadBackdrops();
    }];
   (function next(){
    if(!jobs.length){if(cb)cb(true);return}
