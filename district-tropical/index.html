@@ -22,10 +22,10 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="style" fetchpriority="low" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="stylesheet" href="assets/district.css?v=20261221h">
+<link rel="stylesheet" href="assets/district.css?v=20261221l">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#0b0618}.screen{display:none}.screen.on{display:block;position:fixed;inset:0;overflow:hidden}.start-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}</style>
-<script defer src="assets/district.js?v=20261221h"></script>
-<script defer src="assets/district-part2.js?v=20261221h"></script>
+<script defer src="assets/district.js?v=20261221l"></script>
+<script defer src="assets/district-part2.js?v=20261221l"></script>
 </head>
 <body>
 <section class="screen on" id="startScreen">
@@ -227,8 +227,8 @@
     <div class="modes-intro panel">Choisis ton combat : campagne, donjons, arène ou boss. Tes héros peints entrent ensuite dans l’arène.</div>
     <div class="modes-page">
       <button class="mode camp" data-go="campaign"><span class="badge">4 DIFFICULTÉS</span><b>Campagne</b><small id="campSub">Île de la Vibe — 8 batailles</small><span class="ic"><img loading="lazy" decoding="async" src="assets/icons/carte.png" alt=""></span></button>
-      <button class="mode donj" data-go="dungeon"><span class="badge">10 NIVEAUX</span><b>Donjons</b><small>🏰 10 niveaux + donjon en équipe à 4</small><span class="ic"><img loading="lazy" decoding="async" src="assets/icons/gemme.png" alt=""></span></button>
-      <button class="mode aren" data-go="arena"><b>Arène</b><small id="arenaSub">⚔️ Joueur vs joueur — ligues Bronze à Légende</small><span class="ic"><img loading="lazy" decoding="async" src="assets/icons/trophee.png" alt=""></span></button>
+      <button class="mode donj" data-go="dungeon"><span class="badge">10 NIVEAUX</span><b>Donjons</b><small>🏰 10 niveaux + donjon en équipe à 4</small><span class="ic"><img loading="lazy" decoding="async" src="assets/icons/chateau.png" alt=""></span></button>
+      <button class="mode aren" data-go="arena"><b>Arène</b><small id="arenaSub">⚔️ Rivaux simulés — ligues Bronze à Légende</small><span class="ic"><img loading="lazy" decoding="async" src="assets/icons/trophee.png" alt=""></span></button>
       <button class="mode boss" data-go="boss"><span class="badge">BOSS</span><b>DJ INDY RÄ Pirate</b><small id="bossSub">DJ INDY RÄ Pirate à recruter + Kraken du Lagon</small><span class="ic"><img loading="lazy" decoding="async" class="bossic" src="assets/sprites/pirate.png" alt=""></span></button>
     </div>
   </div>
@@ -755,6 +755,7 @@
     <button class="bbtn" data-sound aria-label="Activer ou couper le son">🔊</button>
   </div>
   <div id="arenaChip">Arène de la Vibe</div>
+  <div id="waveChip" aria-live="polite"></div>
   <div class="cinema top"></div><div class="cinema bottom"></div>
   <div id="turnOrder"></div>
   <div id="battleTuto" aria-live="polite"><span id="battleTutoText"></span><button type="button" class="btn ghost" id="battleTutoSkip">Passer ✕</button></div>
@@ -920,7 +921,7 @@
 (function(){
 "use strict";
 var BUNDLES={
- battle:["assets/three.min.js","assets/battle3d.js?v=20261221h"],
+ battle:["assets/three.min.js","assets/battle3d.js?v=20261221l"],
  world:["assets/three.min.js","assets/march3d.js?v=20261221c","assets/world3d-nordic.js?v=20261221h"],
  premium:["assets/premium3d.js"]
 };
