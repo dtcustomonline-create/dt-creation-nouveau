@@ -308,11 +308,11 @@ var DUNGEONS=[
   boss:{kind:"gorilla",name:"ROI GORILLE DE LA FORTERESSE"}}
 ];
 var ARENA=[
- {id:"a1",ic:"🥉",n:"Ligue Bronze",d:"Joueur vs joueur : l'équipe de héros d'un joueur rival débutant t'attend dans l'arène.",diff:0.95,min:0,trophies:40,loot:"🏆 +40 points"},
- {id:"a2",ic:"🥈",n:"Ligue Argent",d:"Joueur vs joueur : un joueur rival rapide et dangereux, avec sa vraie équipe de héros.",diff:1.35,min:300,trophies:50,loot:"🏆 +50 points"},
- {id:"a3",ic:"🥇",n:"Ligue Or",d:"Joueur vs joueur : un des champions de l'arène tropicale et son équipe de héros.",diff:1.8,min:700,trophies:60,loot:"🏆 +60 points"},
- {id:"a4",ic:"💠",n:"Ligue Diamant",d:"Joueur vs joueur : un des meilleurs joueurs du District. Gloire éternelle si tu gagnes !",diff:2.15,min:1200,trophies:70,loot:"🏆 +70 points"},
- {id:"a5",ic:"🌌",n:"Ligue Légende",d:"Joueur vs joueur : le joueur le plus redouté du serveur. À toi d'écrire la légende !",diff:2.45,min:2000,trophies:80,loot:"🏆 +80 points"}
+ {id:"a1",ic:"🥉",n:"Ligue Bronze",d:"Rival simulé : une équipe de héros débutante t'attend dans l'arène.",diff:0.95,min:0,trophies:40,loot:"🏆 +40 points"},
+ {id:"a2",ic:"🥈",n:"Ligue Argent",d:"Rival simulé : une équipe rapide et dangereuse t'attend dans l'arène.",diff:1.35,min:300,trophies:50,loot:"🏆 +50 points"},
+ {id:"a3",ic:"🥇",n:"Ligue Or",d:"Rival simulé : l'équipe d'un champion de l'arène tropicale t'attend.",diff:1.8,min:700,trophies:60,loot:"🏆 +60 points"},
+ {id:"a4",ic:"💠",n:"Ligue Diamant",d:"Rival simulé : une des meilleures équipes du District. Gloire éternelle si tu gagnes !",diff:2.15,min:1200,trophies:70,loot:"🏆 +70 points"},
+ {id:"a5",ic:"🌌",n:"Ligue Légende",d:"Rival simulé : l'équipe la plus redoutée du District. À toi d'écrire la légende !",diff:2.45,min:2000,trophies:80,loot:"🏆 +80 points"}
 ];
 var TROOPS=[
  {id:"inf",ic:"🛡️",n:"Infanterie",short:"Guerriers",building:"Caserne · Aile Infanterie",art:"assets/buildings/caserne-4.png",cityId:"cityCaserne",badgeId:"cityCaserneBadge",queueId:"cityCaserneQueue",
@@ -3277,14 +3277,7 @@ function celebrateCity(kind){
   pendingCityPop=null;
  }
  var box=$("#cityCelebrate");if(!box)return;
- var th=mainTheme(),colors=[th.accent,th.secondary,"#3fe0a0","#ff8a5c","#ffffff"];
- var parts="";
- for(var i=0;i<42;i++){
-  var a=(i/42)*Math.PI*2,d=90+((i*37)%150);
-  parts+='<i style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d-70)
-   +'px;--r:'+((i*53)%540-270)+'deg;--c:'+colors[i%colors.length]+'"></i>';
- }
- box.innerHTML='<div class="burst">'+parts+'</div><div class="msg"><b>'+name+' niveau '+lvl+' !</b>'
+ box.innerHTML='<div class="msg"><b>'+name+' niveau '+lvl+' !</b>'
   +'<span>'+unlock+' — regarde-le grandir dans ta ville, aux couleurs de '+mainHero().name+'.</span></div>';
  box.classList.remove("on");void box.offsetWidth;box.classList.add("on");
  clearTimeout(box._h);box._h=setTimeout(function(){box.classList.remove("on")},1900);
@@ -3304,13 +3297,7 @@ function renderForge(){
 function celebrateForge(){
  renderForge();sfx("upgrade");
  var box=$("#cityCelebrate");if(!box)return;
- var colors=["#ffb35e","#ffd95e","#ff8a5c","#7ce8ff","#ffffff"],parts="";
- for(var i=0;i<54;i++){
-  var a=(i/54)*Math.PI*2,d=100+((i*41)%170);
-  parts+='<i style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d-80)
-   +'px;--r:'+((i*53)%540-270)+'deg;--c:'+colors[i%colors.length]+'"></i>';
- }
- box.innerHTML='<div class="burst">'+parts+'</div><div class="msg"><b>🔓 Forge débloquée !</b>'
+ box.innerHTML='<div class="msg"><b>🔓 Forge débloquée !</b>'
   +'<span>Château niveau '+FORGE_UNLOCK_LVL+' : la Forge du District ouvre dans ta ville ! '
   +'Forge et améliore armes, armures et bijoux, et sertis des gemmes de force, vie, vitesse et critique. Touche la forge pour travailler.</span></div>';
  box.classList.remove("on");void box.offsetWidth;box.classList.add("on");
@@ -3385,13 +3372,7 @@ function renderRecherche(){
 function celebrateRecherche(){
  renderRecherche();sfx("upgrade");
  var box=$("#cityCelebrate");if(!box)return;
- var colors=["#c9a7ff","#7ce8ff","#ffd95e","#ff8ad8","#ffffff"],parts="";
- for(var i=0;i<54;i++){
-  var a=(i/54)*Math.PI*2,d=100+((i*41)%170);
-  parts+='<i style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d-80)
-   +'px;--r:'+((i*53)%540-270)+'deg;--c:'+colors[i%colors.length]+'"></i>';
- }
- box.innerHTML='<div class="burst">'+parts+'</div><div class="msg"><b>🔓 Centre de recherche débloqué !</b>'
+ box.innerHTML='<div class="msg"><b>🔓 Centre de recherche débloqué !</b>'
   +'<span>Château niveau '+RESEARCH_UNLOCK_LVL+' : le Centre de recherche ouvre dans ta ville ! '
   +'Lance des recherches longues en économie, combat, récolte et construction pour des bonus permanents. Touche la tour à dôme cristal pour commencer.</span></div>';
  box.classList.remove("on");void box.offsetWidth;box.classList.add("on");
@@ -3572,13 +3553,7 @@ function renderHalle(){
 function celebrateHalle(){
  renderHalle();sfx("upgrade");
  var box=$("#cityCelebrate");if(!box)return;
- var colors=["#ff8a5c","#ffd95e","#c9a7ff","#7ce8ff","#ffffff"],parts="";
- for(var i=0;i<54;i++){
-  var a=(i/54)*Math.PI*2,d=100+((i*41)%170);
-  parts+='<i style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d-80)
-   +'px;--r:'+((i*53)%540-270)+'deg;--c:'+colors[i%colors.length]+'"></i>';
- }
- box.innerHTML='<div class="burst">'+parts+'</div><div class="msg"><b>🔓 Halle de combat débloquée !</b>'
+ box.innerHTML='<div class="msg"><b>🔓 Halle de combat débloquée !</b>'
   +'<span>Château niveau '+HALLE_UNLOCK_LVL+' : la Halle de combat ouvre dans ta ville ! '
   +'Elle monte le nombre de troupes de raid : capacité de marche '+fmt(marchTroopCapacity())+' troupes, '
   +'capacité de rallye '+fmt(rallyTroopCapacity())+', '+rallyAllySlots()+' alliés invités au rallye et +20 places par aile de Caserne. '
@@ -3694,13 +3669,7 @@ function renderTaverne(){
 function celebrateTaverne(){
  renderTaverne();sfx("upgrade");
  var box=$("#cityCelebrate");if(!box)return;
- var colors=["#ffd95e","#ffb35e","#c9a7ff","#ff8ad8","#ffffff"],parts="";
- for(var i=0;i<54;i++){
-  var a=(i/54)*Math.PI*2,d=100+((i*41)%170);
-  parts+='<i style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d-80)
-   +'px;--r:'+((i*53)%540-270)+'deg;--c:'+colors[i%colors.length]+'"></i>';
- }
- box.innerHTML='<div class="burst">'+parts+'</div><div class="msg"><b>🔓 Taverne VIP débloquée !</b>'
+ box.innerHTML='<div class="msg"><b>🔓 Taverne VIP débloquée !</b>'
   +'<span>Château niveau '+TAVERNE_UNLOCK_LVL+' : la Taverne VIP ouvre dans ta ville ! '
   +'Avantages VIP (-5% de temps par niveau), cadeau journalier selon ton niveau VIP, champions légendaires VIP 3/6/10 en gemmes et coffres : '
   +'la tournée du District est pour toi, champion. Touche la taverne pour entrer.</span></div>';
@@ -3805,13 +3774,7 @@ function tavernePanel(title,text,actions,btn){
 function celebrateBateaux(){
  renderBateaux();sfx("upgrade");
  var box=$("#cityCelebrate");if(!box)return;
- var colors=["#7ce8ff","#ffd95e","#3fe0a0","#ff8a5c","#ffffff"],parts="";
- for(var i=0;i<54;i++){
-  var a=(i/54)*Math.PI*2,d=100+((i*41)%170);
-  parts+='<i style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d-80)
-   +'px;--r:'+((i*53)%540-270)+'deg;--c:'+colors[i%colors.length]+'"></i>';
- }
- box.innerHTML='<div class="burst">'+parts+'</div><div class="msg"><b>🔓 Bateaux débloqués !</b>'
+ box.innerHTML='<div class="msg"><b>🔓 Bateaux débloqués !</b>'
   +'<span>Château niveau '+BATEAUX_UNLOCK_LVL+' : tes bateaux d\'expédition prennent la mer depuis le port ! '
   +'Routes proche, lointaine et route du trésor : or et gemmes à rapporter. Touche les bateaux au port.</span></div>';
  box.classList.remove("on");void box.offsetWidth;box.classList.add("on");
@@ -3821,13 +3784,7 @@ function celebrateBateaux(){
 function celebrateTraining(){
  renderTrainingArena();sfx("upgrade");
  var box=$("#cityCelebrate");if(!box)return;
- var colors=["#ff8a5c","#ffd95e","#3fe0a0","#7ce8ff","#ffffff"],parts="";
- for(var i=0;i<54;i++){
-  var a=(i/54)*Math.PI*2,d=100+((i*41)%170);
-  parts+='<i style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d-80)
-   +'px;--r:'+((i*53)%540-270)+'deg;--c:'+colors[i%colors.length]+'"></i>';
- }
- box.innerHTML='<div class="burst">'+parts+'</div><div class="msg"><b>🔓 Entraînement débloqué !</b>'
+ box.innerHTML='<div class="msg"><b>🔓 Entraînement débloqué !</b>'
   +'<span>Château niveau '+TRAINING_UNLOCK_LVL+' : l\'arène d\'entraînement de tes héros ouvre dans ta ville ! '
   +'Formules 1 h, 8 h et 24 h pour gagner de l\'XP. Touche l\'arène au centre de la ville.</span></div>';
  box.classList.remove("on");void box.offsetWidth;box.classList.add("on");
@@ -3837,13 +3794,7 @@ function celebrateTraining(){
 function celebratePhare(){
  renderPhare();sfx("upgrade");
  var box=$("#cityCelebrate");if(!box)return;
- var colors=["#ffd95e","#7ce8ff","#3fe0a0","#ff8a5c","#ffffff"],parts="";
- for(var i=0;i<54;i++){
-  var a=(i/54)*Math.PI*2,d=100+((i*41)%170);
-  parts+='<i style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d-80)
-   +'px;--r:'+((i*53)%540-270)+'deg;--c:'+colors[i%colors.length]+'"></i>';
- }
- box.innerHTML='<div class="burst">'+parts+'</div><div class="msg"><b>🔓 Phare débloqué !</b>'
+ box.innerHTML='<div class="msg"><b>🔓 Phare débloqué !</b>'
   +'<span>Château niveau '+PHARE_UNLOCK_LVL+' : le Phare du District s\'allume dans ta ville ! '
   +'Guet aux trésors, exploration du lagon et +10% sur tes récoltes. Touche le phare pour l\'utiliser.</span></div>';
  box.classList.remove("on");void box.offsetWidth;box.classList.add("on");
@@ -24241,7 +24192,7 @@ function dungeonTeamIds(key,n){
 function dungeonOpponentHTML(key,diff,champion,n){
  var opp=dungeonOpponent(key,diff,champion);if(!opp)return"";
  var team=dungeonTeamIds(key,n||4).map(function(id){return hero(id).name}).join(" · ");
- return '<p style="color:#ff8ad8;font-weight:900">⚔️ Joueur vs joueur — adversaire : ['+opp.clan+'] '+opp.name
+ return '<p style="color:#ff8ad8;font-weight:900">⚔️ Rival simulé — adversaire : ['+opp.clan+'] '+opp.name
   +' · Château niv. '+opp.lvl+' · Puissance '+fmt(opp.power)
   +'<br><span style="color:#e6e2d2;font-weight:750">Son équipe de héros : '+team+'</span></p>';
 }
@@ -24615,7 +24566,7 @@ function renderList(kind){
      ?'<button class="btn ghost" data-fight="'+i+'" aria-disabled="true">'
       +(above?"🔒 Bloqué — atteins "+fmt(it.min)+" points pour la "+it.n:"✔ Ligue dépassée — ta catégorie est la "+ARENA[arenaLeagueIdx()].n)
       +'</button>'
-     :'<button class="btn green" data-fight="'+i+'" >'+(kind==="arena"?"⚔️ Duel joueur vs joueur":"Combattre")+'</button>')
+     :'<button class="btn green" data-fight="'+i+'" >'+(kind==="arena"?"⚔️ Lancer le duel":"Combattre")+'</button>')
    +'</div>'}).join("");
  if(kind==="boss")bindClanBossPanel();
  $$("#listCards [data-fight]").forEach(function(b){b.onclick=function(){
@@ -44355,6 +44306,92 @@ function battleTheme(cfg){
  if(cfg.kind==="boss")return"pirate";
  return"vibe";
 }
+/* Campagne en progression dans le stage : trois vagues, les héros
+   avancent vers la droite entre chaque vague et le décor défile en
+   parallaxe douce. Les sprites d'origine des héros ne changent pas. */
+function scaleCampaignFoe(u,hpMul,atkMul,defMul){
+ u.hp=u.maxhp=Math.max(1,Math.round(u.maxhp*hpMul));
+ u.atk=Math.max(1,Math.round(u.atk*atkMul));
+ u.def=Math.max(0,Math.round(u.def*(defMul==null?hpMul:defMul)));
+ return u;
+}
+function makeCampaignWaves(cfg,earlyFactor){
+ var diff=cfg.diff*earlyFactor,teamSize=Math.max(1,S.team.length);
+ function wave(count,hpMul,atkMul){
+  var out=[];
+  for(var i=0;i<count;i++)
+   out.push(scaleCampaignFoe(makeFoeUnit(diff,false,i),hpMul,atkMul));
+  return out;
+ }
+ var waves=[
+  wave(teamSize>=3?3:2,.50,.72),
+  wave(teamSize>=4?3:2,.62,.82)
+ ];
+ var bossWave=[];
+ if(cfg.boss){
+  var cb=chapterBoss(cfg.chap);
+  bossWave.push(scaleCampaignFoe(
+   makeFoeUnit(diff,true,0,cb.kind,cb.name),.92,.95,1));
+ }else{
+  var chief=makeFoeUnit(diff*1.16,false,0);
+  chief.name="CHEF "+chief.name;
+  chief.spd+=4;
+  bossWave.push(scaleCampaignFoe(chief,1.35,1.05,1.12));
+ }
+ if(teamSize>=3||(cfg.boss&&teamSize>=2))
+  bossWave.push(scaleCampaignFoe(makeFoeUnit(diff,false,1),.55,.75));
+ waves.push(bossWave);
+ return waves;
+}
+function battleDecor(cfg){
+ if(cfg.kind==="campaign"){
+  var key=stageDecorKey(cfg.chap,cfg.stage),img;
+  if(key==="plage"||key==="phare"||key==="jungle-lagon")
+   img="assets/decors/battle-plage.webp";
+  else if(key==="marche"||key==="festival")
+   img="assets/decors/battle-marche.webp";
+  else if(key==="temple"||key==="jungle-ville"||key==="jungle-arene")
+   img="assets/decors/battle-palais.webp";
+  else if(key==="jungle-cristal"||key==="jungle-volcan"||
+          key==="jungle-nuit"||key==="jungle-minuit")
+   img="assets/bg-arene-noir.webp";
+  else if(key==="jungle-pirate")img="assets/affiche-pirate.jpg";
+  else img="assets/decors/battle-jungle.webp";
+  return{key:"campaign",img:img,n:stageDecor(cfg.chap,cfg.stage).n};
+ }
+ if(cfg.kind==="dungeon"){
+  var theme=(cfg.item&&cfg.item.theme)||"jungle";
+  var imgs={jungle:"assets/decors/battle-jungle.webp",
+   crystal:"assets/bg-arene-noir.webp",
+   pirate:"assets/affiche-pirate.jpg",
+   empire:"assets/decors/battle-palais.webp",
+   lagon:"assets/decors/battle-plage.webp"};
+  return{key:"dungeon-clean",img:imgs[theme]||imgs.jungle,n:cfg.item.n};
+ }
+ if(cfg.kind==="arena"){
+  var dark=document.body.classList.contains("dark-city");
+  return{key:"arena",img:dark?"assets/bg-arene-noir.webp":"assets/bg-arene.webp",
+   n:dark?"Arène du District Noir":"Grande Arène du District"};
+ }
+ if(cfg.kind==="boss")
+  return{key:"boss",img:"assets/affiche-pirate.jpg",n:"Crique Pirate"};
+ return null;
+}
+function updateWaveChip(){
+ var chip=$("#waveChip");if(!chip)return;
+ if(!B||B.cfg.kind!=="campaign"||!B.campaignWaves){
+  chip.classList.remove("on");chip.innerHTML="";return;
+ }
+ var total=B.campaignWaves.length,cur=Math.min(total,(B.wave||0)+1);
+ var label=cur>=total?"Boss":("Vague "+cur+"/"+total);
+ chip.innerHTML='<span class="wave-label">'+label+'</span>'
+  +'<span class="wave-track" aria-hidden="true">'
+  +B.campaignWaves.map(function(_,i){
+    return '<i class="'+(i<cur-1?"done":i===cur-1?"cur":"")+'"></i>';
+   }).join("")+'</span>';
+ chip.classList.toggle("boss",cur>=total);
+ chip.classList.add("on");
+}
 var ARENA_NAMES={vibe:"Arène de la Vibe",crystal:"Clairière du Cristal Violet",
  empire:"Terrasses de la Jungle Dorée",jungle:"Arène de la Jungle",
  pirate:"Crique Pirate de la Jungle",arena:"Grande Arène de la Jungle",
@@ -44475,10 +44512,12 @@ function startBattle(cfg){
  var earlyFactor=(cfg.kind==="campaign"&&(cfg.campDiff||0)===0)?(S.unlockedHeroes.length<=1?.8:S.unlockedHeroes.length===2?.92:1):1;
  var nFoes=cfg.teamDungeon?4:(cfg.boss?4:(cfg.diff>1.3?4:3));
  if(cfg.kind==="campaign"&&(cfg.campDiff||0)===0&&S.unlockedHeroes.length<=1&&!cfg.boss)nFoes=2;
- var foes;
- if(cfg.kind==="arena"){
-  /* arène joueur vs joueur : l'équipe de héros du joueur rival en
-     face de toi, jamais de monstres */
+ var foes,campaignWaves=null;
+ if(cfg.kind==="campaign"){
+  campaignWaves=makeCampaignWaves(cfg,earlyFactor);
+  foes=campaignWaves[0];
+ }else if(cfg.kind==="arena"){
+  /* arène : équipe de héros d'un rival simulé, jamais de monstres */
   foes=makeDungeonPvPTeam(cfg,nFoes);
  }else{
   /* campagne, boss et DONJONS (stages sur plusieurs niveaux) :
@@ -44499,9 +44538,13 @@ function startBattle(cfg){
  }
  /* premier combat du tuto : héros niveau 1, ennemis adoucis pour une
     première victoire guidée, puis la difficulté normale prend le relais */
- if(S.wins===0&&!cfg.boss)foes.forEach(function(f){
-  f.hp=f.maxhp=Math.round(f.maxhp*0.68);f.atk=Math.round(f.atk*0.72);
- });
+ if(S.wins===0&&!cfg.boss){
+  var soften=campaignWaves?[].concat.apply([],campaignWaves):foes;
+  soften.forEach(function(f){
+   f.hp=f.maxhp=Math.round(f.maxhp*0.68);
+   f.atk=Math.round(f.atk*0.72);
+  });
+ }
  if(cfg.mobKind&&foes[0]){
   /* le mob de la carte mène le combat, avec son vrai sprite */
   var mf=foes[0];
@@ -44521,7 +44564,9 @@ function startBattle(cfg){
    battleHeroes.push(u);
   });
  }else battleHeroes=S.team.map(makeHeroUnit);
- B={cfg:cfg,heroes:battleHeroes,foes:foes,queue:[],armed:null,current:null,clanDmg:0,
+ B={cfg:cfg,heroes:battleHeroes,foes:foes,campaignWaves:campaignWaves,
+    wave:0,transitioning:false,foesDownTotal:0,
+    queue:[],armed:null,current:null,clanDmg:0,
     auto:!!S.battleAuto&&S.wins>0,speed:battleSpeedPref(),busy:true,over:false,round:0,fury:15,noFury:false,
     cavalryCharge:S.troops.cav>0,healerRound:-1,army:(function(){
      var ab=armyBonus();
@@ -44537,6 +44582,7 @@ function startBattle(cfg){
  $("#arenaChip").textContent=cfg.kind==="campaign"
   ?"📍 "+stageDecor(cfg.chap,cfg.stage).n
   :(ARENA_NAMES[battleTheme(cfg)]||ARENA_NAMES.vibe);
+ updateWaveChip();
  $("#battle").classList.remove("cine");
  $("#resultBox").classList.remove("on");
  $("#autoBtn").classList.toggle("on",B.auto);$("#autoBtn").textContent=B.auto?"Auto ON":"🤖 Auto";
@@ -44560,11 +44606,7 @@ function startBattle(cfg){
   if(u.side!=="foe"||!u.alive)return;
   if(!B.current||B.current.side!=="hero")return;
   execute(B.current,B.armed,u);
- },battleTheme(cfg),cfg.kind==="campaign"
-   ?{key:stageDecorKey(cfg.chap,cfg.stage),img:stageDecor(cfg.chap,cfg.stage).img,n:stageDecor(cfg.chap,cfg.stage).n}
-   :cfg.kind==="dungeon"
-   ?{key:"donjon",img:"assets/bg-arene-noir.webp",n:cfg.item.n}
-   :null);
+ },battleTheme(cfg),battleDecor(cfg));
  }catch(err){
   S.energy+=cost;renderRes();B=null;
   btutoHide();
@@ -44577,13 +44619,15 @@ function startBattle(cfg){
  btutoShow("intro","🎓 Tuto combat : je te guide jusqu'à la victoire, sans grosse fenêtre. Quand ce sera ton tour, la compétence à toucher brillera en doré en bas de l'écran.");
  var battleRef=B;
  if(cfg.kind==="arena"&&cfg.pvpOpponent){
-  hint("⚔️ Joueur vs joueur : ton équipe contre celle de ["+cfg.pvpOpponent.clan+"] "+cfg.pvpOpponent.name
+  hint("⚔️ Rival simulé : ton équipe contre celle de ["+cfg.pvpOpponent.clan+"] "+cfg.pvpOpponent.name
    +" (Château niv. "+cfg.pvpOpponent.lvl+") — "+mainTheme().emblem+" "+armySummary()+" aux couleurs de "+mainHero().name+" !");
  }else{
   hint(cfg.teamDungeon
    ?"👥 Donjon en équipe à 4 joueurs : toi + "+TEAM_LOBBY.joined.map(function(m){return m.player}).join(", ")
     +" — tes coéquipiers jouent leurs tours tout seuls !"
-   :cfg.title+" — "+mainTheme().emblem+" "+armySummary()+" aux couleurs de "+mainHero().name+" !");
+   :cfg.kind==="campaign"
+    ?"Vague 1/3 — avance dans le stage, puis affronte le Boss !"
+    :cfg.title+" — "+mainTheme().emblem+" "+armySummary()+" aux couleurs de "+mainHero().name+" !");
  }
  var vs=$("#vsMark");vs.style.display="block";
  vs.classList.remove("vs");void vs.offsetWidth;vs.classList.add("vs");
@@ -44660,7 +44704,7 @@ $("#furyBtn").onclick=function(){furyStrike()};
 $("#battleTutoSkip").onclick=function(){BTUTO.off=true;btutoHide();sfx("select");
  toast("🎓 Tuto combat masqué. Il reviendra à ta prochaine session de jeu.");};
 function nextTurn(){
- if(!B||B.over)return;
+ if(!B||B.over||B.transitioning)return;
  if(checkEnd())return;
  if(!B.queue.length){B.round++;buildQueue()}
  var u=B.queue.shift();
@@ -44902,6 +44946,39 @@ function checkEnd(){
  var heroesAlive=B.heroes.some(function(h){return h.alive});
  var foesAlive=B.foes.some(function(f){return f.alive});
  if(heroesAlive&&foesAlive)return false;
+ if(heroesAlive&&!foesAlive&&B.cfg.kind==="campaign"&&
+    B.campaignWaves&&B.wave<B.campaignWaves.length-1){
+  if(B.transitioning)return true;
+  B.transitioning=true;B.busy=true;B.armed=null;B.current=null;
+  B.foesDownTotal+=B.foes.filter(function(f){return !f.alive}).length;
+  $("#skillBar").innerHTML="";$("#targetBar").innerHTML="";
+  Battle3D.setActive(null);Battle3D.setTargetable([]);renderFury();
+  var battleRef=B,nextWave=B.wave+1,nextFoes=B.campaignWaves[nextWave];
+  hint(nextWave>=B.campaignWaves.length-1
+   ?"Vague terminée — ton équipe avance vers le Boss !"
+   :"Vague terminée — ton équipe avance dans le stage…");
+  btutoClearPick();
+  btutoShow("wave",nextWave>=B.campaignWaves.length-1
+   ?"👑 Dernière étape : le Boss arrive !"
+   :"➡️ Ton équipe avance : vague "+(nextWave+1)+"/"+B.campaignWaves.length+" !");
+  sfx("select");
+  Battle3D.advanceWave(B.heroes,nextFoes,function(u){
+   if(!B||B.over||B.busy||B.armed===null)return;
+   if(u.side!=="foe"||!u.alive)return;
+   if(!B.current||B.current.side!=="hero")return;
+   execute(B.current,B.armed,u);
+  },nextWave).then(function(){
+   if(B!==battleRef||B.over)return;
+   B.foes=nextFoes;B.wave=nextWave;B.transitioning=false;
+   B.queue=[];B.round++;buildQueue();renderTurnOrder();updateWaveChip();
+   hint(nextWave>=B.campaignWaves.length-1
+    ?"👑 Boss — à toi de jouer !"
+    :"Vague "+(nextWave+1)+"/"+B.campaignWaves.length+" — à toi de jouer !");
+   setTimeout(function(){if(B===battleRef&&!B.over)nextTurn()},
+    180/B.speed);
+  });
+  return true;
+ }
  B.over=true;B.busy=true;$("#skillBar").innerHTML="";renderFury();
  Battle3D.setActive(null);Battle3D.setTargetable([]);
  Battle3D.victoryPose(heroesAlive?B.heroes:B.foes);
@@ -44916,6 +44993,7 @@ function checkEnd(){
 }
 function leaveBattle(to){
  btutoHide();
+ var waveChip=$("#waveChip");if(waveChip)waveChip.classList.remove("on");
  if(B)B.over=true;
  B=null;
  $("#resultBox").classList.remove("on");
@@ -44926,7 +45004,7 @@ function leaveBattle(to){
 function showResult(won){
  var cfg=B.cfg,loot=[],stars=0;
  /* classements : kills (chaque ennemi tombé), arène et donjon */
- var foesDown=B.foes.filter(function(f){return !f.alive}).length;
+ var foesDown=(B.foesDownTotal||0)+B.foes.filter(function(f){return !f.alive}).length;
  if(foesDown)stat("kills",foesDown);
  if(won&&cfg.kind==="arena")stat("arenaWins");
  var dunDef=(cfg.kind==="dungeon"&&cfg.item&&cfg.item.level!=null)
