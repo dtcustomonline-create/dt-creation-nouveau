@@ -18000,8 +18000,9 @@ function routeTickTimers(){
    if(window.B&&B.heroes&&B.foes){
     heroes=B.heroes.filter(function(h){return h.alive}).length
      +"/"+B.heroes.length;
-    foes=B.foes.filter(function(f){return !f.alive}).length
-     +"/"+B.foes.length;
+    var allFoes=B.campaignWaves?[].concat.apply([],B.campaignWaves):B.foes;
+    foes=allFoes.filter(function(f){return !f.alive}).length
+     +"/"+allFoes.length;
    }
    if(window.S&&typeof S.energy==="number")energy=S.energy;
   }catch(e){}
@@ -19250,94 +19251,8 @@ function routeTickTimers(){
    return null;
   }
   var flying=0;
-  function fly(def,idx,amt,delay){
-   if(reduced||flying>=14)return;
-   setTimeout(function(){
-    if(flying>=14)return;
-    var o=origin();
-    var chip=targetChip(def,idx);
-    var tx=window.innerWidth-70,ty=54;
-    if(chip){var r=chip.getBoundingClientRect();
-     tx=r.left+r.width/2;ty=r.top+r.height/2;}
-    var el=document.createElement("div");
-    el.className="cel-fly"+(def.k==="gems"?" cel-gems":"");
-    el.setAttribute("aria-hidden","true");
-    var img=document.createElement("img");
-    img.src=def.ic;img.alt="";
-    var txEl=document.createElement("span");
-    txEl.textContent="+"+fmtN(amt);
-    el.appendChild(img);el.appendChild(txEl);
-    document.body.appendChild(el);
-    flying++;
-    var w=el.offsetWidth,h=el.offsetHeight;
-    var sx=o.x-w/2,sy=o.y-h/2;
-    var dx=tx-o.x,dy=ty-o.y;
-    el.style.transform="translate("+sx+"px,"+sy+"px)";
-    function done(){
-     flying--;
-     if(el.parentNode)el.parentNode.removeChild(el);
-     if(chip&&chip.isConnected){
-      chip.classList.remove("cel-pulse");
-      void chip.offsetWidth;
-      chip.classList.add("cel-pulse");
-      setTimeout(function(){chip.classList.remove("cel-pulse")},560);
-     }
-    }
-    if(el.animate){
-     var anim=el.animate([
-      {transform:"translate("+sx+"px,"+sy+"px) scale(.7)",
-       opacity:0},
-      {transform:"translate("+(sx+dx*.45)+"px,"
-       +(sy+dy*.45-86)+"px) scale(1.18)",opacity:1,offset:.48},
-      {transform:"translate("+(sx+dx)+"px,"+(sy+dy)
-       +"px) scale(.82)",opacity:.95}
-     ],{duration:880,easing:"cubic-bezier(.3,.7,.3,1)"});
-     anim.onfinish=done;anim.oncancel=done;
-     setTimeout(function(){if(el.parentNode)done()},1400);
-    }else{setTimeout(done,60)}
-   },delay||0);
-  }
-  /* confettis tropicaux sur canvas, jamais bloquants */
-  var cv=null,ctx=null,parts=[],raf=0;
-  var COLORS=["#ffd95e","#ffc93c","#3fe0a0","#38c8e8","#ff8ad8",
-   "#b06be8","#ff9a3c","#ffffff"];
-  function confetti(n){
-   if(reduced)return;
-   if(!cv){
-    cv=document.createElement("canvas");cv.id="celConfetti";
-    cv.setAttribute("aria-hidden","true");
-    document.body.appendChild(cv);ctx=cv.getContext("2d");
-   }
-   cv.width=window.innerWidth;cv.height=window.innerHeight;
-   var W=cv.width;
-   for(var i=0;i<n;i++){
-    parts.push({x:Math.random()*W,y:-20-Math.random()*cv.height*.35,
-     vx:(Math.random()-.5)*2.4,vy:2.2+Math.random()*3.2,
-     w:6+Math.random()*7,h:4+Math.random()*6,
-     rot:Math.random()*Math.PI,vr:(Math.random()-.5)*.3,
-     c:COLORS[(Math.random()*COLORS.length)|0],
-     round:Math.random()<.3});
-   }
-   if(parts.length>420)parts=parts.slice(parts.length-420);
-   if(!raf)raf=requestAnimationFrame(stepConfetti);
-  }
-  function stepConfetti(){
-   raf=0;
-   if(!ctx)return;
-   ctx.clearRect(0,0,cv.width,cv.height);
-   parts=parts.filter(function(p){return p.y<cv.height+30});
-   parts.forEach(function(p){
-    p.x+=p.vx+Math.sin(p.y*.02)*1.1;p.y+=p.vy;p.rot+=p.vr;
-    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
-    ctx.fillStyle=p.c;
-    if(p.round){ctx.beginPath();
-     ctx.arc(0,0,p.w/2,0,Math.PI*2);ctx.fill();}
-    else ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
-    ctx.restore();
-   });
-   if(parts.length)raf=requestAnimationFrame(stepConfetti);
-   else ctx.clearRect(0,0,cv.width,cv.height);
-  }
+  function fly(def,idx,amt,delay){return}
+  /* Aucun confetti : Johan ne veut plus de particules style vieux jeu. */
   /* banniere doree niveau / chateau */
   var banner=null,bannerT=0;
   function showBanner(txt){
@@ -19385,16 +19300,14 @@ function routeTickTimers(){
    });
    if(!quiet&&cur.plevel>base.plevel){
     showBanner("⭐ Niveau "+cur.plevel+" ! Bravo, chef !");
-    confetti(130);
    }else if(!quiet&&cur.castle>base.castle){
     showBanner("🏰 Château niveau "+cur.castle+" !");
-    confetti(110);
    }
    base=cur;
   }
   setInterval(poll,650);
   poll();
-  /* victoire : confettis, etoiles une a une, gains en cascade */
+  /* victoire : etoiles et gains, sans confettis */
   var wrap=document.getElementById("resultBox");
   var inner=document.getElementById("resultInner");
   if(wrap&&inner&&window.MutationObserver){
@@ -19423,7 +19336,6 @@ function routeTickTimers(){
        if(ch==="★")won++;
       });
      }
-     confetti(90+won*45);
     },70);
    }).observe(wrap,{attributes:true,attributeFilter:["class"]});
   }
@@ -21692,7 +21604,7 @@ function routeTickTimers(){
    +"bataille, leurs stats, leurs menaces et ton estimation");
   var head=el("div","cr-head");
   head.appendChild(el("span","cr-title","🔭 Reconnaissance — "
-   +c.nFoes+" ennemis"+(c.boss?" dont le boss":"")
+   +"3 vagues jusqu'au Boss"
    +(c.soft?" (premier combat adouci)":"")));
   var v=verdictOf(c);
   head.appendChild(el("span","cr-verdict "+v.cls,v.txt));
@@ -21708,7 +21620,7 @@ function routeTickTimers(){
    foes.appendChild(el("span","cr-lab",
     "+ "+(c.nFoes-1)+" sbires parmi :"));
   }else{
-   foes.appendChild(el("span","cr-lab","Ils peuvent être :"));
+   foes.appendChild(el("span","cr-lab","Vagues 1 et 2, puis le Boss :"));
   }
   c.pool.forEach(function(f){
    var s=el("span","cr-foe");
