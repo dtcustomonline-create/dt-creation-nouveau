@@ -280,12 +280,16 @@ function buildAssets(){
      bulle bleutee translucide a facettes hexagonales, bien
      visible par-dessus le chateau peint, qui reste lisible
      dessous. Materiau basic = jamais assombri par la lumiere. */
-  dome:new THREE.MeshBasicMaterial({color:0x4fcdf5,transparent:true,
-   opacity:.26,side:THREE.DoubleSide,depthWrite:false,depthTest:false}),
-  domeWire:new THREE.MeshBasicMaterial({color:0xd6f6ff,transparent:true,
-   opacity:.8,wireframe:true,depthWrite:false,depthTest:false}),
-  domeRing:new THREE.MeshBasicMaterial({color:0x8fecff,transparent:true,
-   opacity:1,side:THREE.DoubleSide,depthWrite:false,depthTest:false}),
+  /* joli dome (retour Johan 22/12) : voile translucide bleu dore
+     tres leger, JAMAIS de filaire blanc, profondeur respectee
+     pour ne pas recouvrir les chateaux voisins : on voit le
+     chateau pierre/toits violets dessous, en entier. */
+  dome:new THREE.MeshBasicMaterial({color:0x8fd8ff,transparent:true,
+   opacity:.15,side:THREE.FrontSide,depthWrite:false,depthTest:true}),
+  domeWire:new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,
+   opacity:0,wireframe:true,depthWrite:false,depthTest:true}),
+  domeRing:new THREE.MeshBasicMaterial({color:0xffd95e,transparent:true,
+   opacity:.85,side:THREE.DoubleSide,depthWrite:false,depthTest:true}),
   sail:std({map:sailTex(),roughness:.94,side:THREE.DoubleSide})
  };
  flameMat=MATS.flame;
@@ -670,9 +674,11 @@ function fortress(ex,ey,h,a,s,color,opts){
      chateau (diametre 1,55x sa largeur, hauteur au-dessus des
      fleches), anneau lumineux au sol, facettes en fil clair.
      Chateau lisible dessous, protection impossible a manquer. */
-  var dd=w*1.9,dh=w*2.05;
+  /* taille raisonnable : diametre 1,3x le chateau, hauteur juste
+     au-dessus des fleches (avant : 1,9x / 2,05x en oeuf filaire
+     blanc geant qui cachait les chateaux et se chevauchait) */
+  var dd=w*1.3,dh=w*1.48;
   emit("eDome",ex,ey,h,a,0,.02,0,dd,dh*2,dd);
-  if(LOD<3)emit("eDomeWire",ex,ey,h,a,0,.02,0,dd*1.002,dh*2.004,dd*1.002);
   emit("eDomeRing",ex,ey,h,0,0,.06*s,0,dd,dd*STRETCH,1,-Math.PI/2,0,0);
  }
  emitters.push({x:ex,y:ey,h:h+1.5*s});
@@ -767,6 +773,14 @@ function beast(ex,ey,h,a,s,tier,kind){
   emit("eBone",ex,ey,h,a,(.3-k*.24)*s,.82*s,0,.1*s,.34*s,.1*s,0,0,.35);
  emit("eBeast",ex,ey,h,a,-.62*s,.5*s,0,.5*s,.14*s,.14*s,0,0,.7,dark);
  if(tier>=1)brazier(ex,ey,h,a,-.75*s,.7*s,.9*s);
+ if(tier>=2){
+  /* BOSS du Monde impossible a manquer : couronne doree + anneau
+     rouge au sol, en plus de sa grande taille */
+  emit("eDisc",ex,ey,h,a,0,.03*s,0,2.5*s,.06*s,2.5*s,0,0,0,0xff3b30);
+  emit("eGold",ex,ey,h,a,.58*s,1.02*s,0,.5*s,.16*s,.5*s);
+  for(var ci=-1;ci<=1;ci++)
+   emit("eGold",ex,ey,h,a,.58*s+ci*.18*s,1.24*s,ci*.12*s,.1*s,.3*s,.1*s);
+ }
 }
 function campModel(ex,ey,h,a,s,color,pirate){
  palisade(ex,ey,h,a,.88*s,Math.PI/2,14,.5*s);
@@ -1274,10 +1288,10 @@ function rebuildEntities(){
     if(p.me&&typeof ownCastleArt==="function"){
      art=ownCastleArt();
      /* anciens chateaux peints, en grand et lisibles (Johan) */
-     width=(185+(typeof S!=="undefined"?(S.castle||1):1)*7)/100*1.5;
+     width=(192+(typeof S!=="undefined"?(S.castle||1):1)*7)/100*1.62;
     }else if(typeof castleArtFor==="function"){
      art=castleArtFor(p.lvl||1);
-     width=(122+(p.lvl||1)*7)/100*1.45;
+     width=(128+(p.lvl||1)*7)/100*1.58;
     }
    }catch(e){}
    fortress(p.x,p.y,Math.max(heightAt(p.x,p.y),0),
@@ -1345,7 +1359,7 @@ function rebuildEntities(){
   var waterMob=["octopus","jelly","shark","kraken"].indexOf(m.kind)>=0;
   var h=waterMob?-0.32:Math.max(heightAt(m.x,m.y),0);
   beast(m.x,m.y,h,angleFor(m.id),
-   (m.tier===2?1.35:m.tier===1?1.12:.92),m.tier,m.kind);
+   (m.tier===2?1.95:m.tier===1?1.12:.92),m.tier,m.kind);
  });
  /* entites dynamiques du DOM, via les buckets de chunks visibles :
     memes positions que les boutons cliquables, aucune regle touchee */
@@ -2034,7 +2048,7 @@ function frame(t){
   flameMat.emissiveIntensity=2.25+Math.sin(elapsed*11)*.35;
  /* le dome respire doucement : on le voit vivre, sans clignoter */
  if(MATS.dome)
-  MATS.dome.opacity=reduced?.26:.26+Math.sin(elapsed*2.2)*.04;
+  MATS.dome.opacity=reduced?.15:.15+Math.sin(elapsed*2.2)*.025;
  if(water){
   /* plan d'eau limite au rectangle visible + marge */
   var ww=(vx1-vx0)/100,wh=(vy1-vy0)/100*STRETCH;
