@@ -21882,8 +21882,10 @@ function worldTick(){
  /* mobs : ils bougent un peu autour de leur zone et réapparaissent */
  WMOBS.forEach(function(m){
   if(m.alive){
-   m.x=m.hx+Math.sin(W.now/2600+m.ph)*(m.tier===2?40:100);
-   m.y=m.hy+Math.cos(W.now/3400+m.ph)*(m.tier===2?24:55);
+   /* boss fixe sur terre ferme : tap mobile fiable, jamais
+      de cible qui glisse sous le doigt */
+   m.x=m.hx+Math.sin(W.now/2600+m.ph)*(m.tier===2?0:100);
+   m.y=m.hy+Math.cos(W.now/3400+m.ph)*(m.tier===2?0:55);
    if(zoneOfXY(m.x,m.y)!==m.zone
     ||(m.tier===2&&(!isFlatLand(m.x,m.y)
       ||Math.abs(zoneDist(m.x,m.y)-ZONE2_R)<0.04
