@@ -10666,8 +10666,10 @@ function clanSectorAngle(tag){return Object.prototype.hasOwnProperty.call(CLAN_S
    du chef (on voit ses alliés dès l'arrivée), tandis que l'immense
    Zone 1 garde la place d'expansion pour des milliers de châteaux.
    Décalages [radial, tangentiel] en unités de carte. */
-var CASTLE_SLOTS=[[0,0],[-100,-560],[-100,560],[460,-380],[460,380],
- [-500,-380],[-500,380],[760,0],[-760,0],[120,-900]];
+/* espacement elargi (22/12) : les domes voisins ne se touchent
+   plus et chaque chateau reste lisible en entier */
+var CASTLE_SLOTS=[[0,0],[-100,-780],[-100,780],[560,-560],[560,560],
+ [-620,-560],[-620,560],[920,0],[-920,0],[120,-1240]];
 function castleSlotPos(clan,slot){
  /* Quartier colle a la muraille de Zone 2 (retour Johan : « je vois
     pas de muraille ») : le chef est a ~1000 unites de sa porte, donc
@@ -12451,7 +12453,7 @@ var WORLD_BOSS_ROWS=[
  });
  WORLD_BOSS_ROWS.forEach(function(r,i){
   var zone=r[2],lvl=r[5];
-  var anchor=r[7]?{x:ME.x-240,y:ME.y+400}:null; /* visible dès l'arrivée, au sud-ouest de ton château, dégagé des pastilles du bas */
+  var anchor=r[7]?{x:ME.x-430,y:ME.y+340}:null; /* visible dès l'arrivée, au sud-ouest de ton château, dégagé des pastilles du bas */
   var p;
   if(anchor&&isFlatLand(anchor.x,anchor.y)&&zoneOfXY(anchor.x,anchor.y)===1){
    /* quartier allié dense : on pose le boss là, sur terre ferme,
@@ -14545,9 +14547,20 @@ function renderFlags(){
 }
 function renderMobs(){
  var box=$("#worldMobs");if(!box)return;
- var sig=WMOBS.map(function(m){return m.alive?"1":"0"}).join("")
-  +"#"+(W.sel.kind==="mob"?W.sel.id:"");
- if(sig===W.mobSig)return;W.mobSig=sig;
+ var aliveSig=WMOBS.map(function(m){return m.alive?"1":"0"}).join("");
+ var sig=aliveSig+"#"+(W.sel.kind==="mob"?W.sel.id:"");
+ if(sig===W.mobSig)return;
+ if(W.mobAliveSig===aliveSig&&box.children.length){
+  /* FLUIDITE clic boss/mob : seule la selection change, on
+     bascule la classe au lieu de reconstruire ~100 boutons
+     (images comprises) a chaque toucher */
+  W.mobSig=sig;
+  $$("#worldMobs .wmob").forEach(function(el){
+   el.classList.toggle("selected",
+    W.sel.kind==="mob"&&W.sel.id===el.getAttribute("data-id"));});
+  return;
+ }
+ W.mobSig=sig;W.mobAliveSig=aliveSig;
  var html="";
  WMOBS.forEach(function(m){
   var boss=m.tier===2;
@@ -14888,7 +14901,12 @@ function selectWorld(kind,id,sound){
  closeTpPanel();
  $("#worldChat").classList.remove("on");$("#worldRank").classList.remove("on");
  if(sound)sfx("select");
- refreshEntities();renderWorldPanel();
+ /* FLUIDITE : panneau tout de suite, territoire/camps a l'image
+    suivante — le toucher repond sans attendre le gros calcul */
+ refreshEntities(true);renderWorldPanel();
+ requestAnimationFrame(function(){
+  if(curScreen==="world"&&typeof refreshEntitiesHeavy==="function")
+   refreshEntitiesHeavy();});
 }
 function closeWorldPanel(){
  if(W.redirectMarchId)cancelRedirect();
@@ -23357,7 +23375,7 @@ function bindWorldControls(){
   var wasPinch=!!pinch&&pinch.ids.indexOf(String(e.pointerId))>=0;
   var endedDrag=(drag&&drag.id===e.pointerId)?drag:null;
   delete pointers[e.pointerId];
-  if((endedDrag&&endedDrag.moved>7)||wasPinch){
+  if((endedDrag&&endedDrag.moved>12)||wasPinch){
    W.suppressClick=true;
    setTimeout(function(){W.suppressClick=false},90);
   }
@@ -23371,7 +23389,7 @@ function bindWorldControls(){
     vx:0,vy:0,lt:performance.now()};
    capture(+rest[0]);
   }else if(!rest.length){
-   if(endedDrag&&endedDrag.moved>7&&e.type==="pointerup"
+   if(endedDrag&&endedDrag.moved>12&&e.type==="pointerup"
      &&performance.now()-endedDrag.lt<90){
     startGlide(endedDrag.vx,endedDrag.vy);
    }
