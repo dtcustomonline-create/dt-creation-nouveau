@@ -68028,6 +68028,10 @@ function routeTickTimers(){
      el.classList.remove("dt-culled");continue;
     }
     var x=parseFloat(el.style.left),y=parseFloat(el.style.top);
+    if((!x&&!y)&&el.style.transform){
+     var _tm=/translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(el.style.transform);
+     if(_tm){x=parseFloat(_tm[1]);y=parseFloat(_tm[2])}
+    }
     if(!isFinite(x)||!isFinite(y)){el.classList.remove("dt-culled");continue}
     var out=Math.abs(x-W.cam.x)>hw||Math.abs(y-W.cam.y)>hh;
     if(out!==el.classList.contains("dt-culled"))
@@ -68530,6 +68534,10 @@ function routeTickTimers(){
      continue;
     }
     var x=parseFloat(el.style.left),y=parseFloat(el.style.top);
+    if((!x&&!y)&&el.style.transform){
+     var _tm=/translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(el.style.transform);
+     if(_tm){x=parseFloat(_tm[1]);y=parseFloat(_tm[2])}
+    }
     if(!isFinite(x)||!isFinite(y))continue;
     var out=Math.abs(x-W.cam.x)>hw||Math.abs(y-W.cam.y)>hh;
     if(out!==el.classList.contains("dt-culled"))
@@ -68615,11 +68623,12 @@ function routeTickTimers(){
    if(typeof ME!=="undefined")moved+=fixList([ME],0);
    if(typeof WPLAYERS!=="undefined")moved+=fixList(WPLAYERS,0);
    if(typeof WBUILDS!=="undefined")
-    moved+=fixList(WBUILDS,0,function(b){return b.boss});
+    moved+=fixList(WBUILDS,0); /* repaire du Kraken compris : terre ferme */
    if(typeof WRES!=="undefined")moved+=fixList(WRES,220);
    if(typeof WCAMPS!=="undefined")moved+=fixList(WCAMPS,320);
    if(typeof WMOBS!=="undefined")moved+=fixList(WMOBS,220,function(m){
-    return ["octopus","jelly","shark","kraken"].indexOf(m.kind)>=0});
+    /* seuls les mobs de mer restent dans l'eau ; les boss jamais */
+    return m.tier<2&&["octopus","jelly","shark"].indexOf(m.kind)>=0});
    /* decor DOM : tout arbre/tente dont le pied touche l'eau degage */
    var imgs=document.querySelectorAll("#worldDecor img");
    for(var i=0;i<imgs.length;i++){
@@ -68662,6 +68671,10 @@ function routeTickTimers(){
      continue;
     }
     var x=parseFloat(el.style.left),y=parseFloat(el.style.top);
+    if((!x&&!y)&&el.style.transform){
+     var _tm=/translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(el.style.transform);
+     if(_tm){x=parseFloat(_tm[1]);y=parseFloat(_tm[2])}
+    }
     if(!isFinite(x)||!isFinite(y))continue;
     var out=Math.abs(x-W.cam.x)>hw||Math.abs(y-W.cam.y)>hh;
     if(out!==el.classList.contains("dt-culled"))
@@ -70213,6 +70226,8 @@ setInterval(guard,4000);
   "#worldDecor>*";
  var io=new IntersectionObserver(function(entries){
   entries.forEach(function(en){
+   if(en.target.classList&&en.target.classList.contains("wmob")){
+    en.target.classList.remove("dt-culled");return}
    en.target.classList.toggle("dt-culled",!en.isIntersecting);
   });
  },{root:null,rootMargin:"700px 700px 700px 700px",threshold:0});
@@ -72038,6 +72053,10 @@ watch();
    for(var i=0;i<kids.length;i++){
     var el=kids[i],lx=parseFloat(el.style.left),
      ty=parseFloat(el.style.top);
+    if((!lx&&!ty)&&el.style.transform){
+     var _tm2=/translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(el.style.transform);
+     if(_tm2){lx=parseFloat(_tm2[1]);ty=parseFloat(_tm2[2])}
+    }
     if(isNaN(lx)||isNaN(ty))continue;
     if(el.style.display==="none")el.style.display="";
     var out=(lx<x0||lx>x1||ty<y0||ty>y1)&&!el.classList.contains("me");
@@ -72083,7 +72102,7 @@ watch();
      vue strategique pour garder la vue d'ensemble degagee */
   var f=fog.getContext("2d");
   f.clearRect(0,0,fog.width,fog.height);
-  var veil=z<0.06?0:z>0.16?0.38:0.38*(z-0.06)/0.10;
+  var veil=z<0.06?0:z>0.16?0.16:0.16*(z-0.06)/0.10;
   if(veil>0.01){
    f.globalCompositeOperation="source-over";
    f.fillStyle="rgba(8,16,34,"+veil.toFixed(3)+")";
@@ -72262,6 +72281,7 @@ window.DTWorldArch={
   return true;
  }
  function draw(){
+  if(window.innerWidth<760)return;
   if(document.body.classList.contains("dt-nordic3d"))return;
   if(!window.W||!W.cam||!ensure())return;
   var world=document.getElementById("world");
@@ -72571,6 +72591,7 @@ function rebuild(vw,vh){
 }
 function frame(t){
  requestAnimationFrame(frame);
+ if(window.innerWidth<760){if(canvas)canvas.style.display="none";return}
  var world=document.getElementById("world");
  if(document.body.classList.contains("dt-nordic3d")){
   if(canvas)canvas.style.display="none";return;
@@ -72844,3 +72865,25 @@ window.DTTerrainFx={redraw:function(){lastKey="";draw()}};
 
 /* chargement termine : bouton de demarrage pret */
 (function(){var b=document.getElementById('startBtn');if(b&&b.dataset.dtLoading){b.textContent='Commencer le jeu';delete b.dataset.dtLoading;}})();
+
+/* --- script --- */
+;
+(function(){
+/* BAR PUB / SALLE DE JEUX mobile (22 dec.) : ouverture directe en
+   phase capture, avant tout autre gestionnaire de navigation ou
+   voile tutoriel qui pourrait avaler le tap sur telephone.
+   Un seul declenchement : la propagation est stoppee ici, les
+   anciens ecouteurs bulle ne rouvrent pas par-dessus. */
+document.addEventListener("click",function(e){
+ var b=e.target&&e.target.closest
+  ?e.target.closest("#pubBtn,#gamesBtn,[data-pub-open],[data-games-open]")
+  :null;
+ if(!b)return;
+ e.preventDefault();e.stopPropagation();
+ if(b.id==="gamesBtn"||b.hasAttribute("data-games-open")){
+  if(typeof window.openSalleJeux==="function")window.openSalleJeux();
+ }else if(typeof window.openPubAmbiance==="function"){
+  window.openPubAmbiance();
+ }
+},true);
+})();
