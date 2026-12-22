@@ -27912,3 +27912,103 @@ body.dt-zoom-vfar #worldMap .wshield-lab{visibility:hidden!important}
 @media (max-width:760px){
  #battle #targetBar button{min-height:40px;padding:6px 10px;font-size:12px;line-height:1.15}
 }
+
+
+/* ===== BOSS DU MONDE sur la carte (2026-12-22) =====
+   Gros boss peints du District, couronne, pastille niveau + PV
+   lisibles même dézoomé, anneau rouge/or qui pulse doucement.
+   Petite fenêtre moderne au clic, jamais un gros panneau. */
+.wmob.world-boss{z-index:13}
+.wmob.world-boss .msprite{max-width:330px!important;
+ filter:drop-shadow(0 0 22px rgba(255,59,48,.75)) drop-shadow(0 14px 16px rgba(0,0,0,.65))}
+.wmob.world-boss .mring{width:96%;height:34px;bottom:8px;border-width:5px;
+ border-color:#ff3b30;box-shadow:0 0 30px rgba(255,59,48,.85),inset 0 0 18px rgba(255,180,60,.55);
+ animation:bossRing 1.8s ease-in-out infinite}
+@keyframes bossRing{0%,100%{transform:translateX(-50%) scale(1);opacity:.95}
+ 50%{transform:translateX(-50%) scale(1.07);opacity:.75}}
+.wmob.world-boss .bcrown{position:absolute;top:-34px;left:50%;transform:translateX(-50%);
+ z-index:4;font-size:34px;line-height:1;pointer-events:none;
+ filter:drop-shadow(0 4px 8px rgba(0,0,0,.65))}
+.wmob.world-boss .mlvl{top:-16px;right:-6px;font-size:15px;padding:3px 12px;
+ background:linear-gradient(180deg,#a01610,#4d0705);border:2px solid #ffd95e;color:#fff3d6}
+.wmob.world-boss .bhp{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);
+ z-index:4;white-space:nowrap;pointer-events:none;
+ background:linear-gradient(180deg,rgba(90,10,8,.96),rgba(40,4,4,.96));
+ border:1.8px solid #ff8a5c;border-radius:999px;padding:2px 12px;
+ font-family:var(--disp);font-weight:700;font-size:14.5px;letter-spacing:.04em;color:#ffe9d2;
+ box-shadow:0 6px 14px rgba(0,0,0,.55)}
+.wmob.world-boss .wplate{font-size:15px;padding:4px 13px;border:2px solid #ff5340;
+ background:linear-gradient(180deg,rgba(52,10,18,.97),rgba(16,6,22,.97));color:#fff3d6}
+#worldMap.far .wmob.world-boss .wplate{display:inline-flex}
+#world.hide-labels .wmob.world-boss .wplate{display:none}
+.wmob.world-boss.dead .bcrown,.wmob.world-boss.dead .bhp{display:none}
+@media (prefers-reduced-motion:reduce){
+ .wmob.world-boss .mring,.wmob.world-boss .msprite{animation:none}}
+
+/* petite fenêtre moderne du boss */
+#worldPanel.boss-mini{width:min(330px,calc(100vw - 20px));padding:12px 14px;
+ border-radius:18px;border:1.5px solid rgba(255,217,94,.75);
+ background:linear-gradient(160deg,rgba(46,16,34,.97),rgba(12,8,30,.98));
+ box-shadow:0 22px 50px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.14)}
+#worldPanel.boss-mini .boss-head{display:flex;gap:11px;align-items:center}
+#worldPanel.boss-mini .boss-ava{width:64px;height:64px;object-fit:contain;flex:none;
+ filter:drop-shadow(0 8px 12px rgba(0,0,0,.6))}
+#worldPanel.boss-mini h3{font-size:20px;line-height:1.08}
+#worldPanel.boss-mini .boss-lvl{font-weight:800;font-size:12.5px;color:#ffd9a8;margin-top:2px}
+#worldPanel.boss-mini .boss-hp{display:flex;align-items:center;gap:9px;margin:9px 0 7px;
+ font-family:var(--disp);font-weight:700;font-size:15px;color:#ffb59d}
+#worldPanel.boss-mini .boss-hp i{flex:1;height:11px;border-radius:99px;overflow:hidden;
+ background:rgba(255,255,255,.13);border:1px solid rgba(255,138,92,.65)}
+#worldPanel.boss-mini .boss-hp i b{display:block;height:100%;border-radius:99px;
+ background:linear-gradient(90deg,#ff3b30,#ffb02e)}
+#worldPanel.boss-mini .boss-note{font-size:13px;line-height:1.38;margin:4px 0 8px;color:#f7ead0}
+#worldPanel.boss-mini .boss-loot{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#worldPanel.boss-mini .boss-loot span{background:rgba(255,217,94,.13);
+ border:1px solid rgba(255,217,94,.55);border-radius:999px;padding:3px 10px;
+ font-weight:850;font-size:12.5px;color:#ffe9a8}
+#worldPanel.boss-mini .boss-cost{font-size:11.5px;font-weight:700;color:#cbbfe8;margin-bottom:10px}
+#worldPanel.boss-mini .boss-actions{display:flex;gap:8px;flex-wrap:wrap}
+#worldPanel.boss-mini .boss-atk{flex:1 1 100%;min-height:50px;font-size:16px}
+@media (max-width:760px){
+ #worldPanel.boss-mini{left:8px;right:8px;width:auto;max-height:52dvh}
+}
+
+/* ===== 22 dec. : boss visibles + BAR PUB / SALLE DE JEUX tactiles =====
+   Grand ecran 3D nordique : le sprite peint du Boss du Monde reste
+   visible (couronne, niveau, PV) au-dessus du modele 3D, jamais
+   masque comme les mobs ordinaires. */
+body.dt-nordic3d #worldMap .wmob.world-boss .msprite,
+body.dt-nordic3d #worldMap .wmob.world-boss .mring{visibility:visible!important}
+#worldMap .wmob.world-boss{z-index:14}
+#worldMap .wmob.world-boss .mlvl,#worldMap .wmob.world-boss .bhp,
+#worldMap .wmob.world-boss .bcrown{visibility:visible!important}
+/* Navigation ville mobile : cibles tactiles reelles, au-dessus du
+   tchat et des voiles, jamais collees au bord bas (barre du
+   telephone). BAR PUB et SALLE DE JEUX en icone ronde doree bien
+   visible, libelle dessous sur une ligne. */
+#home .nav{z-index:80}
+#home .navbtn{touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+ cursor:pointer;position:relative}
+@media(max-width:760px){
+ #home .nav{padding:6px 2px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important;
+  background:linear-gradient(180deg,transparent,rgba(8,6,20,.55) 38%,rgba(8,6,20,.82))}
+ #home .navbtn{min-height:62px!important;font-size:8px!important;
+  line-height:1.05;padding:2px 0 0!important}
+ #home .navbtn .circ{width:38px!important;height:38px!important;
+  font-size:19px!important;margin-bottom:2px!important}
+ #home #pubBtn .circ,#home #gamesBtn .circ{width:44px!important;height:44px!important;
+  font-size:23px!important;border:3px solid #ffd95e!important;
+  background:radial-gradient(circle at 35% 28%,#7a4a12,#2a1604 76%)!important;
+  box-shadow:0 0 0 2px rgba(255,217,94,.45),0 10px 22px rgba(0,0,0,.7),
+   0 0 18px rgba(255,201,60,.45)!important}
+ #home #pubBtn,#home #gamesBtn{color:#ffe9a8!important;font-size:8.5px!important}
+}
+/* Fenetre boss mobile compacte : jamais plus de la moitie de l'ecran */
+@media(max-width:760px){
+ #worldPanel.boss-mini{max-height:48dvh;overflow-y:auto}
+ #worldPanel.boss-mini .boss-ava{width:52px;height:52px}
+}
+/* Mobs et Boss du Monde : jamais masques par le culling. Les
+   systemes de culling se contredisaient sur les entites en
+   transform:translate (boss present a l'ecran mais invisible). */
+#worldMap .wmob.dt-culled{visibility:visible!important;display:block!important}

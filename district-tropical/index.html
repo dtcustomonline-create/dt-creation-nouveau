@@ -22,9 +22,10 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="style" fetchpriority="low" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="stylesheet" href="assets/district.css?v=20261221l">
+<link rel="stylesheet" href="assets/district.css?v=20261222d">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#0b0618}.screen{display:none}.screen.on{display:block;position:fixed;inset:0;overflow:hidden}.start-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}</style>
-<script defer src="assets/district.js?v=20261221l"></script>
+<script defer src="assets/district.js?v=20261222d"></script>
+<script defer src="assets/district-part2.js?v=20261222d"></script>
 </head>
 <body>
 <section class="screen on" id="startScreen">
@@ -377,7 +378,7 @@
     <select id="searchType">
       <option value="mob">👹 Tous les mobs</option>
       <option value="elite">⭐ Mobs élites</option>
-      <option value="boss">👑 Boss de raid</option>
+      <option value="boss">👑 Boss du Monde</option>
       <option value="pcamp">🏴‍☠️ Camps de pirates</option>
       <option value="cbuild">🏗️ Bâtiments de clan rivaux</option>
       <option value="caravan">🐪 Caravane marchande (marché noir)</option>
@@ -440,6 +441,7 @@
       <div><span class="lg-ic" style="color:#c9a0ff">◎</span>Portail de téléportation du château</div>
       <div><span class="lg-ic" style="color:#ffd95e">♛</span>Ta marche : clique-la puis clique la carte, ou glisse-la directement où tu veux · petit icône ↩ pour la rappeler</div>
       <div><span class="lg-ic" style="color:#ff5340">⚔</span>Marche ennemie (anneau rouge) : clique pour intercepter</div>
+      <div><span class="lg-ic">👑</span>Boss du Monde : gros boss sur terre ferme, couronne + niveau + PV — Zone 1 débutant, Zones 2/3 plus forts, gemmes et fragments généreux</div>
       <div><span class="lg-ic" style="color:#a55cff">┄</span>Ligne de ravitaillement : territoire connecté à ton château</div>
       <div><span class="lg-ic" style="color:#ff5340">┄</span>Avant-poste isolé : revenu ÷2, occupation plus longue, relie-le par des Tours d'étendard</div>
       <div><span class="lg-ic" style="color:#ffd95e">⏳</span>Occupation en cours : tiens la position jusqu'à 100 % pour prendre le lieu</div>
@@ -723,7 +725,7 @@
         <li><b>Vitesse de marche :</b> elle dépend de tes bonus — <b>vitesse du héros chef</b>, <b>équipements et gemmes de vitesse</b> qu'il porte, <b>troupes</b> (la cavalerie accélère), <b>recherche</b>, <b>VIP</b> (-5 % de temps par niveau) et <b>clan</b> (portes, bâtiments, couronne du Roi). L’écran de formation est pré-rempli (héros principal + preset) : un clic sur <b>🚀 Envoyer la marche</b> et ça part, ou ajuste les curseurs. Seul l’éclaireur part directement s’il ne reste qu’un héros libre. Sur la carte, chaque marche affiche aussi sa vitesse et son temps restant.</li>
         <li><b>Défends ton territoire et ton château :</b> les clans rivaux marchent en temps réel et peuvent attaquer tes bâtiments, tes Tours d'étendard, tes portes… et <b>assiéger ton propre château</b> quand ta bulle de protection 🛡️ est inactive. Clique ton château pour gérer ta <b>défense</b> : <b>muraille</b> à réparer (or + bois), <b>pièges</b> à fabriquer, <b>héros de garnison</b> qui commande la défense, et <b>renforts du clan</b> qui marchent jusqu'à toi. Quand un siège arrive, une <b>alerte rouge</b> compte les secondes : défends en <b>combat</b>, renforce, ou laisse la garnison tenir seule. Siège repoussé = butin et trophées ; château pillé = ressources perdues, muraille abîmée, blessés à l'hôpital, mais <b>bulle de paix de 2 h</b> pour te relever. Tout est raconté dans 📜 Rapports.</li>
         <li><b>Tours d'étendard :</b> bouton <b>Tour 🚩</b> dans Guerre à droite : placer un drapeau lance la <b>construction d'une Tour d'étendard</b> (coût en or, bois et pierre affiché avant, chantier de 45 s à 3 min selon la distance, annulable avec remboursement de moitié). Pendant le chantier la tour est <b>fragile</b> et ne tient pas encore le territoire. Une fois construite, elle a une <b>durabilité (7 800)</b> et c'est <b>elle qu'il faut défendre pour garder ton territoire</b> : la zone colorée suit les tours reliées en chaîne à ton château, une tour détruite fait reculer le territoire et les tours coupées de la chaîne perdent leur protection. Au clic : fiche compacte avec <b>Voir</b> et <b>Renforts</b>, réparation et amélioration jusqu'au niveau 5. Les clans rivaux construisent aussi leurs tours… et attaquent les tiennes, surtout les nouvelles et les isolées : alerte discrète, défense en bataille jouable, rapport ensuite.</li>
-        <li><b>Mobs et boss de raid :</b> crabes, tigres, araignées, scorpions, poulpes, serpents, pirates… Clique un mob pour envoyer ton armée : butin d'or, XP et parfois un équipement. Les <b>élites</b> (anneau doré) et les <b>gros boss de raid</b> (anneau rouge : Kraken Géant, Tigre Alpha, Reine Araignée, Golem de Corail) demandent un <b>rallye de clan</b> avec tes alliés [DT] pour un énorme butin partagé. Ils réapparaissent après un compte à rebours.</li>
+        <li><b>Mobs et 👑 Boss du Monde :</b> crabes, tigres, araignées, scorpions, poulpes, serpents, pirates… Clique un mob pour envoyer ton armée : butin d'or, XP et parfois un équipement. Les <b>élites</b> ont un anneau doré. Les <b>👑 Boss du Monde</b> (gros, couronne, anneau rouge, pastille niveau + PV, toujours sur <b>terre ferme</b>) sont partout sur la carte : <b>Zone 1 accessible aux débutants</b> (un Gorille Roi près de ton château), plus forts en <b>Zone 2</b>, énormes en <b>Zone 3</b>. Clique un boss : petite fenêtre avec ses PV et ses récompenses généreuses (<b>gemmes, fragments de héros, fragments épiques/légendaires</b>), bouton <b>Attaquer</b> = ton héros principal marche sur sa monture jusqu'au combat tour par tour, ou <b>rallye de clan [DT]</b> pour les gros. Ils réapparaissent après un délai (5 min en Zone 1, 10 en Zone 2, 15 en Zone 3). Loupe 🔍 « Boss du Monde » pour trouver le plus proche.</li>
         <li><b>Joueurs :</b> éclaire un château ennemi, attaque-le pour du butin et des trophées, ou récolte les ressources de la carte.</li>
         <li><b>Revenus :</b> chaque bâtiment [DT] produit de l'or, des gemmes ou de l'énergie. Bouton <b>Récolter</b> en haut.</li>
         <li><b>Zones 1, 2 et 3 — la course vers le milieu :</b> la carte est découpée en trois zones concentriques. La <b>Zone 1</b> est immense et de loin la plus grande : tous les joueurs y démarrent, chaque clan dans son secteur du vaste anneau extérieur, avec de la place pour environ <b>32 clans de 80, soit environ 2560 châteaux — bien plus de 1000 joueurs</b>. La <b>Zone 2</b>, grande elle aussi, a la place pour <b>16 clans de 80 personnes, soit environ 1280 châteaux</b> ; elle est fermée par une <b>démarcation de pierre continue, muraille ovale crénelée qui relie les portes entre elles sans interruption</b>, percée seulement de <b>8 portes rondes</b> régulièrement placées tout autour — <b>haut, bas, gauche, droite et les 4 diagonales</b>, comme ton dessin : on ne passe <b>que par les portes</b>, jamais à travers la muraille — les marches de tes troupes contournent la muraille et entrent par la porte de ton clan, et la téléportation derrière la muraille est bloquée tant que ton clan n'a pas pris sa porte. elle ne peut être ouverte qu'<b>après 1 mois de jeu</b> (compte à rebours en haut de la carte, parti de ta première entrée dans le Monde et gardé dans ton code de sauvegarde). À l'ouverture, chaque clan doit prendre <b>une porte en rallye de clan</b> pour entrer en Zone 2 — les récompenses y sont doublées. Ensuite, une deuxième <b>démarcation de pierre continue</b> ferme la <b>Zone 3</b> au centre en reliant ses portes entre elles, avec la place pour <b>environ 8 clans de 80 personnes, soit 640 châteaux</b>, et seulement <b>4 grandes portes rondes — haut, bas, gauche, droite</b> — pour atteindre le cœur de la carte : récompenses triplées et accès à la Forteresse Royale. Tant que ton clan n'a pas pris sa porte, tout ce qui est derrière la frontière reste verrouillé (cadenas 🔒). Les clans rivaux font la même course : défends tes portes, elles rapportent aussi un revenu !</li>
@@ -921,7 +923,14 @@
 "use strict";
 var BUNDLES={
  battle:["assets/three.min.js","assets/battle3d.js?v=20261222b"],
- world:["assets/three.min.js","assets/march3d.js?v=20261221c","assets/world3d-nordic.js?v=20261221h"],
+ /* Mobile : carte peinte d'origine (boss/mobs peints visibles,
+    chateaux toits violets, muraille pierre, glissement leger).
+    Le rendu 3D nordique masquait les sprites peints et alourdissait
+    le telephone : il reste sur grand ecran seulement. La marche
+    heros sur monture (march3d) reste chargee partout. */
+ world:(window.innerWidth<760
+  ?["assets/three.min.js","assets/march3d.js?v=20261221c"]
+  :["assets/three.min.js","assets/march3d.js?v=20261221c","assets/world3d-nordic.js?v=20261221h"]),
  premium:["assets/premium3d.js"]
 };
 var loaded={},pending={},chain=Promise.resolve();
