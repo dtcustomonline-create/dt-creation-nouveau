@@ -11662,7 +11662,7 @@ function renderGates(){
    +', garnison '+fmt(gateGarrison(g))+(locked&&!mine?", verrouillée":"")+'">'
    +'<span class="gring"></span>'
    +'<span class="gflag">'+flagHTML(owner||"","lg")+'</span>'
-   +'<img loading="lazy" decoding="async" class="gart" src="'+art+'" alt=""'+hue+'>'
+   +'<img decoding="async" class="gart" src="'+art+'" alt=""'+hue+'>'
    +(gateIncomeReady(g)?'<span class="ready-dot">!</span>':"")
    +'<span class="wplate" style="--cc:'+c.color+'"><span class="wmain">'
    +(mine?"✅ ":locked?"🔒 ":"⚔️ ")+(owner?'<b>['+c.tag+']</b> ':"")
@@ -12374,11 +12374,107 @@ var WMOBS=MOB_ROWS.map(function(r,i){
  m.respawnMs=tier===2?240000:tier===1?120000:55000;
  return m;
 });
-/* mobs terrestres sur terre ferme ; poulpes, méduses, requins et
-   kraken restent dans l'eau, c'est leur maison */
+/* mobs terrestres sur terre ferme ; poulpes, méduses et requins
+   restent dans l'eau, c'est leur maison. Les BOSS, eux, sont
+   toujours sur terre ferme : jamais dans l'eau, jamais sur une
+   muraille ni sur une porte (demande Johan : boss sur la carte). */
 relocateFlat(WMOBS,null,0,function(m){
- return ["octopus","jelly","shark","kraken"].indexOf(m.kind)>=0});
+ return ["octopus","jelly","shark"].indexOf(m.kind)>=0});
 WMOBS.forEach(function(m){m.zone=zoneOfXY(m.hx,m.hy)});
+/* ---------- BOSS DU MONDE sur la carte ----------
+   En plus des 4 boss de raid, des boss visibles partout : Zone 1
+   accessible aux débutants (dont un près de ton château), Zone 2
+   et Zone 3 beaucoup plus forts derrière leurs murailles.
+   Placement garanti : terre ferme uniquement (isFlatLand), loin
+   des murailles Z2/Z3 et des portes, séparés des châteaux,
+   bâtiments et autres boss. Récompenses généreuses : gemmes,
+   fragments de héros, fragments épiques/légendaires, or.
+   Réapparition après délai (killMob/respawn existants). */
+function bossSpotOk(x,y,zone,placed){
+ if(zoneOfXY(x,y)!==zone||!isFlatLand(x,y))return false;
+ var d=zoneDist(x,y);
+ if(Math.abs(d-ZONE2_R)<0.022||Math.abs(d-ZONE3_R)<0.022)return false; /* jamais sur une muraille (sprite ~300, marge ~800 unites) */
+ for(var i=0;i<WGATES.length;i++)
+  if(Math.hypot(WGATES[i].x-x,WGATES[i].y-y)<750)return false; /* jamais sur une porte */
+ for(var j=0;j<placed.length;j++)
+  if(Math.hypot(placed[j].x-x,placed[j].y-y)<placed[j].sep)return false;
+ return true;
+}
+function placeWorldBoss(zone,angle,r,placed,anchor){
+ for(var k=0;k<72;k++){
+  var a=angle+((k%2?1:-1)*Math.ceil(k/2))*3.5;
+  var rr=r+((k%5)-2)*0.012;
+  var cand=anchor?{x:anchor.x+((k%2?1:-1)*Math.ceil(k/2))*90,
+                   y:anchor.y+((k%3)-1)*140}:polarPos(a,rr);
+  var p=snapFlatLand(cand.x,cand.y,null,0);
+  if(bossSpotOk(p.x,p.y,zone,placed))return p;
+  if(bossSpotOk(cand.x,cand.y,zone,placed))return{x:Math.round(cand.x),y:Math.round(cand.y)};
+ }
+ return snapFlatLand(anchor?anchor.x:polarPos(angle,r).x,
+                     anchor?anchor.y:polarPos(angle,r).y,null,0);
+}
+var WORLD_BOSS_ROWS=[
+ /* [kind, nom, zone, angle, r, niveau, thème, ancrePrèsDeToi] */
+ ["gorilla","GORILLE ROI DU DISTRICT",1,180,0.80,4,"jungle",1],
+ ["panther","PANTHÈRE REINE DE MINUIT",1,225,0.86,6,"minuit",0],
+ ["spider","REINE DES LIANES",1,270,0.87,7,"jungle",0],
+ ["scorpion","SCORPION DE CRISTAL ROYAL",1,315,0.86,8,"crystal",0],
+ ["croc","CROCODILE ANCIEN ROYAL",1,0,0.87,9,"jungle",0],
+ ["tiger","TIGRE ROYAL DU LAGON",1,45,0.86,10,"jungle",0],
+ ["pirate","CAPITAINE MAUDIT DU DISTRICT",1,90,0.87,11,"pirate",0],
+ ["snake","SERPENT ROYAL DE LA JUNGLE",1,135,0.86,12,"jungle",0],
+ ["golem","GOLEM DES HUIT PORTES",2,45,0.585,16,"crystal",0],
+ ["panther","PANTHÈRE DE LA COURONNE",2,135,0.585,18,"minuit",0],
+ ["spider","REINE ARAIGNÉE DES CRISTAUX",2,225,0.585,20,"crystal",0],
+ ["scorpion","SCORPION ROYAL DES PORTES",2,315,0.585,22,"crystal",0],
+ ["golem","GOLEM DU CŒUR ROYAL",3,90,0.335,26,"crystal",0],
+ ["tiger","TIGRE ALPHA DU CŒUR",3,210,0.335,29,"jungle",0],
+ ["pirate","ROI PIRATE DU CŒUR",3,330,0.335,32,"pirate",0]
+];
+(function addWorldBosses(){
+ var placed=[];
+ WPLAYERS.concat([ME]).forEach(function(o){placed.push({x:o.x,y:o.y,sep:760})});
+ WBUILDS.forEach(function(o){placed.push({x:o.x,y:o.y,sep:820})});
+ WMOBS.filter(function(m){return m.tier===2}).forEach(function(m){
+  /* les 4 boss de raid d'origine : terre ferme + loin des murs/portes */
+  if(!bossSpotOk(m.hx,m.hy,m.zone,placed)){
+   var p=placeWorldBoss(m.zone,Math.atan2((m.hy-MAP_H/2)/(MAP_H/2),
+    (m.hx-MAP_W/2)/(MAP_W/2))*180/Math.PI,
+    Math.max(0.30,Math.min(0.90,zoneDist(m.hx,m.hy))),placed,null);
+   m.hx=p.x;m.hy=p.y;m.x=p.x;m.y=p.y;m.zone=zoneOfXY(p.x,p.y);
+  }
+  m.worldBoss=true;m.hp=Math.round(m.power*1.8/100)*100;
+  m.lootGems=Math.max(m.lootGems,90+m.lvl*6);
+  m.lootFrags={hero:30+m.lvl*2,epi:6+Math.floor(m.lvl/2),leg:2};
+  m.respawnMs=480000;
+  placed.push({x:m.hx,y:m.hy,sep:1500});
+ });
+ WORLD_BOSS_ROWS.forEach(function(r,i){
+  var zone=r[2],lvl=r[5];
+  var anchor=r[7]?{x:ME.x-240,y:ME.y+400}:null; /* visible dès l'arrivée, au sud-ouest de ton château, dégagé des pastilles du bas */
+  var p;
+  if(anchor&&isFlatLand(anchor.x,anchor.y)&&zoneOfXY(anchor.x,anchor.y)===1){
+   /* quartier allié dense : on pose le boss là, sur terre ferme,
+      loin de la porte (>600) et de la muraille (~700 unités),
+      même si un château allié est proche — il doit être VU */
+   p={x:Math.round(anchor.x),y:Math.round(anchor.y)};
+  }else p=placeWorldBoss(zone,r[3],r[4],placed,anchor);
+  var power=zone===1?2600+lvl*620:zone===2?9000+lvl*700:26000+lvl*900;
+  var diff=zone===1?0.62+lvl*0.055:zone===2?1.55+(lvl-16)*0.07:2.15+(lvl-26)*0.08;
+  var m={id:"wboss"+i,kind:r[0],mobKind:r[0],name:r[1],hx:p.x,hy:p.y,x:p.x,y:p.y,
+   lvl:lvl,tier:2,theme:r[6],alive:true,respawnAt:0,ph:i*1.93+0.7,
+   zone:zoneOfXY(p.x,p.y),worldBoss:true,power:power,diff:diff,
+   hp:Math.round(power*1.8/100)*100,
+   lootGold:zone===1?9000+lvl*2200:zone===2?45000+lvl*3500:110000+lvl*6000,
+   lootGems:zone===1?45+lvl*9:zone===2?220+lvl*12:550+lvl*20,
+   lootFrags:zone===1?{hero:12+lvl*2,epi:2+Math.floor(lvl/3),leg:lvl>=10?1:0}
+    :zone===2?{hero:35+lvl,epi:8+Math.floor(lvl/2),leg:3}
+    :{hero:70+lvl*2,epi:18,leg:8},
+   respawnMs:zone===1?300000:zone===2?600000:900000};
+  WMOBS.push(m);
+  placed.push({x:p.x,y:p.y,sep:1500});
+ });
+})();
 /* ---------- QUARTIERS VIVANTS DE LA CARTE ONLINE ----------
    Chaque clan a un vrai quartier jouable autour de son chef : ses
    bâtiments, une ressource et un mob à portée de marche. Ton quartier
@@ -12475,7 +12571,7 @@ function refundStamina(id,cost){
 }
 function staminaCostFor(t,kind){
  if(kind==="pcamp")return 10+t.lvl;
- if(kind==="mob")return t.tier===2?35:t.tier===1?20:10;
+ if(kind==="mob")return t.tier===2?(t.zone===3?35:t.zone===2?25:15):t.tier===1?20:10;
  return 0;
 }
 function staminaToast(id,cost){
@@ -13231,7 +13327,7 @@ function renderWorldRoadsDecor(){
    if(placed.some(function(q){return Math.hypot(q.x-p.x,q.y-p.y)<320}))continue;
    placed.push({x:p.x,y:p.y});
    var w=Math.round(78+rnd()*46);
-   decor+='<img src="assets/buildings/'+(rnd()<.62?"foret":"jardin")+'.webp" alt="" loading="lazy" '
+   decor+='<img decoding="async" src="assets/buildings/'+(rnd()<.62?"foret":"jardin")+'.webp" alt="" '
     +'style="left:'+p.x+'px;top:'+p.y+'px;width:'+w+'px">';
   }
  }
@@ -13282,7 +13378,7 @@ function buildWorldDOMSteps(){
    :b.type==="Tour de guet"?"assets/buildings/recherche.webp"
    :b.type==="Village"||b.type==="Port"||b.type==="Port de clan"?"assets/buildings/maisons-village.png"
    :b.boss?"assets/sprites/kraken.png":"assets/buildings/halle-combat.webp";
-  var art='<img loading="lazy" decoding="async" class="bart" src="'+bartSrc+'" alt="" style="width:'+(150+b.lvl*7)+'px">'
+  var art='<img decoding="async" class="bart" src="'+bartSrc+'" alt="" style="width:'+(150+b.lvl*7)+'px">'
    +'<span class="bbadge"><img src="assets/'+(b.sprite?"sprites":"icons")+"/"+b.icon+'.png" alt=""></span>';
   html+='<button class="wbuild in-z'+b.zone+'" data-kind="build" data-id="'+b.id+'" style="left:'+b.x+'px;top:'+b.y+'px" '
    +'aria-label="'+escHtml(b.name)+', '+b.type+' niveau '+b.lvl+', Zone '+b.zone+'">'+art
@@ -13302,7 +13398,7 @@ function buildWorldDOMSteps(){
   +'style="left:'+FORT.x+'px;top:'+FORT.y+'px" aria-label="Forteresse Royale au centre de la carte">'
   +'<span class="fring2"></span><img class="fcrown" src="assets/icons/couronne.png" alt="">'
   +'<span class="fflag"></span>'
-  +'<img loading="lazy" decoding="async" class="fart" src="assets/buildings/forteresse-royale.png" alt="">'
+  +'<img decoding="async" class="fart" src="assets/buildings/forteresse-royale.png" alt="">'
   +'<span class="ready-dot" style="display:none">!</span><span class="zlock" style="top:26px;right:44px;font-size:15px;padding:3px 12px">🔒 Zone 3 · 4 portes</span><span class="wplate"></span></button>';
  WPLAYERS.concat([ME]).forEach(function(p){
   var c=clanOf(p.clan),w=p.me?148+S.castle*6:92+p.lvl*5;
@@ -13310,7 +13406,7 @@ function buildWorldDOMSteps(){
    +'style="left:'+p.x+'px;top:'+p.y+'px;--cc:'+c.color+'" '
    +'aria-label="Château de '+escHtml(p.name)+', clan '+c.name+', niveau '+p.lvl+'">'
    +'<span class="wring"></span>'+flagHTML(p.clan,p.me?"":"sm")
-   +'<img loading="lazy" decoding="async" class="wart" src="'+(p.me?ownCastleArt():castleArtFor(p.lvl))+'" alt="" style="width:'+w+'px;filter:'+(p.me&&castleSkinOn()?'drop-shadow(0 14px 16px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba('+castleSkinGlow()+',.8))':'drop-shadow(0 14px 16px rgba(0,0,0,.6)) saturate(1.08) brightness(1.04) contrast(1.03)')+'">'
+   +'<img decoding="async" class="wart" src="'+(p.me?ownCastleArt():castleArtFor(p.lvl))+'" alt="" style="width:'+w+'px;filter:'+(p.me&&castleSkinOn()?'drop-shadow(0 14px 16px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba('+castleSkinGlow()+',.8))':'drop-shadow(0 14px 16px rgba(0,0,0,.6)) saturate(1.08) brightness(1.04) contrast(1.03)')+'">'
    +'<img class="kingcrown" src="assets/icons/couronne.png" alt="" style="display:none" title="Roi du serveur">'
    +'<span class="wbubble" style="width:'+Math.round(w*1.3)+'px;height:'+Math.round(w*1.14)+'px;top:'+Math.round(-w*.07)+'px"></span><span class="wshield-lab"></span>'
    +'<span class="wshield" style="display:none" title="Bouclier de paix">🛡️</span>'
@@ -14454,18 +14550,25 @@ function renderMobs(){
  if(sig===W.mobSig)return;W.mobSig=sig;
  var html="";
  WMOBS.forEach(function(m){
-  var size=m.tier===2?238:m.tier===1?172:112+m.lvl*3;
-  html+='<button class="wmob in-z'+m.zone+(m.tier===2?" raid":m.tier===1?" elite":"")+(m.alive?"":" dead")
+  var boss=m.tier===2;
+  var size=boss?(m.zone===3?330:292):m.tier===1?172:112+m.lvl*3;
+  html+='<button class="wmob in-z'+m.zone+(boss?" raid world-boss":m.tier===1?" elite":"")+(m.alive?"":" dead")
    +(W.sel.kind==="mob"&&W.sel.id===m.id?" selected":"")+'" data-kind="mob" data-id="'+m.id+'"'
    +' style="left:0;top:0;transform:translate('+Math.round(m.x)+'px,'+Math.round(m.y)+'px) translate(-50%,-88%)"'
    +' aria-label="'+escHtml(m.name)+', '+mobTierTxt(m).toLowerCase()+' niveau '+m.lvl
+   +(boss?", "+fmt(m.hp||0)+" points de vie":"")
    +(m.alive?", puissance "+fmt(m.power):", réapparition dans "+fmtCountdown(m.respawnAt-W.now))+'">'
    +'<span class="mring"></span>'
+   +(boss?'<span class="bcrown" aria-hidden="true">👑</span>':"")
    +(m.zone>1?'<span class="zlock">🔒 Z'+m.zone+'</span>':"")
-   +'<img class="msprite pack pack-l" src="assets/sprites/'+m.kind+'.png" alt="" style="width:'+Math.round(size*.52)+'px">'
-   +'<img class="msprite pack pack-r" src="assets/sprites/'+m.kind+'.png" alt="" style="width:'+Math.round(size*.58)+'px">'
-   +'<img loading="lazy" decoding="async" class="msprite" src="assets/sprites/'+m.kind+'.png" alt="" style="width:'+size+'px">'
-   +'<span class="mlvl">Niv. '+m.lvl+(m.tier===2?" · RAID":m.tier===1?" · ÉLITE":"")+"</span>"
+
+   /* Pas de loading=lazy : dans la carte transformee (translate en
+      milliers de px + zoom), le navigateur croit le sprite loin de
+      l'ecran et ne le charge jamais = mobs/boss invisibles. */
+   +'<img decoding="async"'+(boss?' fetchpriority="high"':"")
+   +' class="msprite" src="assets/sprites/'+m.kind+'.png" alt="" style="width:'+size+'px">'
+   +'<span class="mlvl">'+(boss?"👑 BOSS · Niv. "+m.lvl:"Niv. "+m.lvl+(m.tier===1?" · ÉLITE":""))+"</span>"
+   +(boss&&m.alive?'<span class="bhp">❤️ '+fmt(m.hp||0)+' PV</span>':"")
    +'<span class="wplate"><span class="wmain">'+escHtml(m.name)
    +(!m.alive?'<span class="wpow respawn-lab">Réapparition '+fmtCountdown(m.respawnAt-W.now)+"</span>"
      :m.tier>0?'<span class="wpow">Puissance '+fmt(m.power)+"</span>":"")
@@ -14506,6 +14609,22 @@ function mobLootLines(m,shared,mult){
   else{S.gems+=20;lines.push("Butin d'équipement converti : +20 gemmes")}
  }
  var bagLine2=bagDropLine(m.tier===2?0.8:m.tier===1?0.4:0.15);if(bagLine2)lines.push(bagLine2);
+ if(m.tier===2&&m.lootFrags){
+  var lf=m.lootFrags,multF=shared?1:1;
+  var heroF=Math.round((lf.hero||0)*multF),epiF=Math.round((lf.epi||0)*multF),
+      legF=Math.round((lf.leg||0)*multF);
+  if(heroF&&typeof gainFragments==="function"){
+   var mhId=(typeof mainHero==="function")?mainHero().id:(S.mainHero||"s2f");
+   var starsUp=gainFragments(mhId,heroF);
+   lines.push("🧩 +"+heroF+" fragments de "+marchHeroName(mhId)
+    +(starsUp?" — ⭐ étoile gagnée !":""));
+  }
+  if(epiF||legF){
+   var rf=(typeof rarFrags==="function")?rarFrags():(S.rarFrags=S.rarFrags||{epi:0,leg:0});
+   if(epiF){rf.epi=(rf.epi||0)+epiF;lines.push("🧩 +"+epiF+" fragments épiques")}
+   if(legF){rf.leg=(rf.leg||0)+legF;lines.push("🧩 +"+legF+" fragments légendaires")}
+  }
+ }
  stat("mobs");stat("kills",m.tier===2?5:m.tier===1?3:1);
  if(m.tier===2)stat("boss");else if(m.tier===1)stat("elite");
  return lines;
@@ -14835,6 +14954,7 @@ function renderWorldPanel(){
  closeOtherWorldPanels("worldPanel");
  panel.classList.add("on");
  panel.classList.toggle("tower-fiche",W.sel.kind==="flag");
+ panel.classList.toggle("boss-mini",W.sel.kind==="mob"&&!!(t&&t.tier===2));
  if(W.sel.kind==="march"){panel.classList.remove("on");panel.innerHTML="";return}
  var coords="X "+Math.round(t.x/MAP_W*1000)+" · Y "+Math.round((1-t.y/MAP_H)*1000);
  if(W.sel.kind==="me"){
@@ -15124,6 +15244,53 @@ function renderWorldPanel(){
  }
  if(W.sel.kind==="mob"){
   var raid=t.tier===2,elite=t.tier===1;
+  if(raid){
+   /* petite fenêtre moderne du boss : PV, récompenses, Attaquer
+      lance directement ton héros principal sur sa monture */
+   var lf=t.lootFrags||{hero:0,epi:0,leg:0};
+   var locked=!canActOn(t,"mob");
+   panel.innerHTML='<div class="boss-head"><img class="boss-ava" src="assets/sprites/'+t.kind+'.png" alt="">'
+    +'<div class="boss-titles"><div class="wtype">👑 Boss du Monde · Zone '+t.zone
+    +(t.zone===1?" · accessible":t.zone===2?" · fort":" · très fort")+'</div>'
+    +'<h3>'+escHtml(t.name)+'</h3>'
+    +'<div class="boss-lvl">Niveau '+t.lvl+' · Puissance '+fmt(t.power)
+    +' · Ton armée '+fmt(ownArmyPower())+'</div></div></div>'
+    +'<div class="boss-hp"><span>❤️ '+fmt(t.hp||0)+' PV</span>'
+    +'<i><b style="width:'+(t.alive?100:0)+'%"></b></i></div>'
+    +(!t.alive?'<p class="boss-note">Vaincu ! Il réapparaîtra ici dans '
+      +fmtCountdown(t.respawnAt-W.now)+'.</p>'
+      :locked?'<p class="boss-note">🔒 '+escHtml(actLockReason(t,"mob"))+'</p>'
+      :'<p class="boss-note">'+(t.zone===1
+        ?"Boss de la Zone 1 : ton héros principal peut le tenter en solo, ou rallye de clan [DT] pour assurer."
+        :"Gros boss derrière la muraille : rallye de clan [DT] conseillé, butin énorme à partager.")
+      +'</p>')
+    +'<div class="boss-loot">'
+    +'<span>💎 +'+t.lootGems+' gemmes</span>'
+    +'<span>🧩 +'+(lf.hero||0)+' fragments de héros</span>'
+    +((lf.epi||0)?'<span>🧩 +'+lf.epi+' fragments épiques</span>':"")
+    +((lf.leg||0)?'<span>🧩 +'+lf.leg+' fragments légendaires</span>':"")
+    +'<span>🪙 +'+fmt(t.lootGold)+' or</span>'
+    +'<span>🎁 Équipement légendaire garanti</span></div>'
+    +'<div class="boss-cost">Attaque : 6 ⚡ énergie · ⚡ '+staminaCostFor(t,"mob")
+    +' endurance de '+escHtml(mainHero().name)+' · réapparition '
+    +Math.round((t.respawnMs||300000)/60000)+' min après sa chute · '+coords+'</div>'
+    +(t.alive?(locked
+      ?'<div class="world-actions"><button class="btn green" disabled>🔒 Zone '+t.zone+' verrouillée</button></div>'
+      :'<div class="world-actions boss-actions">'
+       +'<button class="btn green boss-atk" id="wAttack">⚔️ Attaquer avec '+escHtml(mainHero().name)+'</button>'
+       +'<button class="btn purple" id="wRally">Rallye de clan [DT]</button></div>'):"");
+   if(t.alive&&!locked){
+    $("#wAttack").onclick=function(){
+     var hid=mainHero().id;
+     attackTarget(t,"mob",t.diff,"Boss du Monde — "+t.name+" niv. "+t.lvl,
+      null,null,hid,presetComp("attack","attaque",enemyCompFor(t,"mob")),"assaut");
+    };
+    var brr=$("#wRally");if(brr)brr.onclick=function(){startRally(t,"mob")};
+   }
+   bindWorldPanelClose(panel);
+   return;
+  }
+
   panel.innerHTML='<div class="whead"><img class="wava icon" src="assets/sprites/'+t.kind+'.png" alt="">'
    +'<div><div class="wtype">'+mobTierTxt(t)+" · Niveau "+t.lvl+" · Zone "+t.zone+(raid?" · Rallye de clan conseillé":elite?" · Butin rare":"")+"</div>"
    +"<h3>"+escHtml(t.name)+"</h3></div></div>"
@@ -18903,7 +19070,7 @@ function seedChat(){
    {name:"District Tropical Hip Hop",game:true,src:"assets/district-tropical-hip-hop.mp3"},
    {name:"Island Morning",game:true,src:"assets/island-morning.mp3"},
    {name:"District Noir Dark Electro Rock",game:true,src:"assets/district-noir-dark-electro-rock.mp3"}]});
- pushChat("server","","","Des mobs rôdent sur la carte, et 4 boss de raid de clan attendent un rallye : Kraken Géant, Tigre Alpha, Reine Araignée, Golem de Corail !",true);
+ pushChat("server","","","👑 Des BOSS du Monde rôdent sur la carte, sur terre ferme : un Gorille Roi près de ton château (Zone 1, débutant), des boss plus forts en Zone 2 et les plus gros en Zone 3. Gemmes et fragments généreux — loupe 🔍 « Boss » pour les trouver ! (Joueurs simulés dans cette version, vrai online plus tard.)",true);
  pushChat("clan","MOMO","DT","Chef, bouton Drapeau à droite : plante notre drapeau violet et or pour étendre le territoire !");
  pushChat("server","","","👑 La FORTERESSE ROYALE se dresse au centre de la carte : le clan qui la prend couronne le Roi du serveur, avec de gros avantages !",true);
  pushChat("clan","S2F","DT","Chef, prends la Forteresse en rallye, deviens Roi et on écrase le classement !");
@@ -21715,9 +21882,13 @@ function worldTick(){
  /* mobs : ils bougent un peu autour de leur zone et réapparaissent */
  WMOBS.forEach(function(m){
   if(m.alive){
-   m.x=m.hx+Math.sin(W.now/2600+m.ph)*(m.tier===2?55:100);
-   m.y=m.hy+Math.cos(W.now/3400+m.ph)*(m.tier===2?32:55);
-   if(zoneOfXY(m.x,m.y)!==m.zone){m.x=m.hx;m.y=m.hy} /* jamais de l autre cote de la demarcation */
+   m.x=m.hx+Math.sin(W.now/2600+m.ph)*(m.tier===2?40:100);
+   m.y=m.hy+Math.cos(W.now/3400+m.ph)*(m.tier===2?24:55);
+   if(zoneOfXY(m.x,m.y)!==m.zone
+    ||(m.tier===2&&(!isFlatLand(m.x,m.y)
+      ||Math.abs(zoneDist(m.x,m.y)-ZONE2_R)<0.04
+      ||Math.abs(zoneDist(m.x,m.y)-ZONE3_R)<0.04)))
+    {m.x=m.hx;m.y=m.hy} /* jamais de l autre cote, jamais dans l eau ni sur un mur */
    if(onWorld&&!W._camMoving){
     /* transform GPU + seulement les mobs a l'ecran (marge large) :
        avant, 32 ecritures left/top par image dans le calque geant */
