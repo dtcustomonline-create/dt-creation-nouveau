@@ -2061,8 +2061,8 @@ function formationSlots(side,count,mode){
      caché derrière celui du premier plan (visible entier) */
   if(count<=1)slots=[[1.15,0]];
   else if(count===2)slots=[[.3,2.0],[2.0,-2.0]];
-  else if(count===3)slots=[[.25,2.2],[1.25,-.15],[2.1,-2.45]];
-  else slots=[[.2,2.4],[.95,.75],[1.65,-.95],[2.15,-2.55]];
+  else if(count===3)slots=[[1.5,2.2],[.15,-.25],[2.0,-2.65]];
+  else slots=[[1.55,2.4],[.1,.7],[1.85,-1.0],[.55,-2.65]];
  }else{
   var spread=mode==="square"?.88:1;
   if(count<=1)slots=[[2.7*spread,0]];

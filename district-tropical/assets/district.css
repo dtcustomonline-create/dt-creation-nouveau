@@ -28012,3 +28012,298 @@ body.dt-nordic3d #worldMap .wmob.world-boss .mring{visibility:visible!important}
    systemes de culling se contredisaient sur les entites en
    transform:translate (boss present a l'ecran mais invisible). */
 #worldMap .wmob.dt-culled{visibility:visible!important;display:block!important}
+
+/* ============================================================
+   PASSE MOBILE 22/12 — menu Monde, HUD, billard tchat
+   - aucun gros menu au centre de la carte Monde mobile :
+     les outils vivent dans un rail fin colle au bord droit
+   - tchat bas a gauche, pastilles rondes sur les bords
+   - une seule petite fenetre refermable (chateau, boss,
+     gisement, outil), actions visibles, reste defilant
+   - billard mobile empile : table entiere en haut, scores,
+     spectateurs volontaires et tchat lisible dessous
+   - bureau inchange : tchat billard en colonne a droite
+   ============================================================ */
+@media (max-width:760px){
+ body{--dtb:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+
+ /* ---------- Carte Monde : HUD en pastilles de bord ---------- */
+ #worldCoordsHud{top:calc(92px + env(safe-area-inset-top,0px))!important;
+  max-width:calc(100vw - 16px)!important;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;font-size:10.5px!important;
+  padding:3px 9px!important}
+ #worldChatStrip{left:6px!important;
+  bottom:calc(8px + var(--dtb))!important;
+  width:min(220px,57vw)!important;max-height:64px!important;
+  padding:7px 10px!important;font-size:11px!important;
+  border-radius:16px!important;z-index:65!important}
+ #world #worldObjective{left:6px!important;right:auto!important;
+  bottom:calc(80px + var(--dtb))!important;
+  width:min(220px,57vw)!important;max-width:min(220px,57vw)!important;
+  min-height:34px;padding:6px 10px!important;font-size:11px!important;
+  line-height:1.25!important;white-space:normal!important;
+  overflow:hidden!important;border-radius:16px!important;z-index:64!important}
+ body:has(#world.on) #privChatBtn{left:6px!important;
+  bottom:calc(138px + var(--dtb))!important;min-height:36px!important;
+  padding:0 12px!important;font-size:12px!important;z-index:64!important}
+ #world #serverProtectHud.on{left:6px!important;right:auto!important;
+  bottom:calc(182px + var(--dtb))!important;
+  width:min(220px,57vw)!important;max-width:min(220px,57vw)!important;
+  font-size:10.5px!important;padding:6px 10px!important;
+  border-radius:14px!important;z-index:63!important}
+ #worldMini{right:6px!important;bottom:calc(8px + var(--dtb))!important;
+  width:84px!important;height:54px!important;border-radius:14px!important;
+  z-index:64!important}
+ #worldZoom{right:6px!important;bottom:calc(70px + var(--dtb))!important;
+  display:flex!important;gap:4px!important;align-items:center;
+  z-index:65!important}
+ #worldZoom button{width:32px!important;height:32px!important;
+  min-width:32px;border-radius:50%!important}
+ #worldZoom .zlab{min-width:36px;text-align:center;
+  font-size:10.5px!important;padding:3px 5px!important}
+ #world #filtersToggle,#world #pointBtn,#world #searchBtn,
+ #world #railToggle{bottom:calc(112px + var(--dtb))!important;
+  top:auto!important;width:38px!important;height:38px!important;
+  min-width:38px;border-radius:50%!important;z-index:66!important}
+ #world #railToggle{right:6px!important}
+ #world #searchBtn{right:50px!important}
+ #world #pointBtn{right:94px!important}
+ #world #filtersToggle{right:138px!important}
+ #world .world-server{right:6px!important;
+  bottom:calc(158px + var(--dtb))!important;display:flex!important;
+  flex-direction:column!important;gap:5px!important;z-index:65!important}
+ #world .world-server button{width:96px!important;min-width:96px!important;
+  min-height:34px!important;padding:5px 8px!important;
+  font-size:11px!important;border-radius:999px!important}
+ #world .march-queue{right:6px!important;
+  bottom:calc(238px + var(--dtb))!important;
+  width:min(220px,57vw)!important;z-index:63!important}
+
+ /* ---------- Carte Monde : outils en rail fin a droite ---------- */
+ body:not(.rail-closed) #world .diamond-rail{
+  position:fixed!important;left:auto!important;right:6px!important;
+  top:calc(118px + env(safe-area-inset-top,0px))!important;
+  bottom:calc(8px + var(--dtb))!important;width:70px!important;
+  max-height:none!important;display:flex!important;
+  flex-direction:column!important;align-items:center;gap:6px;
+  padding:7px 6px;overflow-y:auto!important;overflow-x:hidden!important;
+  overscroll-behavior:contain;z-index:180!important;border-radius:24px;
+  background:rgba(7,17,24,.93)!important;
+  border:1px solid rgba(255,217,94,.55)!important;
+  box-shadow:0 16px 38px rgba(0,0,0,.55)!important;scrollbar-width:none}
+ body:not(.rail-closed) #world .diamond-rail::-webkit-scrollbar{display:none}
+ body:not(.rail-closed) #world .diamond-rail .dt-rail-x{
+  order:-2;position:sticky!important;top:0!important;float:none!important;
+  flex:0 0 auto;width:38px!important;height:38px!important;
+  min-width:38px!important;margin:0!important;z-index:5!important}
+ body:not(.rail-closed) #world .rail-cats{order:-1;display:grid!important;
+  grid-template-columns:1fr!important;gap:4px;width:100%;
+  position:static!important;margin:0!important;padding:0 0 6px!important;
+  background:transparent!important;
+  border-bottom:1px solid rgba(255,217,94,.35)}
+ body:not(.rail-closed) #world .rail-cat{position:relative;
+  min-height:32px!important;padding:4px 2px!important;
+  border-radius:999px!important;font-size:9.5px!important;line-height:1.05;
+  text-align:center;white-space:normal!important;overflow:visible!important}
+ body:not(.rail-closed) #world .diamond-rail .diamond{
+  flex:0 0 auto;width:56px!important;height:54px!important;
+  min-width:56px!important;padding:4px 2px!important;
+  border-radius:18px!important}
+ body:not(.rail-closed) #world .diamond-rail .diamond span{
+  flex-direction:column;align-items:center;gap:2px;font-size:8px!important;
+  font-weight:850;line-height:1.05;text-align:center;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;max-width:52px}
+ body:not(.rail-closed) #world .diamond-rail .diamond img{
+  width:24px!important;height:24px!important}
+ body:not(.rail-closed) #world .diamond-rail .dt-rail-hidden{
+  display:none!important}
+ /* rail ouvert ou fenetre ouverte : les pastilles de bord
+    s'effacent, le centre de la carte reste degage */
+ body:not(.rail-closed):has(#world.on) :is(#worldObjective,
+  #serverProtectHud,#privChatBtn,.world-server,#filtersToggle,
+  #pointBtn,#searchBtn,#railToggle,#worldZoom,#worldMini,.march-queue),
+ body:has(#world .world-panel.on,#world #pointMenu.on,
+  #world #marchHeroPicker.on,#world #worldSearch.on,
+  #world #worldFilters.on,#world #worldRank.on) :is(#worldObjective,
+  #serverProtectHud,#privChatBtn,.world-server,#filtersToggle,
+  #pointBtn,#searchBtn,#railToggle,#worldZoom,#worldMini,.march-queue){
+  visibility:hidden!important;pointer-events:none!important}
+
+ /* ---------- Carte Monde : une petite fenetre refermable ---------- */
+ #world .world-panel.on,#world #pointMenu.on,
+ #world #marchHeroPicker.on,#world #worldSearch.on,
+ #world #worldFilters.on,#world #worldRank.on,#world #worldReports.on{
+  position:fixed!important;left:8px!important;right:8px!important;
+  top:auto!important;bottom:calc(82px + var(--dtb))!important;
+  width:auto!important;max-width:none!important;
+  max-height:min(44dvh,420px)!important;overflow-y:auto!important;
+  overscroll-behavior:contain;transform:none!important;
+  z-index:170!important;border-radius:20px!important}
+ #world #worldPanel.on{max-height:min(42dvh,400px)!important}
+ #world #worldPanel.boss-mini{max-height:min(44dvh,420px)!important}
+ #world #worldChat.on{position:fixed!important;left:8px!important;
+  right:8px!important;top:auto!important;
+  bottom:calc(82px + var(--dtb))!important;width:auto!important;
+  max-width:none!important;max-height:min(52dvh,500px)!important;
+  transform:none!important;z-index:171!important;border-radius:20px!important}
+ #world .world-panel.on .wclose,#world #pointMenu.on .pm-close,
+ #world #marchHeroPicker.on .mhp-close{position:sticky!important;
+  top:4px!important;z-index:8!important}
+ #world #worldPanel.on .world-actions{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:6px}
+ #world #worldPanel.on .world-actions .btn{min-height:40px;
+  padding:7px 5px;font-size:11.5px;line-height:1.15}
+ #world #worldPanel.on h3{font-size:17px!important;line-height:1.15}
+ #world #worldPanel.on p{font-size:12.5px;line-height:1.35}
+
+ /* ---------- Ville : navigation lisible, tchat bas gauche ---------- */
+ #home .nav{grid-template-columns:repeat(11,minmax(0,1fr))!important;
+  gap:0!important;padding:5px 2px calc(8px + var(--dtb))!important}
+ #home .navbtn{min-height:58px!important;font-size:7.4px!important;
+  line-height:1.05!important;letter-spacing:-.02em!important;
+  white-space:normal!important;overflow-wrap:anywhere;
+  padding:1px 0 0!important}
+ #home .navbtn .circ{width:32px!important;height:32px!important;
+  margin-bottom:2px!important}
+ #home #pubBtn .circ,#home #gamesBtn .circ{width:40px!important;
+  height:40px!important;font-size:21px!important}
+ #home #gamesBtn{font-size:7px!important}
+ #cityChatStrip{left:6px!important;
+  bottom:calc(76px + var(--dtb))!important;
+  width:min(252px,66vw)!important;max-height:64px;overflow:hidden;
+  padding:7px 10px!important;font-size:11px!important}
+ #cityChat{left:6px!important;right:6px!important;width:auto!important;
+  bottom:calc(76px + var(--dtb))!important}
+ body:has(#home.on) #privChatBtn{left:6px!important;
+  bottom:calc(148px + var(--dtb))!important}
+ #jukeBtn{right:6px!important;bottom:calc(76px + var(--dtb))!important;
+  width:48px!important;height:48px!important}
+ #jukebox{right:6px!important;bottom:calc(132px + var(--dtb))!important}
+ .tuto-card{width:min(356px,calc(100vw - 12px))!important;
+  max-height:92px!important;padding:6px 8px!important}
+ .tuto-card h3{font-size:13px!important;line-height:1.12}
+ .tuto-card p{font-size:11.5px!important;line-height:1.3!important}
+ #tutoSkip{min-height:36px!important}
+
+ /* ---------- BAR PUB : decor degage, TV compacte ---------- */
+ .pub-tv-stage{width:min(76vw,330px)!important;
+  max-width:calc(100vw - 82px)!important;right:6px!important;
+  top:calc(76px + env(safe-area-inset-top,0px))!important}
+ #pubCard .pub-tv-screen{border-width:6px!important;
+  border-radius:14px!important}
+ #pubCard .pub-tv-bar{gap:5px!important;padding:6px!important;
+  margin-top:6px!important}
+ #pubCard .pub-tv-by{flex:1 1 100%;font-size:11.5px}
+ #pubCard .pub-tv-btn{min-height:34px!important;padding:4px 9px!important;
+  font-size:11px!important}
+ .pub-tv-play .tv-play-ic{width:42px!important;height:42px!important}
+ .pub-panel{left:74px!important;width:calc(100vw - 82px)!important;
+  max-height:min(54dvh,520px)!important;
+  bottom:calc(8px + var(--dtb))!important}
+
+ /* ---------- SALLE DE JEUX / billard : empile, tchat lisible ---------- */
+ body:has(.pool-panel.game-panel) .salle-rail,
+ body:has(.pool-panel.game-panel) .salle-champion{display:none!important}
+ .pool-panel.game-panel{left:6px!important;right:6px!important;
+  top:calc(88px + env(safe-area-inset-top,0px))!important;
+  bottom:calc(6px + var(--dtb))!important;width:auto!important;
+  display:flex!important;flex-direction:column!important;gap:8px;
+  padding:9px!important;overflow-y:auto!important;overflow-x:hidden!important;
+  overscroll-behavior:contain;border-radius:20px!important}
+ .game-stage{flex:0 0 auto!important;width:100%;min-width:0}
+ .game-stage .salle-sec{font-size:16px!important;
+  margin:0 34px 4px 0!important}
+ .game-stage .pool-modes{display:flex!important;gap:6px;
+  margin:4px 0 7px!important}
+ .game-stage .pool-modes .salle-btn{flex:1 1 0;min-height:40px!important;
+  font-size:12px!important;padding:7px 6px!important}
+ .game-stage .pool-modes .pool-chat-btn{display:none!important}
+ .game-canvas-wrap{flex:none!important;width:100%}
+ .game-canvas-wrap .pool-canvas,
+ .game-canvas-wrap:has(#arcCanvas) .pool-canvas{width:100%!important;
+  height:auto!important;max-height:none!important}
+ .game-msg{font-size:12px!important;line-height:1.3;min-height:0;
+  margin:5px 0 0!important}
+ .game-side{flex:0 0 auto!important;width:100%;min-width:0!important;
+  padding:0!important;overflow:visible!important;display:flex;
+  flex-direction:column;gap:7px}
+ .game-hud{grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:5px!important}
+ .game-hud b{font-size:11px!important;padding:6px 7px!important;
+  white-space:normal!important;line-height:1.2}
+ .game-side .pool-specs{display:flex!important;flex-wrap:wrap;gap:5px;
+  padding:7px 8px;margin:0}
+ .game-side .pool-spec{display:inline-flex;align-items:center;gap:4px}
+ .game-side .pool-watch-btn{min-height:34px;padding:5px 10px;
+  border-radius:999px}
+ .game-side .pool-chat{display:flex!important;flex-direction:column;
+  min-height:0!important;padding:8px!important;margin:0!important}
+ .game-side .pool-chat-msgs{max-height:84px!important;min-height:44px!important;
+  overflow-y:auto;font-size:12.5px!important;line-height:1.35}
+ .game-side .pool-chat-msg{display:flex!important;align-items:flex-start;
+  gap:6px;font-size:12.5px!important;line-height:1.35}
+ .game-side .pool-chat-msg img{display:block!important;width:22px;
+  height:22px;border-radius:50%;flex:none}
+ .game-side .pool-chat-msg b{display:inline!important}
+ .game-side .pool-chat-form{display:flex!important;
+  flex-direction:row!important;gap:6px;margin-top:7px!important}
+ .game-side .pool-chat-form input{flex:1 1 auto;min-width:0;
+  min-height:42px!important;font-size:16px!important;
+  padding:8px 11px!important}
+ .game-side .pool-chat-form .salle-btn{flex:0 0 auto;
+  min-height:42px!important;padding:8px 14px!important}
+ .game-side .pool-reacts{display:flex!important;gap:6px;margin-top:7px}
+ .game-side .pool-reacts button{flex:1 1 0;min-width:0!important;
+  min-height:40px!important}
+ .game-big-btn{min-height:44px!important;font-size:14px!important}
+ .game-foot{display:block!important;font-size:11px!important;line-height:1.3}
+}
+@media (prefers-reduced-motion:reduce){
+ body:not(.rail-closed) #world .diamond-rail,
+ #world .world-panel.on,#world #worldChat.on,.pool-panel.game-panel{
+  transition:none!important;animation:none!important}
+}
+
+/* Renfort specificite mobile : anciennes couches :has() battues,
+   pile bas-gauche nette (tchat, objectif, prive), pastille
+   temporaire dans la meme colonne, TV du pub plus petite. */
+@media (max-width:760px){
+ body.on-world #worldChatStrip{left:6px!important;
+  bottom:calc(8px + var(--dtb))!important;
+  width:min(220px,57vw)!important;max-width:min(220px,57vw)!important}
+ body.on-world #world #worldObjective{left:6px!important;
+  bottom:calc(80px + var(--dtb))!important;
+  width:min(220px,57vw)!important;max-width:min(220px,57vw)!important;
+  white-space:normal!important}
+ body.on-world #world #worldObjective *{white-space:normal!important}
+ body.on-world #world #serverProtectHud.on{left:6px!important;
+  bottom:calc(182px + var(--dtb))!important;
+  width:min(220px,57vw)!important;max-width:min(220px,57vw)!important}
+ body.on-world #privChatBtn{left:6px!important;
+  bottom:calc(138px + var(--dtb))!important}
+ body.on-world #toast,body.on-world .toast,body.on-world #liveAlert,
+ body.on-world #worldAlert:not(.dt-detail){left:6px!important;
+  right:auto!important;width:min(220px,57vw)!important;
+  max-width:min(220px,57vw)!important}
+ body:not(.rail-closed) #world .diamond-rail>.dt-rail-x{order:-2!important}
+ body:not(.rail-closed) #world .diamond-rail>.rail-cats{order:-1!important}
+ .pub-tv-stage{width:min(68vw,265px)!important;
+  top:calc(72px + env(safe-area-inset-top,0px))!important}
+ #pubCard .pub-tv-by{font-size:10.5px}
+ .pub-tv-play .tv-play-ic{width:36px!important;height:36px!important}
+}
+
+/* Objectif Monde : bat les anciennes regles :has() empilees,
+   pile bas-gauche nette sans recouvrir le bouton Prive. */
+@media (max-width:760px){
+ body.on-world #world#world#world#world #worldObjective{
+  left:6px!important;bottom:calc(80px + var(--dtb))!important;
+  width:min(220px,57vw)!important;max-width:min(220px,57vw)!important;
+  white-space:normal!important}
+ body.on-world #world#world#world#world #worldObjective *{
+  white-space:normal!important}
+ body.on-world #world#world#world#world #serverProtectHud.on{
+  left:6px!important;bottom:calc(182px + var(--dtb))!important;
+  width:min(220px,57vw)!important;max-width:min(220px,57vw)!important}
+}
