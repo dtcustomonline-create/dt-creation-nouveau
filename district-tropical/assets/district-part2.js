@@ -68256,7 +68256,28 @@ function routeTickTimers(){
    if(rail&&!document.body.classList.contains("rail-closed")){
     var rx=rail.querySelector(".dt-rail-x");
     if(rx&&rail.firstChild!==rx)rail.insertBefore(rx,rail.firstChild);
-    targets.push(rail);
+    if(window.innerWidth<=760){
+     /* mobile : rail fin colle au bord droit, jamais au centre */
+     rail.style.setProperty("position","fixed","important");
+     rail.style.setProperty("left","auto","important");
+     rail.style.setProperty("right","6px","important");
+     rail.style.setProperty("top",
+      "calc(118px + env(safe-area-inset-top,0px))","important");
+     rail.style.setProperty("bottom",
+      "calc(8px + max(env(safe-area-inset-bottom,0px),"+
+      "var(--bottom-padding,0px)))","important");
+     rail.style.setProperty("transform","none","important");
+     rail.style.setProperty("max-height","none","important");
+     rail.style.setProperty("width","70px","important");
+     if(rail.dataset.dtRailOpen!=="1"){
+      rail.dataset.dtRailOpen="1";rail.scrollTop=0;
+     }
+    }else{
+     rail.dataset.dtRailOpen="1";
+     targets.push(rail);
+    }
+   }else if(rail){
+    rail.dataset.dtRailOpen="";
    }
    targets.forEach(function(el){
     el.style.setProperty("position","fixed","important");
@@ -68304,7 +68325,8 @@ function routeTickTimers(){
     var r=chat.getBoundingClientRect();
     if(r.height>0)bottom=Math.max(90,Math.round(window.innerHeight-r.top)+8);
    }
-   var maxH=Math.min(Math.round(window.innerHeight*.5),
+   var maxH=Math.min(Math.round(window.innerHeight*
+     (window.innerWidth<=760?.44:.5)),
     Math.max(180,window.innerHeight-bottom-108));
    Array.prototype.slice.call(document.querySelectorAll(WIN))
     .forEach(function(el){
@@ -68313,7 +68335,8 @@ function routeTickTimers(){
      el.style.setProperty("overflow-y","auto","important");
     });
    var rail=document.querySelector("#world .diamond-rail");
-   if(rail&&!document.body.classList.contains("rail-closed")){
+   if(rail&&!document.body.classList.contains("rail-closed")
+      &&window.innerWidth>760){
     rail.style.setProperty("max-height",maxH+"px","important");
    }
    /* pastille unique : si un rallye/appel/alerte est deja en
@@ -68436,7 +68459,8 @@ function routeTickTimers(){
      }
     });
    var rail=document.querySelector("#world .diamond-rail");
-   if(rail&&!document.body.classList.contains("rail-closed")){
+   if(rail&&!document.body.classList.contains("rail-closed")
+      &&window.innerWidth>760){
     rail.style.setProperty("bottom",bottom+"px","important");
     rail.style.setProperty("max-height",maxH+"px","important");
    }
@@ -68492,7 +68516,8 @@ function routeTickTimers(){
     });
    if(open>0)document.body.classList.add("rail-closed");
    var rail=document.querySelector("#world .diamond-rail");
-   if(rail&&!document.body.classList.contains("rail-closed")){
+   if(rail&&!document.body.classList.contains("rail-closed")
+      &&window.innerWidth>760){
     rail.style.setProperty("bottom",bottom+"px","important");
     rail.style.setProperty("max-height",maxH+"px","important");
    }
