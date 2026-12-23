@@ -5395,6 +5395,49 @@ function claimLoginMilestone(days){
  toast("📅 Palier du mois ("+days+" jours de connexion) : +"+rewardTxt(m.reward)+" !");
  renderRes();renderLogin();
 }
+/* Bouton cadeaux dans les Quetes : paie bonus du jour, coffre
+   gratuit, evenement pret et paliers du mois sur place, sans
+   navigation. Le compteur de cadeaux baisse aussitot. */
+function claimAllLoginRewards(){
+ var L=ensureLogin(),today=dailyKey(),total=0,merged={};
+ function add(r){
+  ["gold","gems","food","wood","energy"].forEach(function(k){
+   if(r[k])merged[k]=(merged[k]||0)+r[k];});
+  if(r.tokens){merged.tokens=merged.tokens||{};
+   Object.keys(r.tokens).forEach(function(k){
+    merged.tokens[k]=(merged.tokens[k]||0)+r.tokens[k];});}
+ }
+ if(loginClaimable()){
+  var day=L.cycleDay,reward=loginRewardFor(day,true);
+  L.streak=(L.lastClaim===loginYesterdayKey())?L.streak+1:1;
+  L.lastClaim=today;L.dates[today]=1;L.total++;
+  if(day>=7){L.cycleDay=1;L.cycles++}else L.cycleDay=day+1;
+  giveReward(reward);add(reward);total++;
+ }
+ if(L.giftDay!==today){
+  L.giftDay=today;giveReward(LOGIN_GIFT);add(LOGIN_GIFT);total++;
+ }
+ var ev=loginEvent();
+ if(L.eventDay!==today&&loginEventProgress()>=ev.goal){
+  L.eventDay=today;giveReward(ev.reward);add(ev.reward);total++;
+ }
+ var prefix=today.slice(0,7),count=loginMonthCount();
+ LOGIN_MILESTONES.forEach(function(m){
+  var key=prefix+"-"+m.days;
+  if(count>=m.days&&!L.monthClaims[key]){
+   L.monthClaims[key]=1;giveReward(m.reward);add(m.reward);total++;
+  }
+ });
+ if(!total){toast("🎁 Aucun cadeau prêt pour l'instant : reviens demain !");return 0}
+ sfx("upgrade");
+ toast("🎁 "+total+" cadeau(x) récupéré(s) : +"+rewardTxt(merged)+" !");
+ renderRes();renderLoginShortcut();
+ var lm=document.getElementById("loginModal");
+ if(lm&&lm.classList.contains("on"))renderLogin();
+ if(typeof renderQuests==="function")renderQuests();
+ if(typeof saveGame==="function")saveGame();
+ return total;
+}
 function renderLogin(){
  var body=$("#loginBody");if(!body)return;
  var L=ensureLogin(),today=dailyKey(),claimable=loginClaimable();
@@ -10241,7 +10284,8 @@ function renderQuests(){
   +(loginClaimable()?"Ton cadeau du jour t'attend, plus le coffre gratuit et l'événement du jour !"
     :"Bonus du jour récupéré · 🔥 "+loginL.streak+" jour(s) de suite · reviens demain pour le Jour "+loginL.cycleDay+".")
   +'</small></div>'
-  +'<button class="btn '+(loginReady>0?"green":"ghost")+'" data-open-login>'+(loginReady>0?"🎁 "+loginReady+" cadeau(x)":"Voir")+'</button></div>'
+  +(loginReady>0?'<button type="button" class="btn green" data-claim-login-gifts>🎁 Récupérer '+loginReady+' cadeau(x)</button>'
+    :'<button type="button" class="btn ghost" data-open-login>Voir</button>')+'</div>'
   +'<div style="font-weight:900;color:#ffd95e;margin:4px 0 8px">📅 Quêtes du jour — gemmes à gagner (reset demain)</div>'
   +'<p style="font-weight:700;color:#f7ead0;margin:0 0 10px">🎯 Palier <b>'+dailyTierInfo().name+'</b> · château niv. '
   +dailyTierInfo().castle+' · niveau '+dailyTierInfo().plevel
@@ -10278,17 +10322,26 @@ function renderQuests(){
      :'<button class="btn" disabled>En cours</button>')
    +'</div>';
  }).join("");
- $$("#questList [data-claim]").forEach(function(b){b.onclick=function(){
+ $$("#questList [data-claim]").forEach(function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();
   var q=QUESTS.filter(function(x){return x.id===b.getAttribute("data-claim")})[0];
   if(!q||S.questClaims[q.id]||questProgress(q)<q.goal)return;
   S.questClaims[q.id]=true;if(q.id==="wins")S.questDone=true;
   q.give();sfx("upgrade");toast("Quête « "+q.n+" » réussie : "+q.reward+" !");
-  renderRes();renderQuests();
+  renderRes();renderQuests();if(typeof saveGame==="function")saveGame();
  }});
- $$("#questList [data-open-login]").forEach(function(b){b.onclick=function(){closeQuest();openLogin()}});
- $$("#questList [data-open-chapter]").forEach(function(b){b.onclick=function(){closeQuest();go("world");if(typeof openChapter==="function")openChapter()}});
+ $$("#questList [data-open-login]").forEach(function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();closeQuest();openLogin()}});
+ $$("#questList [data-claim-login-gifts]").forEach(function(b){b.onclick=function(e){
+  e.preventDefault();e.stopPropagation();
+  if(typeof claimAllLoginRewards==="function")claimAllLoginRewards();
+ }});
+ $$("#questList [data-claim-chapter]").forEach(function(b){b.onclick=function(e){
+  e.preventDefault();e.stopPropagation();
+  if(typeof claimAllChapterRewards==="function")claimAllChapterRewards();
+ }});
+ /* navigation seulement depuis le bouton Aller du chapitre */
+ $$("#questList [data-open-chapter]").forEach(function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();closeQuest();go("world");if(typeof openChapter==="function")openChapter()}});
  bindActivityChests();
- $$("#questList [data-claim-daily]").forEach(function(b){b.onclick=function(){
+ $$("#questList [data-claim-daily]").forEach(function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();
   ensureDaily();var id=b.getAttribute("data-claim-daily");
   if(S.daily.claimed[id])return;
   if(id==="bonus"){
@@ -39489,8 +39542,8 @@ function chapterQuestRowHTML(){
    +(claimable>0?"<b>"+claimable+" récompense(s) à récupérer !</b>":"Bonus actuel : "+chapterBonusTxt());
  return '<div class="login-row" style="margin:0 0 14px"><img class="lr-ic" src="assets/icons/missions.png" alt="">'
   +'<div class="lr-main"><b>'+title+'</b><small>'+sub+'</small></div>'
-  +'<button class="btn '+(claimable>0?"green":"purple")+'" data-open-chapter>'
-  +(claimable>0?"🎁 Récupérer":"Voir")+'</button></div>';
+  +(claimable>0?'<button type="button" class="btn green" data-claim-chapter>🎁 Récupérer</button>'
+    :'<button type="button" class="btn purple" data-open-chapter>Aller ▸</button>')+'</div>';
 }
 function chapterGo(target){
  closeChapter();
@@ -39545,6 +39598,42 @@ function claimChapterChest(){
    +CHAPTER_DEFS[ch].n+" » ! Bonus permanent pour tout le District, on continue !");
  }catch(e){}
  renderRes();renderChapterPanel();renderChapterBadge();
+}
+/* Bouton Recuperer du chapitre dans les Quetes : paie toutes les
+   taches pretes (et le coffre si les 5 sont recuperees) sur place,
+   sans jamais ouvrir la carte Monde. Seul Aller navigue. */
+function claimAllChapterRewards(){
+ var total=0,parts=[],guard=0;
+ while(chapterClaimable()>0&&guard++<20){
+  var ch=chapterCurrent();if(ch<0)break;
+  var progressed=false;
+  CHAPTER_DEFS[ch].tasks.forEach(function(t,i){
+   var st=chapterTaskState(ch,i);
+   if(st.ready&&!st.claimed){
+    ensureChapter().claimed[chapterTaskId(ch,i)]=true;
+    var r=chapterTaskReward(ch);chapterGrant(r);
+    parts.push("+"+chapterRewardTxt(r));total++;progressed=true;
+   }
+  });
+  var allClaimed=CHAPTER_DEFS[ch].tasks.every(function(t,i){
+   return chapterTaskState(ch,i).claimed});
+  if(allClaimed){
+   var v=ensureChapter();v.chest[ch]=true;v.done=ch+1;
+   var cr=chapterChestReward(ch);chapterGrant(cr);
+   parts.push("coffre +"+chapterRewardTxt(cr));total++;progressed=true;
+   if(typeof stat==="function")stat("chapters");
+  }
+  if(!progressed)break;
+ }
+ if(!total){toast("📜 Aucune récompense de chapitre prête pour l'instant.");return 0}
+ sfx("upgrade");
+ toast("🎁 Chapitre : "+total+" récompense(s) récupérée(s) : "+parts.join(" · ")+" !");
+ renderRes();renderChapterBadge();
+ var p=document.getElementById("chapterPanel");
+ if(p&&p.classList.contains("on"))renderChapterPanel();
+ if(typeof renderQuests==="function")renderQuests();
+ if(typeof saveGame==="function")saveGame();
+ return total;
 }
 function openChapter(){
  if(typeof closeOtherWorldPanels==="function")closeOtherWorldPanels("chapterPanel");
