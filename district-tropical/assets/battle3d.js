@@ -22,8 +22,14 @@ function ensureBackdrop(){
 }
 function updateBackdropTransform(){
  if(!backImgEl)return;
- var pan=-stageProgress*20-(camPos?camPos.x*3.2:0);
- backImgEl.style.transform="translate3d("+pan.toFixed(1)+"px,0,0) scale(1.08)";
+ /* parallaxe : le decor peint glisse a contre-sens de la camera
+    (orbite + zooms), les heros 3D bougent devant, en profondeur */
+ var cx=camera?camera.position.x:(camPos?camPos.x:0);
+ var cy=camera?camera.position.y:3.85;
+ var pan=-stageProgress*26-cx*7;
+ var panY=(3.85-cy)*7;
+ backImgEl.style.transform="translate3d("+pan.toFixed(1)+"px,"
+  +panY.toFixed(1)+"px,0) scale(1.15)";
 }
 var stageProgress=0; /* progression campagne : parallaxe entre vagues */
 var backTexCache={};
@@ -70,8 +76,15 @@ function applyDecor(decor){
  [u.beachGroup,u.marketGroup,u.wildGroup,u.bannerGroup,u.torchGroup,
   u.palmGroup,u.flowerGroup,u.water,u.water2,u.gemRing,u.runeRing,
   u.dungeonGroup].forEach(function(m){if(m)m.visible=false});
- [u.plat,u.rimMesh,u.emblem,u.groundMesh,u.backMesh].forEach(function(m){
+ [u.groundMesh,u.backMesh].forEach(function(m){
   if(m)m.visible=false});
+ /* VRAIE PROFONDEUR (23 dec., Johan : impression 2D) : la
+    plateforme de pierre et ses anneaux dores restent visibles
+    sous les heros, en perspective, fondus dans le decor peint.
+    C'est ce sol qui ancre les personnages dans l'espace, avec
+    leurs ombres reelles dessus. */
+ [u.plat,u.rimMesh,u.emblem].forEach(function(m){
+  if(m)m.visible=true});
  if(u.shadowCatcher)u.shadowCatcher.visible=true;
 }
 var RANGED={koko:1,momo:1,alybaby:1,djindy:1,chipi:1,riri:1,koro:1,lola:1,jelly:1,octopus:1,parrot:1,scorpion:1,kraken:1,golem:1};
@@ -1696,8 +1709,8 @@ function buildArena(){
   g.beginPath();g.arc(cx,cy,205,0,7);g.stroke();
   g.beginPath();g.arc(cx,cy,118,0,7);g.stroke();
  });
- var sideMat=M(0x4a3826,{roughness:.95});
- var topMat=new THREE.MeshStandardMaterial({map:topTex,roughness:.9,emissive:0xffffff,emissiveMap:topTex,emissiveIntensity:.44});
+ var sideMat=M(0x4a3826,{roughness:.95,transparent:true,opacity:.92});
+ var topMat=new THREE.MeshStandardMaterial({map:topTex,roughness:.9,emissive:0xffffff,emissiveMap:topTex,emissiveIntensity:.44,transparent:true,opacity:.9});
  arena.userData.platSideMat=sideMat;arena.userData.platTopMat=topMat;
  var plat=new THREE.Mesh(new THREE.CylinderGeometry(6.5,7.2,.55,44),[sideMat,topMat,sideMat]);
  plat.position.y=-.27;plat.receiveShadow=true;arena.add(plat);
@@ -1712,7 +1725,7 @@ function buildArena(){
  back.visible=false;ground.visible=false;plat.visible=false;
  rim.visible=false;emblem.visible=false;
  var catcher=new THREE.Mesh(new THREE.CircleGeometry(11,40),
-  new THREE.ShadowMaterial({opacity:.34}));
+  new THREE.ShadowMaterial({opacity:.44}));
  catcher.rotation.x=-Math.PI/2;catcher.position.y=.01;
  catcher.receiveShadow=true;arena.add(catcher);
  arena.userData.shadowCatcher=catcher;
@@ -2066,13 +2079,17 @@ function layoutMode(){
  return a<.82?"portrait":(a<1.18?"square":"wide");
 }
 function defaultCam(){
+ /* camera TROIS-QUARTS (23 dec.) : decalee sur le cote et en
+    hauteur, elle voit le volume des heros, le sol en
+    perspective et l'ecart de profondeur entre les rangs.
+    De face, meme un vrai modele 3D avait l'air plat. */
  var mode=layoutMode();
- if(mode==="portrait")return{pos:new THREE.Vector3(0,3.55,12.4),
-  look:new THREE.Vector3(0,1.62,-.35),fov:50};
- if(mode==="square")return{pos:new THREE.Vector3(0,3.7,12.2),
-  look:new THREE.Vector3(0,1.58,-.45),fov:47};
- return{pos:new THREE.Vector3(0,3.85,12.1),
-  look:new THREE.Vector3(0,1.55,-.5),fov:44};
+ if(mode==="portrait")return{pos:new THREE.Vector3(-2.7,4.9,18.2),
+  look:new THREE.Vector3(.2,1.3,-.4),fov:52};
+ if(mode==="square")return{pos:new THREE.Vector3(-3.0,4.4,13.9),
+  look:new THREE.Vector3(.25,1.45,-.5),fov:47};
+ return{pos:new THREE.Vector3(-3.6,4.7,14.8),
+  look:new THREE.Vector3(.3,1.45,-.55),fov:44};
 }
 function setCam(pos,look,dur){
  var p0=camPosGoal.clone(),l0=camLookGoal.clone();
@@ -2086,10 +2103,10 @@ function camClose(u,dur){
  var p=u.rig.root.position;
  var side=u.side==="hero"?1:-1;
  if(layoutMode()==="portrait"){
-  return setCam(new THREE.Vector3(p.x*.42+side*.55,2.95,9.3),
-   new THREE.Vector3(p.x*.82,1.72,p.z),dur||.6);
+  return setCam(new THREE.Vector3(p.x*.42+side*.55-1.2,3.2,11.6),
+   new THREE.Vector3(p.x*.82,1.6,p.z),dur||.6);
  }
- return setCam(new THREE.Vector3(p.x*.4+side*.9,3.05,9.1),
+ return setCam(new THREE.Vector3(p.x*.4+side*.9-1.5,3.2,8.9),
   new THREE.Vector3(p.x*.82,1.68,p.z),dur||.6);
 }
 
@@ -2107,7 +2124,7 @@ function formationSlots(side,count,mode){
   if(count<=1)slots=[[1.02,.25]];
   else if(count===2)slots=[[1.3,2.05],[.78,-2.05]];
   else if(count===3)slots=[[1.3,2.3],[.55,-.15],[1.5,-2.55]];
-  else slots=[[1.32,2.45],[.45,.75],[1.45,-.95],[.7,-2.6]];
+  else slots=[[1.32,2.6],[.45,.85],[1.45,-1.05],[.7,-2.8]];
  }else{
   var spread=mode==="square"?.88:1;
   if(count<=1)slots=[[2.7*spread,0]];
@@ -2115,16 +2132,16 @@ function formationSlots(side,count,mode){
                                :[[1.8*spread,1.8],[4.1*spread,-2.0]];
   else if(count===3)slots=hero?[[4.0*spread,1.9],[2.1*spread,.05],[3.15*spread,-1.9]]
                                :[[2.1*spread,1.9],[4.0*spread,.05],[3.15*spread,-1.9]];
-  else slots=hero?[[4.15*spread,2.0],[2.3*spread,.65],[3.4*spread,-.75],[1.3*spread,-2.0]]
-                  :[[2.3*spread,2.0],[4.15*spread,.65],[1.3*spread,-.75],[3.4*spread,-2.0]];
+  else slots=hero?[[4.15*spread,2.35],[2.3*spread,.8],[3.4*spread,-.9],[1.3*spread,-2.35]]
+                  :[[2.3*spread,2.35],[4.15*spread,.8],[1.3*spread,-.9],[3.4*spread,-2.35]];
  }
  return slots.map(function(s){return[sign*s[0],s[1]]});
 }
 function unitScale(u,mode){
  var sprite=!!u.rig.sprite||!!u.rig.model3d;
- if(mode==="portrait")return sprite?(u.side==="hero"?1.52:1.3):1.42;
+ if(mode==="portrait")return sprite?(u.side==="hero"?1.38:1.2):1.3;
  if(mode==="square")return sprite?(u.side==="hero"?1.6:1.42):1.54;
- return sprite?(u.side==="hero"?1.66:1.48):1.6;
+ return sprite?(u.side==="hero"?1.5:1.36):1.46;
 }
 function layoutUnits(snap){
  var mode=layoutMode();currentLayoutMode=mode;
@@ -2136,7 +2153,7 @@ function layoutUnits(snap){
    var slot=slots[Math.min(i,slots.length-1)]||[0,0];
    u.home=new THREE.Vector3(slot[0],0,slot[1]);
    var base=u.rig.baseScale||1;
-   var sc=unitScale(u,mode);
+   var sc=unitScale(u,mode)*(1+slot[1]*.05); /* echelle perspective : devant plus grand, derriere plus petit */
    var maxW=mode==="portrait"?2.35:3.1;
    if(u.rig.w&&u.rig.w*sc>maxW)sc=maxW/u.rig.w;
    u.rig.root.scale.setScalar(base*sc);
@@ -2251,7 +2268,10 @@ function createBattleUnit(u){
  u.home=new THREE.Vector3(0,0,0);
  u.rig.root.position.copy(u.home);
  /* modèle face +Z : trois-quarts vers l'adversaire, design lisible */
- u.faceY=(u.rig.sprite&&!u.rig.model3d)?0:(u.side==="hero"?.42:-.42);
+ /* trois-quarts franc vers l'adversaire : on voit le volume,
+    le profil et le design, jamais un personnage plat de face */
+ u.faceY=(u.rig.sprite&&!u.rig.model3d)
+  ?(u.side==="hero"?.22:-.22):(u.side==="hero"?.8:-.8);
  resetFacing(u);
  u.phase=Math.random()*6.28;
  u.deadShown=false;u.active=false;u.targetable=false;u._posing=false;
@@ -3021,7 +3041,7 @@ function meleeStrike(u,target,color,big,token,onImpact){
  var dest=new THREE.Vector3(tp.x-dir*(big?1.35:1.55),0,tp.z);
  faceToward(u,tp);
  var p0=rig.root.position.clone();
- if(rig.sprite)u._posing=true;
+ u._posing=true;
  var windup={torso:[.3,-.5,0],head:[-.05,.35,0],
   armR:[.8,-.6,-.35],armL:[-.7,.2,.45],
   legR:[.38,0,-.08],legL:[-.32,0,.08]};
@@ -3124,7 +3144,7 @@ function meleeStrike(u,target,color,big,token,onImpact){
  }).then(function(){
   rig.root.position.copy(home);rig.legL.rotation.x=0;rig.legR.rotation.x=0;
   rig.armL.rotation.x=-.15;rig.armR.rotation.x=-.15;
-  if(rig.sprite){rig.body.rotation.z=0;applySpriteScale(rig,1,1);u._posing=false}
+  rig.body.rotation.z=0;if(rig.sprite)applySpriteScale(rig,1,1);u._posing=false;
   if(rig.model3d){rig.body.scale.set(1,1,1);
    rig.body.rotation.set(0,0,0);rig.body.position.y=0;
    setPose(rig,neutralPose());resetFacing(u)}
@@ -3132,7 +3152,32 @@ function meleeStrike(u,target,color,big,token,onImpact){
 }
 function rangedStrike(u,target,color,big,token,onImpact,icon){
  faceToward(u,target.rig.root.position);
- return castPose(u,token).then(function(){
+ /* il AVANCE vers l'ennemi en courant dans l'espace avant de
+    lancer, puis revient a sa place : jamais un tir immobile
+    de face comme un sprite 2D */
+ var rig=u.rig,home=u.home.clone(),tp=target.rig.root.position;
+ var dx=tp.x-home.x,dz=tp.z-home.z,len=Math.hypot(dx,dz)||1;
+ var step=Math.min(1.35,len*.32);
+ var dest=new THREE.Vector3(home.x+dx/len*step,0,home.z+dz/len*step);
+ var p0=rig.root.position.clone();
+ u._posing=true;
+ var advance=tw(.34,function(k){
+  rig.root.position.lerpVectors(p0,dest,k);
+  rig.root.position.y=Math.abs(Math.sin(k*Math.PI*3))*.16;
+  if(rig.model3d){
+   setPose(rig,walkPose(u.kind,k*Math.PI*5,1.1));
+   rig.body.rotation.set(0,0,0);
+  }else if(rig.sprite){
+   rig.body.rotation.z=(u.side==="hero"?-1:1)*.12*k;
+  }
+  rig.legL.rotation.x=Math.sin(k*Math.PI*6)*.8;
+  rig.legR.rotation.x=-Math.sin(k*Math.PI*6)*.8;
+ });
+ return advance.then(function(){
+  if(!alive(token))return;
+  rig.root.position.y=0;rig.legL.rotation.x=0;rig.legR.rotation.x=0;
+  return castPose(u,token);
+ }).then(function(){
   if(!alive(token))return;
   /* le bras fouette vers l'ennemi, le projectile part ensuite */
   return throwPose(u);
@@ -3146,8 +3191,25 @@ function rangedStrike(u,target,color,big,token,onImpact,icon){
   if(!alive(token))return;
   impactFx(target,color,big,false);
   if(onImpact)onImpact(target);
-  return Promise.all([resetPose(u),wait(.25)]);
- }).then(function(){u.rig.root.rotation.y=u.faceY});
+  var p1=rig.root.position.clone();
+  var backFace=(u.side==="hero"?-1:1)*Math.PI/2;
+  var retour=tw(.4,function(k){
+   rig.root.position.lerpVectors(p1,home,k);
+   rig.root.position.y=Math.abs(Math.sin(k*Math.PI*2))*.2;
+   if(rig.model3d){
+    var settle=sstep(.6,1,k);
+    rig.root.rotation.y=backFace+(u.faceY-backFace)*settle;
+    setPose(rig,walkPose(u.kind,k*Math.PI*5,1-k*.3));
+    rig.body.rotation.set(0,0,0);
+   }
+   rig.legL.rotation.x=Math.sin(k*Math.PI*5)*.75;
+   rig.legR.rotation.x=-Math.sin(k*Math.PI*5)*.75;
+  });
+  return Promise.all([resetPose(u),retour]);
+ }).then(function(){
+  rig.root.position.copy(home);rig.root.rotation.y=u.faceY;
+  rig.legL.rotation.x=0;rig.legR.rotation.x=0;u._posing=false;
+ });
 }
 /* soin : croix verte + halo de soin qui monte au-dessus du héros */
 function healCrossFx(pos){
@@ -3482,6 +3544,20 @@ function updateUnits(dt){
      setPose(rig,idlePose(u.kind,t,u.active));
     }
    }
+   if(!u._posing){
+    /* deplacement reel dans l'espace : leger balancement en
+       profondeur, rotation trois-quarts qui vit, et le heros
+       actif avance d'un pas vers l'adversaire */
+    var dirS=u.side==="hero"?1:-1;
+    var tx=u.home.x+dirS*(u.active?.4:0)+Math.sin(t*.5+u.phase)*.06;
+    var tz=u.home.z+(u.active?.24:0)+Math.cos(t*.42+u.phase)*.09;
+    var kk=Math.min(1,dt*4.5);
+    rig.root.position.x+=(tx-rig.root.position.x)*kk;
+    rig.root.position.z+=(tz-rig.root.position.z)*kk;
+    rig.root.position.y+=(0-rig.root.position.y)*kk;
+    rig.root.rotation.y=u.faceY+Math.sin(t*.45+u.phase)
+     *(rig.model3d?.17:.07);
+   }
    if(rig.glow)rig.glow.visible=false;
    if(rig.sprite&&!u._posing)applySpriteScale(rig,1,1);
    if(rig.torso&&rig.torso.geometry&&rig.torso.geometry.type==="CapsuleGeometry"){
@@ -3601,6 +3677,15 @@ function loopFrame(){
  camPos.lerp(camPosGoal,Math.min(1,dt*5.5));
  camLook.lerp(camLookGoal,Math.min(1,dt*5.5));
  camera.position.copy(camPos);
+ if(!reduced){
+  /* orbite lente : la camera tourne doucement autour de
+     l'arene, le volume des heros et la parallaxe du decor
+     se voient en continu (amplitude reduite en gros plan) */
+  var orbAmp=Math.max(.3,Math.min(1,(camPos.z-8)/4));
+  camera.position.x+=Math.sin(elapsed*.32)*1.05*orbAmp;
+  camera.position.y+=Math.sin(elapsed*.23+1.2)*.3*orbAmp;
+  camera.position.z+=Math.cos(elapsed*.32)*.45*orbAmp;
+ }
  if(shakeAmp>.002){
   camera.position.x+=(Math.random()-.5)*shakeAmp;
   camera.position.y+=(Math.random()-.5)*shakeAmp*.7;
