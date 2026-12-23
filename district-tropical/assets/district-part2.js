@@ -17398,6 +17398,8 @@ function routeTickTimers(){
    var m=hp?hp.textContent.match(/\(([\d.,]+)\s*%\)/):null;
    return 10+(m?parseFloat(m[1].replace(",",".")):100)/1000;
   }
+  if(card.classList.contains("dg-launch"))return 5; /* gros bouton JOUER toujours en haut */
+  if(card.classList.contains("ar-card"))return 35;
   if(card.classList.contains("cross-arena"))return 20;
   if(card.querySelector("[data-cross-fight]"))return 25;
   if(card.querySelector("[data-dfight]"))
@@ -21673,6 +21675,11 @@ function routeTickTimers(){
   if(!stageBox)return;
   var launch=document.getElementById("launchBtn");
   if(!launch||!stageBox.contains(launch))return;
+  /* campagne simplifiee (Johan, 23 dec.) : plus de panneau
+     Reconnaissance, le bouton JOUER reste evident */
+  var oldRecon=stageBox.querySelector(".cp-recon");
+  if(oldRecon)oldRecon.remove();
+  return;
   var c=compute();
   if(!c)return;
   var old=stageBox.querySelector(".cp-recon");
@@ -22007,6 +22014,9 @@ function routeTickTimers(){
   if(!launch||!stageBox.contains(launch))return;
   var c=compute();
   if(!c)return;
+  var oldLoot=stageBox.querySelector(":scope > .cp-loot");
+  if(oldLoot)oldLoot.remove();
+  return;
   var anchor=stageBox.querySelector(":scope > .cp-recon")
    ||stageBox.querySelector(":scope > .cp-chips")
    ||stageBox.querySelector(":scope > h3");
