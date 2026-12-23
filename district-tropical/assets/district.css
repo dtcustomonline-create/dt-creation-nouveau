@@ -28309,11 +28309,12 @@ body.dt-nordic3d #worldMap .wmob.world-boss .mring{visibility:visible!important}
    Le decor peint du lieu porte toute la scene (arene deja peinte
    dans l'image), les heros 3D grands entiers poses dessus,
    interface fine en verre, aucun gros panneau. */
-#battle{background:#160d2c}
+#battle{background:linear-gradient(180deg,#f7b267 0%,#7fd4c9 45%,#2e7d6b 72%,#e9cd96 100%)}
 #battle .battle-backdrop{position:absolute;inset:-2%;z-index:0;overflow:hidden;
- background:linear-gradient(180deg,#2a1450,#173d28)}
+ background-color:#7fd4c9;background-size:cover;background-position:center 42%;
+ background-image:linear-gradient(180deg,#f7b267 0%,#7fd4c9 45%,#2e7d6b 72%,#e9cd96 100%)}
 #battle .battle-backdrop img{width:100%;height:100%;object-fit:cover;
- object-position:center 42%;display:block;opacity:0;transition:opacity .45s ease;
+ object-position:center 42%;display:block;opacity:1;
  will-change:transform}
 #battle .battle-backdrop.on img{opacity:1}
 #battle.dungeon .battle-backdrop img{filter:brightness(.8) saturate(1.08) hue-rotate(-8deg)}
@@ -28675,3 +28676,32 @@ body.dark-city #worldGround .wg-base{
  #home .reswrap{gap:3px!important}
  #home .reswrap .res{font-size:11px!important;padding:3px 7px!important}
 }
+
+/* annonces longues en combat : petite ligne pilule, jamais
+   un texte geant au centre qui cache les heros */
+#battle .floater.note{font-size:13px;font-weight:800;letter-spacing:.02em;
+ max-width:min(72vw,520px);white-space:normal;text-align:center;line-height:1.25;
+ padding:5px 12px;border-radius:999px;color:#eaf6ff!important;
+ background:rgba(14,10,36,.78);border:1px solid rgba(110,231,255,.55);
+ box-shadow:0 8px 22px rgba(0,0,0,.4);text-shadow:none}
+
+/* lumiere peinte sur le decor de combat : soleil chaud,
+   profondeur, aucun noir vide */
+#battle .battle-backdrop::after{content:"";position:absolute;inset:0;
+ pointer-events:none;
+ background:
+  radial-gradient(ellipse 60% 42% at 50% 18%,rgba(255,217,140,.28),rgba(255,217,140,0) 70%),
+  linear-gradient(180deg,rgba(255,190,110,.10),transparent 34%,transparent 68%,rgba(20,40,30,.20)),
+  radial-gradient(ellipse 105% 90% at 50% 46%,transparent 62%,rgba(24,16,48,.26) 100%)}
+
+/* degats courts et lisibles, annonces en une ligne en haut */
+#battle .floater,.floater{font-size:clamp(17px,2.4vw,24px)!important}
+.floater.crit{font-size:clamp(21px,3vw,30px)!important}
+.floater.note{position:fixed!important;z-index:80;transform:translateX(-50%);
+ transition:opacity .3s;pointer-events:none;
+ font-size:13px!important;font-weight:800;letter-spacing:.02em;
+ max-width:min(86vw,560px);white-space:nowrap;overflow:hidden;
+ text-overflow:ellipsis;text-align:center;line-height:1.25;
+ padding:5px 14px;border-radius:999px;color:#eaf6ff!important;
+ background:rgba(14,10,36,.8);border:1px solid rgba(255,217,94,.5);
+ box-shadow:0 8px 22px rgba(0,0,0,.4);text-shadow:none;animation:none}

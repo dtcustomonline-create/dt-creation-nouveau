@@ -28776,7 +28776,7 @@ function routeTickTimers(){
   announcedKey=key;
   if(window.Battle3D&&Battle3D.floater)
    Battle3D.floater(u,
-    "💠 Contrecoup prêt : un bouclier qui casse frappe !",
+    "💠 Contrecoup prêt !",
     "#6ee7ff");
  },450);
  /* la regle se lit aussi dans l'infobulle du second souffle,
