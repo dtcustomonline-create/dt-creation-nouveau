@@ -19,10 +19,10 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="style" fetchpriority="low" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="stylesheet" href="assets/district.css?v=20261223z6">
+<link rel="stylesheet" href="assets/district.css?v=20261223z8">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#0b0618}.screen{display:none}.screen.on{display:block;position:fixed;inset:0;overflow:hidden}.start-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}</style>
-<script defer src="assets/district.js?v=20261223z6"></script>
-<script defer src="assets/district-part2.js?v=20261223z6"></script>
+<script defer src="assets/district.js?v=20261223z8"></script>
+<script defer src="assets/district-part2.js?v=20261223z8"></script>
 </head>
 <body>
 <section class="screen on" id="startScreen">
@@ -245,7 +245,7 @@
   <div class="scroll"><div class="tabs" id="heroFilters"></div><div class="grid" id="heroGrid"></div></div>
 </section>
 <section class="screen" id="heroDetail">
-  <img loading="lazy" decoding="async" class="bg" src="assets/decors/battle-ville.webp?v=20261223z6" alt="">
+  <img loading="lazy" decoding="async" class="bg" src="assets/decors/battle-ville.webp?v=20261223z8" alt="">
   <div class="shade2"></div>
   <div class="head"><button class="back" data-go="heroes">← Héros</button><h2 id="hdName">Héros</h2><div class="reswrap" data-res></div></div>
   <div class="scroll"><div class="detail panel" id="hdBox"></div></div>
@@ -270,12 +270,12 @@
   </div>
 </section>
 <section class="screen" id="training">
-  <img loading="lazy" decoding="async" class="bg" src="assets/decors/battle-ville.webp?v=20261223z6" alt="">
+  <img loading="lazy" decoding="async" class="bg" src="assets/decors/battle-ville.webp?v=20261223z8" alt="">
   <div class="shade2"></div>
   <div class="head"><button class="back" data-go="home">← Retour</button><h2>Arène d'Entraînement</h2><div class="reswrap" data-res></div></div>
   <div class="scroll"><div class="training-layout">
     <div class="training-stage" id="trainingStage">
-      <img loading="lazy" decoding="async" class="bgstage" src="assets/decors/battle-ville.webp?v=20261223z6" alt="Arène d'entraînement tropicale">
+      <img loading="lazy" decoding="async" class="bgstage" src="assets/decors/battle-ville.webp?v=20261223z8" alt="Arène d'entraînement tropicale">
       <div class="stage-shade"></div>
       <span class="stage-lvl" id="trainingStageLvl">Arène niv. 1</span>
       <img loading="lazy" decoding="async" class="stage-hero" id="trainingStageHero" src="assets/sprites/s2f.png" alt="">
@@ -853,7 +853,7 @@
 </div>
 <div class="hero-cine" id="heroCine" role="dialog" aria-modal="true" aria-labelledby="cineName">
   <div class="cine-box">
-    <img loading="lazy" decoding="async" class="cine-bg" src="assets/decors/battle-ville.webp?v=20261223z6" alt="">
+    <img loading="lazy" decoding="async" class="cine-bg" src="assets/decors/battle-ville.webp?v=20261223z8" alt="">
     <div class="cine-shade"></div>
     <div class="cine-inner">
       <div class="cine-kicker">✨ Nouveau héros débloqué ✨</div>
@@ -919,7 +919,7 @@
 (function(){
 "use strict";
 var BUNDLES={
- battle:["assets/three.min.js","assets/battle3d.js?v=20261223z6"],
+ battle:["assets/three.min.js","assets/battle3d.js?v=20261223z8"],
  /* Mobile : carte peinte d'origine (boss/mobs peints visibles,
     chateaux toits violets, muraille pierre, glissement leger).
     Le rendu 3D nordique masquait les sprites peints et alourdissait

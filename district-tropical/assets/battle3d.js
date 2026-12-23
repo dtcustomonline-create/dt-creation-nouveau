@@ -11,33 +11,53 @@ var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduc
 var darkFaction=false;
 var lowPowerFlag=false;
 var curDecor=null; /* décor peint du lieu {key,img,n} */
-var backEl=null,backImgEl=null,backUrlCur="";
+var backEl=null,backImgEl=null,backMidEl=null,backForeEl=null,backUrlCur="";
 function ensureBackdrop(){
  if(backEl||!container)return;
  backEl=document.createElement("div");backEl.className="battle-backdrop";
  backEl.setAttribute("aria-hidden","true");
- backImgEl=document.createElement("img");backImgEl.alt="";
- backImgEl.decoding="async";backEl.appendChild(backImgEl);
+ function layer(cls){
+  var im=document.createElement("img");im.alt="";
+  im.decoding="async";im.className=cls;backEl.appendChild(im);return im;
+ }
+ /* Trois plans du meme decor peint : fond lointain, plan
+    intermediaire et premier plan vegetal. En campagne ils
+    defilent vers la gauche a trois vitesses differentes quand
+    l'equipe marche vers la droite : vraie parallaxe, le decor
+    avance sous les pas des heros au lieu de rester une image. */
+ backImgEl=layer("battle-back-far");
+ backMidEl=layer("battle-back-mid");
+ backForeEl=layer("battle-back-fore");
  container.insertBefore(backEl,container.firstChild);
+}
+function setBackdropSrc(src){
+ [backImgEl,backMidEl,backForeEl].forEach(function(im){
+  if(im&&im.getAttribute("src")!==src)im.src=src;
+ });
 }
 function updateBackdropTransform(){
  if(!backImgEl)return;
- /* parallaxe : le decor peint glisse a contre-sens de la camera
-    (orbite + zooms), les heros 3D bougent devant, en profondeur.
-    En campagne, chaque etape parcourue fait defiler le fond du
-    lieu vers la gauche : on avance vraiment dans le decor. */
- var cx=(camera?camera.position.x:(camPos?camPos.x:0))-stageProgress*STAGE_SEG;
+ var cx=(camera?camera.position.x:(camPos?camPos.x:0))
+  -(stageProgress||0)*STAGE_SEG;
  var cy=camera?camera.position.y:3.85;
  var w=container?container.clientWidth:800;
- var step=Math.min(46,w*.04);
- var pan=Math.round((-stageProgress*step-cx*4)*2)/2;
- var panY=Math.round((3.85-cy)*7*2)/2;
- var sc=campaignMode?1.045:1.04; /* fond HD net, presque aucun etirement */
- if(backImgEl._pan===pan&&backImgEl._panY===panY
-  &&backImgEl._sc===sc)return;
- backImgEl._pan=pan;backImgEl._panY=panY;backImgEl._sc=sc;
- backImgEl.style.transform="translate3d("+pan+"px,"
-  +panY+"px,0) scale("+sc+")";
+ var prog=campaignMode?(stageProgress||0):0;
+ /* vitesses de defilement par etape parcourue : fond lent,
+    intermediaire moyen, premier plan rapide. Le chemin de
+    pierres 3D, fixe dans le monde, defile encore plus vite
+    sous les pieds : les heros avancent vraiment. */
+ var layers=[
+  {el:backImgEl,pan:-prog*w*.032-cx*3,panY:(3.85-cy)*5,sc:1.02},
+  {el:backMidEl,pan:-prog*w*.062-cx*6,panY:(3.85-cy)*8,sc:1.05},
+  {el:backForeEl,pan:-prog*w*.098-cx*9,panY:(3.85-cy)*12,sc:1.08}
+ ];
+ layers.forEach(function(L){
+  if(!L.el)return;
+  var pan=Math.round(L.pan*2)/2,panY=Math.round(L.panY*2)/2;
+  if(L.el._pan===pan&&L.el._panY===panY&&L.el._sc===L.sc)return;
+  L.el._pan=pan;L.el._panY=panY;L.el._sc=L.sc;
+  L.el.style.transform="translate3d("+pan+"px,"+panY+"px,0) scale("+L.sc+")";
+ });
 }
 var stageProgress=0; /* progression campagne : parallaxe entre vagues */
 /* CAMPAGNE EN AVANCE (23 dec., Johan : pas de sol d'arene, on
@@ -81,9 +101,9 @@ function setBackdrop(url){
  backImgEl.onerror=function(){
   if(backUrlCur!==url)return;
   backImgEl.onerror=null;
-  backImgEl.src="assets/decors/battle-jungle.webp?v=20261223y";
+  setBackdropSrc("assets/decors/battle-jungle.webp?v=20261223y");
  };
- backImgEl.src=url;
+ setBackdropSrc(url);
  /* fond HD : sur GitHub les images binaires ne passent pas,
     la version haute definition voyage en .b64 a cote (comme
     les modeles 3D) ; si elle existe, elle remplace le fond */
@@ -100,7 +120,7 @@ function setBackdrop(url){
   }
   backTexCache[b64url].then(function(blobUrl){
    if(blobUrl&&backUrlCur===url){
-    backImgEl.onerror=null;backImgEl.src=blobUrl;
+    backImgEl.onerror=null;setBackdropSrc(blobUrl);
     backEl.style.backgroundImage="url("+blobUrl+"),"
      +"linear-gradient(180deg,#f7b267 0%,#7fd4c9 45%,#2e7d6b 72%,#e9cd96 100%)";
    }
@@ -162,7 +182,10 @@ function enforceGround(){
    if(!m.parent)ar.add(m);
    m.visible=(m===u.plat||m===u.rimMesh||m===u.emblem)}
  });
- if(u.pathGroup)u.pathGroup.visible=false; /* chemin de pierres peint dans le decor, aucune bande sable */
+ /* chemin de pierres HORIZONTAL, dans le sens de la marche
+    vers la droite, fixe dans le monde : la camera qui suit
+    l'equipe le fait defiler sous ses pieds entre les etapes */
+ if(u.pathGroup)u.pathGroup.visible=campaignMode;
 }
 function applyDecor(decor){
  curDecor=decor||null;
@@ -180,9 +203,10 @@ function applyDecor(decor){
     la plateforme de pierre et ses anneaux dores restent, c'est
     leur sol adapte, en perspective sous les heros. */
  campaignMode=!!(curDecor&&curDecor.key==="campaign");
+ if(backEl)backEl.classList.toggle("campaign",campaignMode);
  enforceGround();
  if(u.pathGroup){
-  u.pathGroup.visible=false; /* chemin de pierres peint dans le decor */
+  u.pathGroup.visible=campaignMode;
   if(campaignMode&&u.pathMat){
    var tex=campaignPathTex(curDecor.ground||"jungle");
    if(u.pathMat.map!==tex){
@@ -1983,93 +2007,150 @@ function buildDungeon(arena){
  return g;
 }
 
-/* ---------- chemin naturel de campagne ---------- */
+/* ---------- chemin de pierres horizontal de campagne ---------- */
+/* Le chemin court de gauche a droite, dans le sens de deplacement
+   des heros vers l'etape suivante. Il est pose au sol en 3D et
+   fixe dans le monde : quand l'equipe et la camera avancent vers
+   la droite, les dalles defilent vers la gauche sous leurs pieds,
+   plus vite que le premier plan peint, qui defile plus vite que
+   le fond. C'est ce decalage de vitesses qui donne la vraie
+   impression d'avancer dans le decor. */
 var pathTexCache={};
 function campaignPathTex(kind){
  if(pathTexCache[kind])return pathTexCache[kind];
  var P={
-  jungle:{base:"#265c2e",base2:"#1b4522",path:"#a87c4c",path2:"#bd925a",
-   edge:"#8a8378",tuft:"#3f9e4d",flower:["#ff6bb5","#ffd95e","#ff8a3a"]},
-  sand:{base:"#dfb877",base2:"#c99e58",path:"#c79a52",path2:"#e0b878",
-   edge:"#8a6a44",tuft:"#5f8f4e",flower:["#ff6bb5","#ffffff","#ff8a3a"]},
-  dirt:{base:"#8a6c48",base2:"#77592f",path:"#bd9a66",path2:"#cdae7c",
+  jungle:{base:"#2c6234",base2:"#1e4a26",earth:"#6e4f2c",
+   stone:["#b98d52","#a67c44","#c9a061","#96703c"],gap:"#503a20",
+   edge:"#8a8378",tuft:"#46a854",flower:["#ff6bb5","#ffd95e","#ff8a3a"]},
+  sand:{base:"#dfb877",base2:"#cfa15e",earth:"#b98a4c",
+   stone:["#cfa968","#bd9455","#dcbc7e","#ad8148"],gap:"#7d5c30",
+   edge:"#a8825a",tuft:"#6a9e52",flower:["#ff6bb5","#ffffff","#ff8a3a"]},
+  dirt:{base:"#8a6c48",base2:"#77592f",earth:"#7d5c34",
+   stone:["#b08c5c","#9c7a4c","#c09c68","#8d6c42"],gap:"#543e24",
    edge:"#7d7468",tuft:"#6a9e4a",flower:["#ff5340","#ffd95e","#ff6bb5"]},
-  stone:{base:"#4e6b45",base2:"#3d5836",path:"#96835f",path2:"#ab9870",
+  stone:{base:"#52704a",base2:"#3f5c38",earth:"#6e5c40",
+   stone:["#9a8a6c","#867656","#aa9a7a","#77684c"],gap:"#4c3f2a",
    edge:"#6e6a5e",tuft:"#4a8e52",flower:["#c44aff","#ffd95e","#ffffff"]},
-  dark:{base:"#26382a",base2:"#1c2b26",path:"#6e5a42",path2:"#7d6850",
+  dark:{base:"#2a3d2e",base2:"#1e2e28",earth:"#4a3c2a",
+   stone:["#77664c","#66563f","#867656","#574832"],gap:"#32281a",
    edge:"#55506a",tuft:"#2e7a5e",flower:["#c44aff","#37e0ff","#ff6bb5"]}
  }[kind]||null;
- if(!P)P={base:"#2f6b35",base2:"#24552b",path:"#b18a58",path2:"#c49e68",
-  edge:"#8a8378",tuft:"#3f9e4d",flower:["#ff6bb5","#ffd95e","#ff8a3a"]};
- var seed=1234567;
+ if(!P)P={base:"#2f6b35",base2:"#24552b",earth:"#6e4f2c",
+  stone:["#b98d52","#a67c44","#c9a061","#96703c"],gap:"#503a20",
+  edge:"#8a8378",tuft:"#46a854",flower:["#ff6bb5","#ffd95e","#ff8a3a"]};
+ var seed=987654321;
  function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}
- function centerY(x){return 256+Math.sin(x/1024*Math.PI*2)*30}
+ /* axe du chemin : quasi droit, horizontal, legere ondulation */
+ function centerY(x){return 256+Math.sin(x/1024*Math.PI*2)*9}
  var tex=canvasTex(2048,1024,function(g){g.scale(2,2);
+  /* marges naturelles du lieu (sable, herbe, terre) */
   g.fillStyle=P.base;g.fillRect(0,0,1024,512);
-  for(var i=0;i<260;i++){ /* grandes taches du sol naturel */
-   g.fillStyle=i%2?P.base2:P.base;g.globalAlpha=.25+rnd()*.3;
-   g.beginPath();g.ellipse(rnd()*1024,rnd()*512,26+rnd()*80,
-    12+rnd()*34,rnd()*3,0,7);g.fill();
+  for(var i=0;i<300;i++){
+   g.fillStyle=i%2?P.base2:P.base;g.globalAlpha=.22+rnd()*.3;
+   g.beginPath();g.ellipse(rnd()*1024,rnd()*512,24+rnd()*84,
+    10+rnd()*30,rnd()*3,0,7);g.fill();
   }
   g.globalAlpha=1;
-  /* le chemin : bande de terre sinueuse continue, jamais un disque */
+  /* assise de terre du chemin, bande horizontale continue */
   function band(half,col){
    g.fillStyle=col;g.beginPath();
    for(var x=0;x<=1024;x+=16){
-    var y=centerY(x)-half-Math.sin(x/1024*Math.PI*4)*8;
+    var y=centerY(x)-half;
     if(x===0)g.moveTo(x,y);else g.lineTo(x,y);
    }
-   for(var x2=1024;x2>=0;x2-=16)
-    g.lineTo(x2,centerY(x2)+half+Math.sin(x2/1024*Math.PI*4)*8);
+   for(var x2=1024;x2>=0;x2-=16)g.lineTo(x2,centerY(x2)+half);
    g.closePath();g.fill();
   }
-  band(146,P.edge);band(138,P.path);band(104,P.path2);
-  /* traces de pas et cailloux sur le chemin */
-  for(var s=0;s<900;s++){
-   var px=rnd()*1024,py=centerY(px)+(rnd()*2-1)*118;
-   g.fillStyle=s%3?"rgba(60,40,20,.16)":"rgba(255,240,210,.18)";
+  band(158,P.gap);band(150,P.earth);
+  /* grandes dalles de pierre irregulieres, rangees decalees :
+     chaque dalle qui passe sous les pieds marque l'avance */
+  function flagstone(cx,cy,w,h,rot,col){
+   g.save();g.translate(cx,cy);g.rotate(rot);
+   var pts=[],n=11;
+   for(var a=0;a<n;a++){
+    var ang=a/n*Math.PI*2,jit=.66+rnd()*.46;
+    pts.push([Math.cos(ang)*w/2*jit,Math.sin(ang)*h/2*jit]);
+   }
+   function trace(){
+    /* polygone irregulier a coins a peine adoucis : une vraie
+       dalle de pierre, pas une assiette ovale */
+    g.beginPath();
+    for(var b=0;b<n;b++){
+     var p0=pts[b],p1=pts[(b+1)%n];
+     var mx=p0[0]+(p1[0]-p0[0])*.22,my=p0[1]+(p1[1]-p0[1])*.22;
+     if(b===0)g.moveTo(mx,my);
+     else g.quadraticCurveTo(p0[0],p0[1],mx,my);
+     g.lineTo(p0[0]+(p1[0]-p0[0])*.78,p0[1]+(p1[1]-p0[1])*.78);
+    }
+    g.closePath();
+   }
+   g.save();g.translate(3,5);trace();
+   g.fillStyle="rgba(40,26,12,.45)";g.fill();g.restore();
+   trace();
+   var gr=g.createLinearGradient(-w/2,-h/2,w/2,h/2);
+   gr.addColorStop(0,col);gr.addColorStop(.55,col);
+   gr.addColorStop(1,P.earth);
+   g.fillStyle=gr;g.fill();
+   g.strokeStyle="rgba(52,38,20,.55)";g.lineWidth=3;g.stroke();
+   /* lumiere chaude sur le dessus de la dalle */
+   trace();g.clip();
+   var hi=g.createRadialGradient(-w*.18,-h*.3,4,-w*.18,-h*.3,w*.62);
+   hi.addColorStop(0,"rgba(255,244,205,.3)");
+   hi.addColorStop(1,"rgba(255,244,205,0)");
+   g.fillStyle=hi;g.fillRect(-w/2,-h/2,w,h);
+   /* grain, fissures et mousse de la pierre */
+   for(var s2=0;s2<90;s2++){
+    g.fillStyle=s2%3?"rgba(70,50,26,.16)":"rgba(255,246,220,.18)";
+    g.beginPath();g.ellipse((rnd()*2-1)*w*.42,(rnd()*2-1)*h*.4,
+     1.5+rnd()*4,1+rnd()*2.4,rnd()*3,0,7);g.fill();
+   }
+   g.strokeStyle="rgba(60,44,24,.35)";g.lineWidth=1.6;
+   g.beginPath();
+   var fx=(rnd()*2-1)*w*.3,fy=(rnd()*2-1)*h*.3;
+   g.moveTo(fx,fy);
+   g.lineTo(fx+(rnd()*2-1)*w*.3,fy+(rnd()*2-1)*h*.34);
+   g.lineTo(fx+(rnd()*2-1)*w*.42,fy+(rnd()*2-1)*h*.4);
+   g.stroke();
+   if(rnd()<.5){
+    g.fillStyle=P.tuft;g.globalAlpha=.5;
+    g.beginPath();g.ellipse((rnd()*2-1)*w*.4,h*.34,
+     8+rnd()*14,3.5+rnd()*4,0,0,7);g.fill();g.globalAlpha=1;
+   }
+   g.restore();
+  }
+  var rows=[-112,-56,0,56,112];
+  rows.forEach(function(off,r){
+   var step=146,shift=(r%2)*73;
+   for(var x=-step;x<1024+step;x+=step){
+    var cx=x+shift+(rnd()*2-1)*13;
+    var cy=centerY(((cx%1024)+1024)%1024)+off+(rnd()*2-1)*7;
+    flagstone(cx,cy,132+rnd()*30,50+rnd()*11,
+     (rnd()*2-1)*.06,P.stone[Math.floor(rnd()*P.stone.length)]);
+   }
+  });
+  /* cailloux et sable entre les dalles */
+  for(var s=0;s<700;s++){
+   var px=rnd()*1024,py=centerY(px)+(rnd()*2-1)*150;
+   g.fillStyle=s%3?"rgba(60,40,20,.18)":"rgba(255,240,210,.2)";
    g.beginPath();g.ellipse(px,py,2+rnd()*6,1.5+rnd()*3,rnd()*3,0,7);g.fill();
   }
-  if(kind==="stone"||kind==="dirt"){ /* dalles / pavés du chemin */
-   g.strokeStyle="rgba(50,38,24,.4)";g.lineWidth=4;
-   for(var dx=0;dx<=1024;dx+=86){
-    g.beginPath();g.moveTo(dx,centerY(dx)-128);
-    g.lineTo(dx+22,centerY(dx)+128);g.stroke();
-   }
-   g.lineWidth=3;
-   [-64,0,64].forEach(function(off){
-    g.beginPath();
-    for(var x3=0;x3<=1024;x3+=32){
-     var y3=centerY(x3)+off+Math.sin(x3/1024*Math.PI*2)*6;
-     if(x3===0)g.moveTo(x3,y3);else g.lineTo(x3,y3);
-    }
-    g.stroke();
-   });
-  }
-  if(kind==="sand"){ /* coquillages sur le sable */
-   for(var sh=0;sh<70;sh++){
-    var sx=rnd()*1024,sy=rnd()*512;
-    g.fillStyle=sh%2?"#fff3e0":"#ffb8c8";
-    g.beginPath();g.ellipse(sx,sy,5+rnd()*5,3+rnd()*3,rnd()*3,0,7);g.fill();
-   }
-  }
-  /* pierres qui bordent le chemin des deux côtés */
-  for(var bx=8;bx<1024;bx+=34+rnd()*26){
+  /* pierres de bordure des deux cotes du chemin */
+  for(var bx=6;bx<1024;bx+=40+rnd()*30){
    [-1,1].forEach(function(sd){
-    var by=centerY(bx)+sd*(142+rnd()*14);
+    var by=centerY(bx)+sd*(162+rnd()*12);
     g.fillStyle=P.edge;
-    g.beginPath();g.ellipse(bx,by,13+rnd()*12,8+rnd()*7,rnd()*3,0,7);g.fill();
-    g.fillStyle="rgba(255,255,255,.22)";
-    g.beginPath();g.ellipse(bx-3,by-3,4+rnd()*4,2.5+rnd()*2,0,0,7);g.fill();
+    g.beginPath();g.ellipse(bx,by,15+rnd()*13,9+rnd()*7,rnd()*3,0,7);g.fill();
+    g.fillStyle="rgba(255,255,255,.24)";
+    g.beginPath();g.ellipse(bx-4,by-3,5+rnd()*4,2.6+rnd()*2,0,0,7);g.fill();
    });
   }
-  /* herbes et fleurs hors du chemin */
-  for(var t2=0;t2<900;t2++){
+  /* herbes et fleurs sur les marges, jamais sur les dalles */
+  for(var t2=0;t2<760;t2++){
    var tx=rnd()*1024,side=rnd()<.5?-1:1;
-   var ty=centerY(tx)+side*(152+rnd()*92);
-   if(ty<6||ty>506)continue;
+   var ty=centerY(tx)+side*(178+rnd()*66);
+   if(ty<8||ty>504)continue;
    g.strokeStyle=P.tuft;g.lineWidth=2.4;
-   g.globalAlpha=kind==="sand"?.42:.85;
+   g.globalAlpha=kind==="sand"?.45:.85;
    for(var bl=0;bl<4;bl++){
     g.beginPath();g.moveTo(tx,ty);
     g.quadraticCurveTo(tx+(bl-1.5)*4,ty-9-rnd()*8,
@@ -2077,44 +2158,47 @@ function campaignPathTex(kind){
    }
    g.globalAlpha=1;
    if(t2%4===0){
-    g.fillStyle=P.flower[t2%3];
-    g.globalAlpha=.8;g.beginPath();g.arc(tx+6,ty-8,4.6,0,7);g.fill();g.globalAlpha=1;
+    g.fillStyle=P.flower[t2%3];g.globalAlpha=.85;
+    g.beginPath();g.arc(tx+6,ty-8,4.6,0,7);g.fill();g.globalAlpha=1;
    }
   }
-  if(kind==="dark"){ /* cristaux luisants dans la jungle sombre */
-   for(var cr=0;cr<46;cr++){
-    var cx2=rnd()*1024,cy2=rnd()*512;
-    if(Math.abs(cy2-centerY(cx2))<150)continue;
+  if(kind==="sand"){ /* coquillages sur les marges de sable */
+   for(var sh=0;sh<60;sh++){
+    var sx=rnd()*1024,sside=rnd()<.5?-1:1;
+    var sy=centerY(sx)+sside*(184+rnd()*58);
+    if(sy<8||sy>504)continue;
+    g.fillStyle=sh%2?"#fff3e0":"#ffb8c8";
+    g.beginPath();g.ellipse(sx,sy,5+rnd()*5,3+rnd()*3,rnd()*3,0,7);g.fill();
+   }
+  }
+  if(kind==="dark"){ /* cristaux luisants sur les marges */
+   for(var cr=0;cr<40;cr++){
+    var cx2=rnd()*1024,cside=rnd()<.5?-1:1;
+    var cy2=centerY(cx2)+cside*(186+rnd()*56);
+    if(cy2<12||cy2>500)continue;
     g.fillStyle=cr%2?"rgba(196,74,255,.85)":"rgba(55,224,255,.85)";
     g.beginPath();g.moveTo(cx2,cy2-9);g.lineTo(cx2+5,cy2+6);
     g.lineTo(cx2-5,cy2+6);g.closePath();g.fill();
    }
   }
-  /* grain fin haute definition : le sol reste lisse et detaille
-     meme plein ecran sur PC, plus aucun gros pixel de sable */
-  for(var fg=0;fg<9000;fg++){
-   var fx=rnd()*1024,fy=rnd()*512;
-   g.fillStyle=fg%2?"rgba(70,48,24,.10)":"rgba(255,246,220,.11)";
-   g.fillRect(fx,fy,.7+rnd()*.9,.7+rnd()*.9);
+  /* grain fin : le sol reste net plein ecran */
+  for(var fg=0;fg<7000;fg++){
+   var gx=rnd()*1024,gy=rnd()*512;
+   g.fillStyle=fg%2?"rgba(70,48,24,.09)":"rgba(255,246,220,.1)";
+   g.fillRect(gx,gy,.7+rnd()*.9,.7+rnd()*.9);
   }
-  for(var fb=0;fb<260;fb++){ /* taches douces, bords fondus */
-   var bx2=rnd()*1024,by2=rnd()*512,br=10+rnd()*30;
-   var rg=g.createRadialGradient(bx2,by2,0,bx2,by2,br);
-   rg.addColorStop(0,fb%2?"rgba(60,40,18,.10)":"rgba(255,240,205,.10)");
-   rg.addColorStop(1,"rgba(0,0,0,0)");
-   g.fillStyle=rg;g.beginPath();g.arc(bx2,by2,br,0,7);g.fill();
-  }
-  /* bords fondus dans le décor peint : aucun rectangle visible */
+  /* bords fondus dans le decor peint : aucun rectangle visible,
+     le chemin semble ne faire qu'un avec le sol du lieu */
   g.globalCompositeOperation="destination-out";
-  var fadeT=g.createLinearGradient(0,0,0,156);
+  var fadeT=g.createLinearGradient(0,0,0,168);
   fadeT.addColorStop(0,"rgba(0,0,0,1)");fadeT.addColorStop(1,"rgba(0,0,0,0)");
-  g.fillStyle=fadeT;g.fillRect(0,0,1024,156);
+  g.fillStyle=fadeT;g.fillRect(0,0,1024,168);
   var fadeB=g.createLinearGradient(0,356,0,512);
   fadeB.addColorStop(0,"rgba(0,0,0,0)");fadeB.addColorStop(1,"rgba(0,0,0,1)");
   g.fillStyle=fadeB;g.fillRect(0,356,1024,156);
   g.globalCompositeOperation="source-over";
  });
- tex.wrapS=THREE.RepeatWrapping;tex.repeat.set(16,1);
+ tex.wrapS=THREE.RepeatWrapping;tex.repeat.set(17,1);
  tex.anisotropy=renderer?Math.min(16,renderer.capabilities.getMaxAnisotropy()):4;
  tex.userData.shared=true;pathTexCache[kind]=tex;return tex;
 }
@@ -2123,17 +2207,21 @@ function buildCampaignPath(arena){
  var u=arena.userData;u.pathGroup=g;
  var tex=campaignPathTex("jungle");
  var mat=new THREE.MeshStandardMaterial({map:tex,transparent:true,
-  roughness:1,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.34});
+  alphaTest:.02,depthWrite:false,roughness:1,
+  emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.18,
+  polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  u.pathMat=mat;
- var ground=new THREE.Mesh(new THREE.PlaneGeometry(118,8.6),mat);
- ground.rotation.x=-Math.PI/2;ground.position.set(19,-.03,-.7);
+ /* long ruban horizontal qui traverse les 3 etapes de gauche
+    a droite, assez large pour porter heros et ennemis, bords
+    fondus dans le sol peint du lieu */
+ var ground=new THREE.Mesh(new THREE.PlaneGeometry(132,8.2),mat);
+ ground.rotation.x=-Math.PI/2;ground.position.set(16,-.025,-.1);
  ground.receiveShadow=true;ground.renderOrder=1;g.add(ground);
  /* DECOR = PEINTURE DU LIEU (comme la ville) : aucun element
-    3D pauvre (palmiers fils, buissons blobs, portiques) ne
-    vient gacher le fond peint riche. Seul le chemin naturel
-    integre au sol traverse les 3 etapes, le fond peint defile
-    en parallaxe derriere, lumiere chaude par-dessus (CSS).
-    Leger : un seul plan texture, zero mesh de decor. */
+    3D pauvre ne vient gacher le fond peint riche. Le chemin
+    de pierres horizontal est integre au sol, le fond peint
+    defile en parallaxe derriere en trois plans, lumiere
+    chaude par-dessus (CSS). Leger : un seul plan texture. */
  return g;
 }
 function buildArena(){
@@ -2874,10 +2962,13 @@ function setup(heroes,foes,clickCb,theme,decor){
  walkUnitsIn(foes,true,.95);
 }
 function advanceWave(heroes,foes,clickCb,progress){
- /* AVANCE DANS LE STAGE : l'equipe court vers la droite le long
-    du chemin naturel jusqu'a l'etape suivante (14 unites plus
-    loin, sous le portique), la camera la suit, le decor defile,
-    et les ennemis de la vague suivante arrivent devant elle.
+ /* AVANCE DANS LE STAGE : l'equipe marche vers la droite le
+    long du chemin de pierres horizontal jusqu'a l'etape
+    suivante (14 unites plus loin). Les heros partent d'abord,
+    la camera suit avec un leger retard puis les rattrape, les
+    dalles defilent sous leurs pieds, le premier plan peint
+    defile moins vite, le fond encore moins : vraie avance.
+    Les ennemis suivants arrivent devant, au bout du chemin.
     Vague 1 -> Vague 2 -> Boss : trois endroits du meme lieu. */
  var token=curToken;onTargetClick=clickCb;
  enforceGround(); /* Boss compris : aucun disque ne revient */
@@ -2905,8 +2996,13 @@ function advanceWave(heroes,foes,clickCb,progress){
  var camStart=camPosGoal.clone(),lookStart=camLookGoal.clone();
  var home=defaultCam();
  heroes.forEach(function(u){u._posing=true});
- return tw(2.35,function(k){
+ return tw(2.55,function(k){
+  /* k lineaire ici : chaque acteur a sa propre courbe.
+     Heros d'abord, camera en retard qui rattrape, decor
+     pilote par la camera (parallaxe physiquement juste). */
   var e=easeIO(k);
+  var camK=Math.max(0,Math.min(1,(k-.1)/.9));
+  var camE=easeIO(camK);
   heroes.forEach(function(u,i){
    if(!u.alive)return;
    u.rig.root.position.x=heroStarts[i].x+(u.home.x-heroStarts[i].x)*e;
@@ -2927,7 +3023,7 @@ function advanceWave(heroes,foes,clickCb,progress){
   foes.forEach(function(u,i){
    /* les ennemis suivants apparaissent DEVANT, au bout du
       chemin, et marchent a la rencontre de l'equipe */
-   var fk=Math.max(0,Math.min(1,(k-.42)/.58));
+   var fk=Math.max(0,Math.min(1,(k-.46)/.54));
    u.rig.root.position.x=u.home.x+6.5*(1-easeIO(fk));
    u.rig.root.position.z=u.home.z;
    if(u.rig.model3d){
@@ -2943,20 +3039,24 @@ function advanceWave(heroes,foes,clickCb,progress){
     u.rig.body.rotation.z=fk<=0?0:Math.sin(fk*Math.PI*7+i)*.028;
    }
   });
-  stageProgress=backStartProgress+(progress-backStartProgress)*e;
+  /* le decor defile au rythme de la camera, pas des heros :
+     fond lent, plan intermediaire moyen, premier plan rapide,
+     dalles du chemin encore plus rapides sous les pieds */
+  stageProgress=backStartProgress+(progress-backStartProgress)*camE;
   updateBackdropTransform();
   /* ombres et lumieres suivent l'equipe le long du chemin */
   moveStageLights(oldStageX+(stageX-oldStageX)*e);
-  /* camera qui suit : elle voyage avec l'equipe, recule un peu
-     pour montrer le chemin parcouru, vise devant vers l'ennemi */
-  var pull=Math.sin(e*Math.PI);
-  camPosGoal.set(camStart.x+(home.pos.x-camStart.x)*e,
-   camStart.y+(home.pos.y-camStart.y)*e+pull*.55,
-   camStart.z+(home.pos.z-camStart.z)*e+pull*1.7);
-  camLookGoal.set(lookStart.x+(home.look.x-lookStart.x)*e+pull*1.3,
-   lookStart.y+(home.look.y-lookStart.y)*e,
-   lookStart.z+(home.look.z-lookStart.z)*e);
- },easeIO).then(function(){
+  /* camera qui suit avec retard : les heros gagnent d'abord du
+     terrain dans le cadre, elle recule un peu pour montrer le
+     chemin parcouru, vise devant, puis les rattrape a l'arrivee */
+  var pull=Math.sin(camE*Math.PI);
+  camPosGoal.set(camStart.x+(home.pos.x-camStart.x)*camE,
+   camStart.y+(home.pos.y-camStart.y)*camE+pull*.55,
+   camStart.z+(home.pos.z-camStart.z)*camE+pull*1.7);
+  camLookGoal.set(lookStart.x+(home.look.x-lookStart.x)*camE+pull*1.3,
+   lookStart.y+(home.look.y-lookStart.y)*camE,
+   lookStart.z+(home.look.z-lookStart.z)*camE);
+ },function(k){return k}).then(function(){
   if(!alive(token))return false;
   heroes.concat(foes).forEach(function(u){
    u.rig.root.position.set(u.home.x,0,u.home.z);
