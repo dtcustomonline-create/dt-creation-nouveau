@@ -191,38 +191,38 @@ var STAGE_THEMES=[
  ["pirate","minuit","pirate","lagon","crystal","jungle","vibe","pirate"],
  ["minuit","jungle","crystal","jungle","empire","lagon","minuit","noir"]];
 var THEME_DECOR={
- vibe:{img:"assets/decors/battle-plage.webp?v=20261223t",n:"Plage de la Vibe, palmiers et lagon"},
- lagon:{img:"assets/decors/jungle-lagon.webp?v=20261223t",n:"Lagon Turquoise dans la Jungle"},
- jungle:{img:"assets/decors/battle-jungle.webp?v=20261223t",n:"Jungle Sauvage du District"},
- crystal:{img:"assets/decors/jungle-cristal.webp?v=20261223t",n:"Jungle de Cristal Violet"},
- empire:{img:"assets/decors/battle-palais.webp?v=20261223t",n:"Palais d'Or du District"},
- arena:{img:"assets/decors/battle-jungle.webp?v=20261223t",n:"Arène de la Jungle"},
- pirate:{img:"assets/decors/jungle-pirate.webp?v=20261223t",n:"Crique Pirate dans la Jungle"},
- minuit:{img:"assets/decors/jungle-minuit.webp?v=20261223t",n:"Jungle de Minuit"},
- noir:{img:"assets/decors/jungle-minuit.webp?v=20261223t",n:"Jungle du District Noir"}};
+ vibe:{img:"assets/decors/battle-lagon.webp?v=20261223w",n:"Plage de la Vibe, palmiers et lagon"},
+ lagon:{img:"assets/decors/battle-lagon.webp?v=20261223w",n:"Lagon Turquoise dans la Jungle"},
+ jungle:{img:"assets/decors/battle-jungle.webp?v=20261223w",n:"Jungle Sauvage du District"},
+ crystal:{img:"assets/decors/battle-nuit.webp?v=20261223w",n:"Jungle de Cristal Violet"},
+ empire:{img:"assets/decors/battle-palais.webp?v=20261223w",n:"Palais d'Or du District"},
+ arena:{img:"assets/decors/battle-jungle.webp?v=20261223w",n:"Arène de la Jungle"},
+ pirate:{img:"assets/decors/battle-nuit.webp?v=20261223w",n:"Crique Pirate dans la Jungle"},
+ minuit:{img:"assets/decors/battle-nuit.webp?v=20261223w",n:"Jungle de Minuit"},
+ noir:{img:"assets/decors/battle-nuit.webp?v=20261223w",n:"Jungle du District Noir"}};
 /* Décors de campagne : JUNGLE TROPICALE partout, cohérente avec
    District Tropical — palmiers, cascades, lagon turquoise, ruines et
    temples dans la jungle. Le décor change à chaque bataille (jour,
    aube, crépuscule, nuit tropicale...) mais reste dans la jungle. */
 var DECORS={
- plage:{img:"assets/decors/battle-plage.webp?v=20261223t",n:"Plage de la Vibe, palmiers et lagon"},
- jungle:{img:"assets/decors/battle-jungle.webp?v=20261223t",n:"Jungle Sauvage du District"},
- temple:{img:"assets/decors/temple.webp?v=20261223t",n:"Temple d'Or dans la Jungle"},
- marche:{img:"assets/decors/battle-marche.webp?v=20261223t",n:"Marché Tropical sous les Palmiers"},
- phare:{img:"assets/decors/phare.webp?v=20261223t",n:"Phare de la Côte Sauvage"},
- festival:{img:"assets/decors/festival.webp?v=20261223t",n:"Festival de la Jungle"},
- "jungle-arene":{img:"assets/decors/jungle-arene.webp?v=20261223t",n:"Arène de la Jungle, cascades et palmiers"},
- "jungle-ville":{img:"assets/decors/jungle-ville.webp?v=20261223t",n:"Ville Fortifiée Tropicale"},
- "jungle-cascade":{img:"assets/decors/jungle-cascade.webp?v=20261223t",n:"Cascades du Temple dans la Jungle"},
- "jungle-ruines":{img:"assets/decors/jungle-ruines.webp?v=20261223t",n:"Ruines Perdues dans la Jungle"},
- "jungle-lagon":{img:"assets/decors/jungle-lagon.webp?v=20261223t",n:"Lagon Turquoise dans la Jungle"},
- "jungle-nuit":{img:"assets/decors/jungle-nuit.webp?v=20261223t",n:"Jungle Tropicale la Nuit"},
- "jungle-aube":{img:"assets/decors/jungle-aube.webp?v=20261223t",n:"Aube Dorée sur la Jungle"},
- "jungle-cristal":{img:"assets/decors/jungle-cristal.webp?v=20261223t",n:"Jungle de Cristal Violet"},
- "jungle-volcan":{img:"assets/decors/jungle-volcan.webp?v=20261223t",n:"Jungle du Volcan"},
- "jungle-pirate":{img:"assets/decors/jungle-pirate.webp?v=20261223t",n:"Crique Pirate dans la Jungle"},
- "jungle-minuit":{img:"assets/decors/jungle-minuit.webp?v=20261223t",n:"Jungle de Minuit"},
- "jungle-crepuscule":{img:"assets/decors/jungle-crepuscule.webp?v=20261223t",n:"Crépuscule Tropical sur le Lagon"}};
+ plage:{img:"assets/decors/battle-lagon.webp?v=20261223w",n:"Plage de la Vibe, palmiers et lagon"},
+ jungle:{img:"assets/decors/battle-jungle.webp?v=20261223w",n:"Jungle Sauvage du District"},
+ temple:{img:"assets/decors/battle-temple.webp?v=20261223w",n:"Temple d'Or dans la Jungle"},
+ marche:{img:"assets/decors/battle-marche.webp?v=20261223w",n:"Marché Tropical sous les Palmiers"},
+ phare:{img:"assets/decors/battle-lagon.webp?v=20261223w",n:"Phare de la Côte Sauvage"},
+ festival:{img:"assets/decors/battle-ville.webp?v=20261223w",n:"Festival de la Jungle"},
+ "jungle-arene":{img:"assets/decors/battle-jungle.webp?v=20261223w",n:"Arène de la Jungle, cascades et palmiers"},
+ "jungle-ville":{img:"assets/decors/battle-ville.webp?v=20261223w",n:"Ville Fortifiée Tropicale"},
+ "jungle-cascade":{img:"assets/decors/battle-temple.webp?v=20261223w",n:"Cascades du Temple dans la Jungle"},
+ "jungle-ruines":{img:"assets/decors/battle-temple.webp?v=20261223w",n:"Ruines Perdues dans la Jungle"},
+ "jungle-lagon":{img:"assets/decors/battle-chemin.webp?v=20261223w",n:"Lagon Turquoise dans la Jungle"},
+ "jungle-nuit":{img:"assets/decors/battle-nuit.webp?v=20261223w",n:"Jungle Tropicale la Nuit"},
+ "jungle-aube":{img:"assets/decors/battle-chemin.webp?v=20261223w",n:"Aube Dorée sur la Jungle"},
+ "jungle-cristal":{img:"assets/decors/battle-nuit.webp?v=20261223w",n:"Jungle de Cristal Violet"},
+ "jungle-volcan":{img:"assets/decors/battle-nuit.webp?v=20261223w",n:"Jungle du Volcan"},
+ "jungle-pirate":{img:"assets/decors/battle-nuit.webp?v=20261223w",n:"Crique Pirate dans la Jungle"},
+ "jungle-minuit":{img:"assets/decors/battle-nuit.webp?v=20261223w",n:"Jungle de Minuit"},
+ "jungle-crepuscule":{img:"assets/decors/battle-chemin.webp?v=20261223w",n:"Crépuscule Tropical sur le Lagon"}};
 /* un décor de jungle tropicale différent à chaque bataille,
    accordé au nom du lieu (port = lagon, temple = temple jungle...) */
 var STAGE_DECORS=[
@@ -2808,7 +2808,7 @@ function musicTrack(){var mh=null;try{mh=mainHero()}catch(e){}
 function isDarkFaction(){try{return heroFaction(mainHero())==="noir"}catch(e){return false}}
 function worldBgSrc(){return isDarkFaction()?"assets/bg-monde-noir-tres-plat.webp":"assets/bg-monde-tres-plat.webp"}
 function cityBgSrc(){return isDarkFaction()?"assets/bg-ville-noir.webp":"assets/bg-ville-jeu.jpg"}
-function arenaBgSrc(){return isDarkFaction()?"assets/bg-arene-noir.webp":"assets/bg-arene.webp"}
+function arenaBgSrc(){return isDarkFaction()?"assets/decors/battle-nuit.webp?v=20261223w":"assets/decors/battle-ville.webp?v=20261223w"}
 function mapBgSrc(){return isDarkFaction()?"assets/bg-monde-noir.webp":"assets/bg-carte.webp"}
 /* Chaque faction voit SON decor peint, different, pas un filtre :
    tropical = ville/arene/carte tropicales ; District Noir = ville noire
@@ -2816,6 +2816,7 @@ function mapBgSrc(){return isDarkFaction()?"assets/bg-monde-noir.webp":"assets/b
    On echange les fonds deja dans la page, et on restaure en revenant. */
 var DARK_BG_MAP={"assets/bg-ville-jeu.jpg":"assets/bg-ville-noir.webp",
  "assets/bg-arene.webp":"assets/bg-arene-noir.webp",
+ "assets/decors/battle-ville.webp?v=20261223w":"assets/decors/battle-nuit.webp?v=20261223w",
  "assets/bg-carte.webp":"assets/bg-monde-noir.webp",
  "assets/buildings/jardin.webp":"assets/buildings/jardin-noir.webp",
  "assets/buildings/foret.webp":"assets/buildings/foret-noir.webp",
@@ -3963,47 +3964,47 @@ var HERO_STORIES={
   {bg:"assets/bg-ville-jeu.jpg",speaker:"S2F",heroes:[["s2f","left"]],text:"Bienvenue dans le District Tropical, champion ! Moi, c'est S2F, le Boss. Noir, violet et or : ma ville fortifiée, mes règles, mon Empire. Ton équipe de 4 héros est prête dès le départ, avec moi en tête, et on va tout construire ensemble."},
   {bg:"assets/bg-carte.webp",speaker:"S2F",heroes:[["s2f","left"],["pirate","right second"]],text:"Mais DJ INDY RÄ Pirate et le Kraken veulent prendre l'île. Campagne, donjons, arène, boss : on va leur montrer qui commande le District !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"S2F",heroes:[["s2f","right"]],text:"Regarde ta ville : tout le décor est cliquable. Jardin, forêt, mine d'or, port de pêche, fontaine, marché… Et tes troupes porteront mon style : guerriers au bouclier royal, cavaliers, archers et guérisseurs à mon image."},
-  {bg:"assets/bg-arene.webp",speaker:"S2F",heroes:[["s2f","left"]],text:"Gagne les batailles de campagne pour débloquer les autres héros un par un. Entraîne-toi dans l'arène — plus on monte de niveau, plus c'est long, la couronne se mérite. À toi de jouer, Boss !"}],
+  {bg:"assets/decors/battle-ville.webp?v=20261223w",speaker:"S2F",heroes:[["s2f","left"]],text:"Gagne les batailles de campagne pour débloquer les autres héros un par un. Entraîne-toi dans l'arène — plus on monte de niveau, plus c'est long, la couronne se mérite. À toi de jouer, Boss !"}],
  alybaby:[
   {bg:"assets/bg-ville-jeu.jpg",speaker:"ALYBABY",heroes:[["alybaby","left"]],text:"Coucouuu ! Moi, c'est Alybaby, la Girafe Girl ! Rose, crème et or, micro à la main : bienvenue dans mon District Tropical, la plus belle ville fortifiée du lagon !"},
   {bg:"assets/bg-carte.webp",speaker:"ALYBABY",heroes:[["alybaby","left"],["pirate","right second"]],text:"Mais attention, chéri : DJ INDY RÄ Pirate et le Kraken veulent gâcher la fête et prendre l'île. Campagne, donjons, arène et boss… on va les éblouir, puis les battre !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"ALYBABY",heroes:[["alybaby","right"]],text:"Tout le décor est cliquable : plante ton jardin, envoie tes villageois à la forêt et à la mine d'or, pêche au port, décore ta fontaine. Et tes troupes seront à mon image, rose girafe et or, magnifiques !"},
-  {bg:"assets/bg-arene.webp",speaker:"ALYBABY",heroes:[["alybaby","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, puis tu débloqueras les autres héros en campagne, un par un. Entraîne-toi dans l'arène, la star monte lentement mais sûrement. Prête pour le show ?"}],
+  {bg:"assets/decors/battle-ville.webp?v=20261223w",speaker:"ALYBABY",heroes:[["alybaby","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, puis tu débloqueras les autres héros en campagne, un par un. Entraîne-toi dans l'arène, la star monte lentement mais sûrement. Prête pour le show ?"}],
  djindy:[
   {bg:"assets/bg-ville-jeu.jpg",speaker:"DJ INDY RÄ",heroes:[["djindy","left"]],text:"Yo ! DJ INDY RÄ aux platines ! Noir, violet électrique et cyan : bienvenue dans le District Tropical, là où le lagon danse et où ma ville fortifiée ne dort jamais."},
   {bg:"assets/bg-carte.webp",speaker:"DJ INDY RÄ",heroes:[["djindy","left"],["pirate","right second"]],text:"Le problème ? Mon double pirate, DJ INDY RÄ Pirate, et le Kraken veulent couper le son et prendre l'île. Campagne, donjons, arène, boss : on va monter le volume contre eux !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"DJ INDY RÄ",heroes:[["djindy","right"]],text:"Toute la ville est cliquable : jardin, forêt, mine d'or, port, fontaine, marché. Tes troupes prendront mon style électrique : guerriers, cavaliers, archers et guérisseurs à mon image."},
-  {bg:"assets/bg-arene.webp",speaker:"DJ INDY RÄ",heroes:[["djindy","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne. L'entraînement prend du temps aux hauts niveaux, comme un bon mix qui se construit. Allez, on lance le set !"}],
+  {bg:"assets/decors/battle-ville.webp?v=20261223w",speaker:"DJ INDY RÄ",heroes:[["djindy","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne. L'entraînement prend du temps aux hauts niveaux, comme un bon mix qui se construit. Allez, on lance le set !"}],
  fifi:[
   {bg:"assets/bg-ville-jeu.jpg",speaker:"FIFI",heroes:[["fifi","left"]],text:"Grrr… bienvenue dans le District Tropical ! Moi, Fifi, le Croco du District. Vert croco, turquoise et or : je garde cette ville fortifiée comme je garde mon marais, mâchoire serrée."},
   {bg:"assets/bg-carte.webp",speaker:"FIFI",heroes:[["fifi","left"],["pirate","right second"]],text:"DJ INDY RÄ Pirate et le Kraken rôdent autour de l'île. Campagne, donjons, arène et boss : qu'ils approchent, ils découvriront ma Mâchoire d'Acier !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"FIFI",heroes:[["fifi","right"]],text:"Tout le décor est cliquable : jardin pour la nourriture, forêt pour le bois, mine pour l'or, port pour pêcher. Tes troupes auront ma peau de croco et mon style, solides comme des remparts."},
-  {bg:"assets/bg-arene.webp",speaker:"FIFI",heroes:[["fifi","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros arrivent en campagne, un par un. L'arène forme lentement les vrais champions. Allez, on défend le District !"}],
+  {bg:"assets/decors/battle-ville.webp?v=20261223w",speaker:"FIFI",heroes:[["fifi","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros arrivent en campagne, un par un. L'arène forme lentement les vrais champions. Allez, on défend le District !"}],
  koko:[
   {bg:"assets/bg-ville-jeu.jpg",speaker:"KOKO",heroes:[["koko","left"]],text:"Yo yo ! Koko, le Singe Rappeur, débarque dans le District Tropical ! Brun, violet et or, flow en poche : cette ville fortifiée va vibrer au rythme de mes punchlines."},
   {bg:"assets/bg-carte.webp",speaker:"KOKO",heroes:[["koko","left"],["pirate","right second"]],text:"DJ INDY RÄ Pirate et le Kraken veulent voler la scène et prendre l'île. Campagne, donjons, arène, boss : mon Concert du District va les mettre K.O. !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"KOKO",heroes:[["koko","right"]],text:"Toute la ville est cliquable, mon ami : jardin, forêt, mine d'or, port de pêche, fontaine, marché. Et tes troupes auront mon style de rappeur, guerriers, cavaliers, archers, guérisseurs à mon image."},
-  {bg:"assets/bg-arene.webp",speaker:"KOKO",heroes:[["koko","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne. L'entraînement, c'est comme un album : ça prend du temps aux hauts niveaux. Prêt à faire du bruit ?"}],
+  {bg:"assets/decors/battle-ville.webp?v=20261223w",speaker:"KOKO",heroes:[["koko","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne. L'entraînement, c'est comme un album : ça prend du temps aux hauts niveaux. Prêt à faire du bruit ?"}],
  momo:[
   {bg:"assets/bg-ville-jeu.jpg",speaker:"MOMO",heroes:[["momo","left"]],text:"Salut salut ! Momo, la Marmotte DJ, casque sur les oreilles ! Brun, violet et rose : bienvenue dans le District Tropical, la ville fortifiée où chaque jour est une fête."},
   {bg:"assets/bg-carte.webp",speaker:"MOMO",heroes:[["momo","left"],["pirate","right second"]],text:"Mais DJ INDY RÄ Pirate et le Kraken veulent arrêter la musique et prendre l'île. Campagne, donjons, arène et boss : mon Bass Boost va les faire reculer !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"MOMO",heroes:[["momo","right"]],text:"Tout le décor est cliquable : plante ton jardin, coupe du bois, mine l'or, pêche au port, décore la fontaine. Tes troupes danseront à mon image, rose DJ et or."},
-  {bg:"assets/bg-arene.webp",speaker:"MOMO",heroes:[["momo","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, puis les autres héros se débloquent en campagne. L'arène monte les niveaux lentement, comme un drop qui se prépare. On y va ?"}],
+  {bg:"assets/decors/battle-ville.webp?v=20261223w",speaker:"MOMO",heroes:[["momo","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, puis les autres héros se débloquent en campagne. L'arène monte les niveaux lentement, comme un drop qui se prépare. On y va ?"}],
  thai:[
   {bg:"assets/bg-ville-jeu.jpg",speaker:"THAÏ-THAÏ",heroes:[["thai","left"]],text:"Boum, boum ! Thaï-Thaï, l'Éléphant Percussion, entre dans le District Tropical. Gris éléphant, violet et or royal : ma ville fortifiée tremble… de joie !"},
   {bg:"assets/bg-carte.webp",speaker:"THAÏ-THAÏ",heroes:[["thai","left"],["pirate","right second"]],text:"DJ INDY RÄ Pirate et le Kraken veulent prendre l'île. Campagne, donjons, arène et boss : mes tambours annonceront la charge, et personne ne passe mes remparts !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"THAÏ-THAÏ",heroes:[["thai","right"]],text:"Toute la ville est cliquable : jardin, forêt, mine d'or, port, fontaine, marché. Tes troupes porteront mon style royal, guerriers, cavaliers, archers et guérisseurs à mon image."},
-  {bg:"assets/bg-arene.webp",speaker:"THAÏ-THAÏ",heroes:[["thai","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne, un par un. L'entraînement des géants prend du temps, c'est normal. En avant, au pas de l'éléphant !"}],
+  {bg:"assets/decors/battle-ville.webp?v=20261223w",speaker:"THAÏ-THAÏ",heroes:[["thai","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne, un par un. L'entraînement des géants prend du temps, c'est normal. En avant, au pas de l'éléphant !"}],
  chipi:[
   {bg:"assets/bg-ville-jeu.jpg",speaker:"CHIPI",heroes:[["chipi","left"]],text:"Hé hé ! Chipi, le Petit Malin, toujours un tour d'avance ! Crème, orange et vert malin : bienvenue dans le District Tropical, ma ville fortifiée pleine de secrets."},
   {bg:"assets/bg-carte.webp",speaker:"CHIPI",heroes:[["chipi","left"],["pirate","right second"]],text:"DJ INDY RÄ Pirate et le Kraken veulent prendre l'île… mais ils ne connaissent pas mes raccourcis ! Campagne, donjons, arène et boss : on va les semer, puis les battre."},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"CHIPI",heroes:[["chipi","right"]],text:"Tout le décor est cliquable, fouille partout : jardin, forêt, mine d'or, port de pêche, fontaine, marché. Tes troupes auront mon style malin, rapides et à mon image."},
-  {bg:"assets/bg-arene.webp",speaker:"CHIPI",heroes:[["chipi","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne. L'arène prend son temps aux hauts niveaux, les malins savent patienter. On y va, vite et bien !"}],
+  {bg:"assets/decors/battle-ville.webp?v=20261223w",speaker:"CHIPI",heroes:[["chipi","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne. L'arène prend son temps aux hauts niveaux, les malins savent patienter. On y va, vite et bien !"}],
  riri:[
   {bg:"assets/bg-ville-jeu.jpg",speaker:"RIRI",heroes:[["riri","left"]],text:"Coucou les fans ! Riri, la Star des Plages, sous le soleil du District Tropical ! Rouge star, crème et or : ma ville fortifiée brille comme un tapis rouge au bord du lagon."},
   {bg:"assets/bg-carte.webp",speaker:"RIRI",heroes:[["riri","left"],["pirate","right second"]],text:"Mais DJ INDY RÄ Pirate et le Kraken veulent voler la vedette et prendre l'île. Campagne, donjons, arène et boss : la star, c'est moi, et je vais le prouver !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"RIRI",heroes:[["riri","right"]],text:"Tout le décor est cliquable : jardin, forêt, mine d'or, port, fontaine, marché. Tes troupes auront mon style de star, guerriers, cavaliers, archers et guérisseurs à mon image."},
-  {bg:"assets/bg-arene.webp",speaker:"RIRI",heroes:[["riri","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne, un par un. Une star se construit lentement, entraînement après entraînement. Prêt pour la lumière ?"}]
+  {bg:"assets/decors/battle-ville.webp?v=20261223w",speaker:"RIRI",heroes:[["riri","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne, un par un. Une star se construit lentement, entraînement après entraînement. Prêt pour la lumière ?"}]
 };
 var DARK_STORY_INTRO={
  axelvolt:"Yo. Axel Volt, guitare de l'orage. Bienvenue dans le District Noir : ici, le lagon vibre en distorsion, les néons remplacent le soleil, et ma ville fortifiée ne connaît pas le silence.",
@@ -4027,7 +4028,7 @@ function currentStory(){
     text:"DJ INDY RÄ Pirate et le Kraken veulent prendre l'île, et les héros du District Tropical ne nous laisseront pas faire non plus. Campagne, donjons, arène, boss : le District Noir va montrer sa puissance !"},
    {bg:"assets/bg-ville-noir.webp",speaker:mh.name,heroes:[[mh.id,"right"]],
     text:"Toute ta ville noire est cliquable, claire et lisible, et elle ne ressemble pas à la tropicale : château gothique style Dracula, mer rouge, villageois zombies, scène de concert avec amplis et guitares néon, caserne dark, fontaine violette, marché de nuit. Et tes troupes porteront mon style sombre : "+heroTheme(mh.id).style.toLowerCase()+", guerriers, cavaliers, archers et guérisseurs à mon image."},
-   {bg:"assets/bg-arene-noir.webp",speaker:mh.name,heroes:[[mh.id,"left"]],
+   {bg:"assets/decors/battle-nuit.webp?v=20261223w",speaker:mh.name,heroes:[[mh.id,"left"]],
     text:"Gagne les batailles de campagne pour débloquer les autres héros, tropicaux et sombres, un par un. Avec 2 héros du District Noir dans ton équipe, la synergie métal booste votre attaque. À toi de jouer, légende du noir !"}];
  }
  return HERO_STORIES.s2f;
@@ -24857,7 +24858,7 @@ function renderList(kind){
  if(kind==="dungeon"){items=[];title="Donjons — 10 niveaux";bg=mapBgSrc()}
  else if(kind==="arena"){items=ARENA;title="Arène";bg=arenaBgSrc()}
  else{items=[];
-  title="Boss de clan du District";bg="assets/affiche-pirate.jpg"}
+  title="Boss de clan du District";bg="assets/decors/battle-nuit.webp?v=20261223w"}
  $("#listTitle").textContent=title;$("#listBg").src=bg;
  var listScr=$("#listScreen");
  if(listScr)listScr.classList.toggle("dg-simple",kind==="dungeon"||kind==="arena"||kind==="boss");
@@ -44721,7 +44722,7 @@ function battleDecor(cfg){
      L'equipe marche vers la droite Vague 1 -> Vague 2 -> Boss. */
   var key=stageDecorKey(cfg.chap,cfg.stage);
   var img=stageDecor(cfg.chap,cfg.stage).img,ground="jungle";
-  if(key==="jungle-arene")img="assets/decors/jungle.webp?v=20261223t";
+  
   if(key==="plage"||key==="phare"||key==="jungle-lagon"||
      key==="jungle-pirate"||key==="jungle-crepuscule")ground="sand";
   else if(key==="marche"||key==="festival")ground="dirt";
@@ -44733,20 +44734,20 @@ function battleDecor(cfg){
  }
  if(cfg.kind==="dungeon"){
   var theme=(cfg.item&&cfg.item.theme)||"jungle";
-  var imgs={jungle:"assets/decors/battle-jungle.webp?v=20261223t",
-   crystal:"assets/bg-arene-noir.webp",
-   pirate:"assets/affiche-pirate.jpg",
-   empire:"assets/decors/battle-palais.webp?v=20261223t",
-   lagon:"assets/decors/battle-plage.webp?v=20261223t"};
+  var imgs={jungle:"assets/decors/battle-jungle.webp?v=20261223w",
+   crystal:"assets/decors/battle-nuit.webp?v=20261223w",
+   pirate:"assets/decors/battle-nuit.webp?v=20261223w",
+   empire:"assets/decors/battle-palais.webp?v=20261223w",
+   lagon:"assets/decors/battle-lagon.webp?v=20261223w"};
   return{key:"dungeon-clean",img:imgs[theme]||imgs.jungle,n:cfg.item.n};
  }
  if(cfg.kind==="arena"){
   var dark=document.body.classList.contains("dark-city");
-  return{key:"arena",img:dark?"assets/bg-arene-noir.webp":"assets/bg-arene.webp",
+  return{key:"arena",img:dark?"assets/decors/battle-nuit.webp?v=20261223w":"assets/decors/battle-ville.webp?v=20261223w",
    n:dark?"Arène du District Noir":"Grande Arène du District"};
  }
  if(cfg.kind==="boss")
-  return{key:"boss",img:"assets/affiche-pirate.jpg",n:"Crique Pirate"};
+  return{key:"boss",img:"assets/decors/battle-nuit.webp?v=20261223w",n:"Crique Pirate"};
  return null;
 }
 function updateWaveChip(forceWave){
