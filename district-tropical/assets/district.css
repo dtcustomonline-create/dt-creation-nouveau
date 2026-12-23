@@ -29406,3 +29406,20 @@ body:has(#jukebox.on) #cityChatMini{display:none!important}
  opacity:1!important;visibility:visible!important}
 #home #zoneForest,#home #zoneMine{z-index:8}
 #home #zoneGarden .zone-badge{bottom:2px;transform:translate(-50%,0)}
+
+/* ===== HALLE DECALEE A GAUCHE (Johan 2026-12-23) =====
+   La Halle passe de 78%/52% a 66%/51% : posee sur la place
+   pavee a droite de la fontaine, elle degage entierement le
+   decor qu'elle cachait a droite (maison au toit violet et
+   etale du marche). Sa zone de clic (66-76% / 51-66,5%) ne
+   recouvre ni la Mine d'or (66,75-76,25% / 68-84,5%, juste
+   en dessous), ni la Foret-Bois (83,5-92,5% / 68-84,5%),
+   ni le Jardin (55,75-65,25% / 17-34%), ni la Fontaine,
+   ni le Marche. Etiquette au-dessus et badge cadenas
+   remontes sur la base du batiment : toujours visibles,
+   sans empiéter sur la Mine. */
+#home #halleHotspot{z-index:9}
+#home #halleHotspot .hot-label{left:50%;opacity:1!important;
+ visibility:visible!important;z-index:20}
+#home #halleHotspot .lock-badge{left:50%;bottom:16px;z-index:20;
+ opacity:1!important;visibility:visible!important}
