@@ -29,10 +29,10 @@ function updateBackdropTransform(){
  var cx=(camera?camera.position.x:(camPos?camPos.x:0))-stageProgress*STAGE_SEG;
  var cy=camera?camera.position.y:3.85;
  var w=container?container.clientWidth:800;
- var step=Math.min(76,w*.062);
- var pan=Math.round((-stageProgress*step-cx*7)*2)/2;
+ var step=Math.min(46,w*.04);
+ var pan=Math.round((-stageProgress*step-cx*4)*2)/2;
  var panY=Math.round((3.85-cy)*7*2)/2;
- var sc=campaignMode?1.1:1.08; /* moins d'etirement du fond HD */
+ var sc=campaignMode?1.045:1.04; /* fond HD net, presque aucun etirement */
  if(backImgEl._pan===pan&&backImgEl._panY===panY
   &&backImgEl._sc===sc)return;
  backImgEl._pan=pan;backImgEl._panY=panY;backImgEl._sc=sc;
@@ -63,7 +63,7 @@ function moveStageLights(x){
 }
 function setStageX(x){stageX=x;moveStageLights(x)}
 var backTexCache={};
-function factionBackUrl(){return darkFaction?"assets/bg-arene-noir.webp":"assets/bg-arene.webp"}
+function factionBackUrl(){return darkFaction?"assets/decors/battle-nuit.webp?v=20261223w":"assets/decors/battle-ville.webp?v=20261223w"}
 /* Fond de l'arène = fond du LIEU : plage -> fond plage, marché -> fond
    marché, jungle -> fond jungle... (jamais un fond générique en campagne) */
 function setBackdrop(url){
@@ -80,7 +80,7 @@ function setBackdrop(url){
     la version haute definition voyage en .b64 a cote (comme
     les modeles 3D) ; si elle existe, elle remplace le fond */
  if(/decors\/battle-[a-z]+\.webp/.test(url)){
-  var b64url=url.split("?")[0]+".b64?v=20261223t";
+  var b64url=url.split("?")[0]+".b64?v=20261223w";
   if(!backTexCache[b64url]){
    backTexCache[b64url]=fetch(b64url).then(function(r){
     if(!r.ok)throw 0;return r.text()}).then(function(txt){
@@ -102,9 +102,10 @@ function setBackdrop(url){
 var backPreloadStarted=false;
 function preloadBackdrops(){
  if(backPreloadStarted)return;backPreloadStarted=true;
- [factionBackUrl(),"assets/decors/jungle.webp?v=20261223t",
-  "assets/decors/plage.webp?v=20261223t","assets/decors/marche.webp?v=20261223t",
-  "assets/decors/temple.webp?v=20261223t","assets/bg-arene-noir.webp"]
+ [factionBackUrl(),"assets/decors/battle-chemin.webp?v=20261223w","assets/decors/battle-lagon.webp?v=20261223w",
+  "assets/decors/battle-jungle.webp?v=20261223w","assets/decors/battle-marche.webp?v=20261223w",
+  "assets/decors/battle-temple.webp?v=20261223w","assets/decors/battle-ville.webp?v=20261223w",
+  "assets/decors/battle-nuit.webp?v=20261223w","assets/decors/battle-palais.webp?v=20261223w"]
  .forEach(function(u,i){setTimeout(function(){var im=new Image();im.src=u},i*300)});
 }
 function setFactionDark(d){
@@ -132,7 +133,7 @@ function enforceGround(){
    if(!m.parent)ar.add(m);
    m.visible=(m===u.plat||m===u.rimMesh||m===u.emblem)}
  });
- if(u.pathGroup)u.pathGroup.visible=campaignMode;
+ if(u.pathGroup)u.pathGroup.visible=false; /* chemin de pierres peint dans le decor, aucune bande sable */
 }
 function applyDecor(decor){
  curDecor=decor||null;
@@ -152,7 +153,7 @@ function applyDecor(decor){
  campaignMode=!!(curDecor&&curDecor.key==="campaign");
  enforceGround();
  if(u.pathGroup){
-  u.pathGroup.visible=campaignMode;
+  u.pathGroup.visible=false; /* chemin de pierres peint dans le decor */
   if(campaignMode&&u.pathMat){
    var tex=campaignPathTex(curDecor.ground||"jungle");
    if(u.pathMat.map!==tex){
@@ -1955,13 +1956,13 @@ var pathTexCache={};
 function campaignPathTex(kind){
  if(pathTexCache[kind])return pathTexCache[kind];
  var P={
-  jungle:{base:"#2f6b35",base2:"#24552b",path:"#b18a58",path2:"#c49e68",
+  jungle:{base:"#265c2e",base2:"#1b4522",path:"#a87c4c",path2:"#bd925a",
    edge:"#8a8378",tuft:"#3f9e4d",flower:["#ff6bb5","#ffd95e","#ff8a3a"]},
-  sand:{base:"#e9cd96",base2:"#dcbd82",path:"#d3af72",path2:"#e2c288",
-   edge:"#a89880",tuft:"#86a860",flower:["#ff6bb5","#ffffff","#ff8a3a"]},
+  sand:{base:"#dfb877",base2:"#c99e58",path:"#c79a52",path2:"#e0b878",
+   edge:"#8a6a44",tuft:"#5f8f4e",flower:["#ff6bb5","#ffffff","#ff8a3a"]},
   dirt:{base:"#8a6c48",base2:"#77592f",path:"#bd9a66",path2:"#cdae7c",
    edge:"#7d7468",tuft:"#6a9e4a",flower:["#ff5340","#ffd95e","#ff6bb5"]},
-  stone:{base:"#5d7350",base2:"#4c6242",path:"#a39474",path2:"#b3a484",
+  stone:{base:"#4e6b45",base2:"#3d5836",path:"#96835f",path2:"#ab9870",
    edge:"#6e6a5e",tuft:"#4a8e52",flower:["#c44aff","#ffd95e","#ffffff"]},
   dark:{base:"#26382a",base2:"#1c2b26",path:"#6e5a42",path2:"#7d6850",
    edge:"#55506a",tuft:"#2e7a5e",flower:["#c44aff","#37e0ff","#ff6bb5"]}
@@ -2025,7 +2026,7 @@ function campaignPathTex(kind){
    [-1,1].forEach(function(sd){
     var by=centerY(bx)+sd*(142+rnd()*14);
     g.fillStyle=P.edge;
-    g.beginPath();g.ellipse(bx,by,9+rnd()*9,6+rnd()*5,rnd()*3,0,7);g.fill();
+    g.beginPath();g.ellipse(bx,by,13+rnd()*12,8+rnd()*7,rnd()*3,0,7);g.fill();
     g.fillStyle="rgba(255,255,255,.22)";
     g.beginPath();g.ellipse(bx-3,by-3,4+rnd()*4,2.5+rnd()*2,0,0,7);g.fill();
    });
@@ -2045,7 +2046,7 @@ function campaignPathTex(kind){
    g.globalAlpha=1;
    if(t2%4===0){
     g.fillStyle=P.flower[t2%3];
-    g.globalAlpha=.55;g.beginPath();g.arc(tx+6,ty-8,3.1,0,7);g.fill();g.globalAlpha=1;
+    g.globalAlpha=.8;g.beginPath();g.arc(tx+6,ty-8,4.6,0,7);g.fill();g.globalAlpha=1;
    }
   }
   if(kind==="dark"){ /* cristaux luisants dans la jungle sombre */
@@ -2073,15 +2074,15 @@ function campaignPathTex(kind){
   }
   /* bords fondus dans le décor peint : aucun rectangle visible */
   g.globalCompositeOperation="destination-out";
-  var fadeT=g.createLinearGradient(0,0,0,104);
+  var fadeT=g.createLinearGradient(0,0,0,156);
   fadeT.addColorStop(0,"rgba(0,0,0,1)");fadeT.addColorStop(1,"rgba(0,0,0,0)");
-  g.fillStyle=fadeT;g.fillRect(0,0,1024,104);
-  var fadeB=g.createLinearGradient(0,408,0,512);
+  g.fillStyle=fadeT;g.fillRect(0,0,1024,156);
+  var fadeB=g.createLinearGradient(0,356,0,512);
   fadeB.addColorStop(0,"rgba(0,0,0,0)");fadeB.addColorStop(1,"rgba(0,0,0,1)");
-  g.fillStyle=fadeB;g.fillRect(0,408,1024,104);
+  g.fillStyle=fadeB;g.fillRect(0,356,1024,156);
   g.globalCompositeOperation="source-over";
  });
- tex.wrapS=THREE.RepeatWrapping;tex.repeat.set(10,1);
+ tex.wrapS=THREE.RepeatWrapping;tex.repeat.set(16,1);
  tex.anisotropy=renderer?Math.min(16,renderer.capabilities.getMaxAnisotropy()):4;
  tex.userData.shared=true;pathTexCache[kind]=tex;return tex;
 }
@@ -2092,8 +2093,8 @@ function buildCampaignPath(arena){
  var mat=new THREE.MeshStandardMaterial({map:tex,transparent:true,
   roughness:1,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.34});
  u.pathMat=mat;
- var ground=new THREE.Mesh(new THREE.PlaneGeometry(118,16),mat);
- ground.rotation.x=-Math.PI/2;ground.position.set(19,-.03,0);
+ var ground=new THREE.Mesh(new THREE.PlaneGeometry(118,8.6),mat);
+ ground.rotation.x=-Math.PI/2;ground.position.set(19,-.03,-.7);
  ground.receiveShadow=true;ground.renderOrder=1;g.add(ground);
  /* DECOR = PEINTURE DU LIEU (comme la ville) : aucun element
     3D pauvre (palmiers fils, buissons blobs, portiques) ne
