@@ -2712,6 +2712,19 @@ function ensureHeroProgress(){
  S.unlockedHeroes=S.unlockedHeroes.filter(function(id,i,a){return hero(id)&&a.indexOf(id)===i});
  if(!hero(S.mainHero))S.mainHero="s2f";
  if(S.unlockedHeroes.indexOf(S.mainHero)<0)S.unlockedHeroes.unshift(S.mainHero);
+ /* EQUIPE DE DEPART (23 dec.) : Johan ne pouvait pas jouer l'arene
+    seul contre 3. Le heros principal arrive avec 3 compagnons de sa
+    faction, equipe de 4 prete tout de suite ; les autres heros se
+    debloquent toujours en campagne. */
+ if(S.unlockedHeroes.length<4){
+  var starter=heroFaction(hero(S.mainHero))==="noir"
+   ?["zylo","pixelvenom","vespera","kobalt","rustyriff","morgana","grimreverb","nyxascratch","axelvolt"]
+   :["chipi","riri","alybaby","momo","djindy","fifi","koko","thai","s2f"];
+  for(var si=0;si<starter.length&&S.unlockedHeroes.length<4;si++){
+   if(hero(starter[si])&&S.unlockedHeroes.indexOf(starter[si])<0)
+    S.unlockedHeroes.push(starter[si]);
+  }
+ }
  /* anciennes sauvegardes : les batailles déjà gagnées débloquent leurs héros */
  heroUnlockPlan().forEach(function(plan){
   if(S.stars&&S.stars[stageKey(plan.chap,plan.stage)]&&S.unlockedHeroes.indexOf(plan.id)<0)
@@ -2852,7 +2865,7 @@ function applyCityTheme(){
 }
 function renderStartPicker(){
  ensureHeroProgress();
- var started=S.wins>0||S.unlockedHeroes.length>1;
+ var started=S.wins>0||S.unlockedHeroes.length>4;
  var mh=mainHero(),mf=FACTIONS[heroFaction(mh)];
  var pickerLabel=$("#startPickerLabel");
  pickerLabel.textContent=started
@@ -2865,7 +2878,7 @@ function renderStartPicker(){
  }
  $("#startSub").textContent=started
   ?"Continue ton aventure : débloque les héros des deux factions en campagne."
-  :"Tu commences seul avec ton héros principal, dans la faction de ton choix : les autres héros se débloquent en campagne — et 4 héros bonus t'attendent à la fin des 4 difficultés (Normal, Difficile, Élite, Légende) !";
+  :"Ton équipe de 4 héros est prête dès le départ, menée par ton héros principal : les autres héros se débloquent en campagne — et 4 héros bonus t'attendent à la fin des 4 difficultés (Normal, Difficile, Élite, Légende) !";
  /* les 9 heros gentils, directement sur l'ancienne affiche peinte :
     zones cliquables posees sur chaque personnage, comme avant */
  var TROP_ZONES=[["alybaby",7.5,60,9,42],["chipi",16,61,11,68],["fifi",25.5,59,24,44],
@@ -2907,7 +2920,7 @@ function renderStartPicker(){
   ensureHeroProgress();sfx("select");
   var f=FACTIONS[heroFaction(hero(id))];
   toast(id==="s2f"?"🎤 S2F, le Boss du District, est ton héros principal : District Tropical Hip Hop joue tout de suite !"
-    :f.ic+" "+hero(id).name+" ("+f.n+") sera ton héros principal ! Tu commences seul avec lui, les héros des deux factions se débloqueront en campagne.");
+    :f.ic+" "+hero(id).name+" ("+f.n+") sera ton héros principal, à la tête de ton équipe de 4 héros prête dès le départ ! Les autres héros se débloqueront en campagne.");
   renderStartPicker();renderProfile();renderRes();
   /* choix explicite = sa musique tout de suite : S2F -> District
      Tropical Hip Hop, héros sombre -> Dark Electro Rock, autre héros
@@ -3855,7 +3868,8 @@ function renderVipShortcut(){
 })();
 
 function go(id){
- if(id==="dungeon"||id==="arena"||id==="boss"){renderList(id);id="listScreen"}
+ if(id==="modes"||id==="heroes")fillTeamDefault();
+ if(id==="dungeon"||id==="arena"||id==="boss"){fillTeamDefault();renderList(id);id="listScreen"}
  $$(".screen").forEach(function(s){s.classList.remove("on")});
  $("#"+id).classList.add("on");curScreen=id;
  /* FLUIDITE : 3D chargee a l'intention, pas a l'ouverture.
@@ -3877,7 +3891,7 @@ function go(id){
   if(popEl){popEl.classList.remove("pop");void popEl.offsetWidth;popEl.classList.add("pop")}
  }
  if(window.Battle3D)Battle3D.setVisible(id==="battle");
- if(id==="campaign")renderCampaign();
+ if(id==="campaign"){fillTeamDefault();renderCampaign()}
  if(id==="heroes")renderHeroes();
  if(id==="caserne")renderCaserne();
  if(id==="training")renderTraining();
@@ -3899,7 +3913,7 @@ function go(id){
 /* Histoire cinématique propre à chaque héros principal choisi sur l'affiche */
 var HERO_STORIES={
  s2f:[
-  {bg:"assets/bg-ville-jeu.jpg",speaker:"S2F",heroes:[["s2f","left"]],text:"Bienvenue dans le District Tropical, champion ! Moi, c'est S2F, le Boss. Noir, violet et or : ma ville fortifiée, mes règles, mon Empire. Tu commences seul avec moi, et on va tout construire ensemble."},
+  {bg:"assets/bg-ville-jeu.jpg",speaker:"S2F",heroes:[["s2f","left"]],text:"Bienvenue dans le District Tropical, champion ! Moi, c'est S2F, le Boss. Noir, violet et or : ma ville fortifiée, mes règles, mon Empire. Ton équipe de 4 héros est prête dès le départ, avec moi en tête, et on va tout construire ensemble."},
   {bg:"assets/bg-carte.webp",speaker:"S2F",heroes:[["s2f","left"],["pirate","right second"]],text:"Mais DJ INDY RÄ Pirate et le Kraken veulent prendre l'île. Campagne, donjons, arène, boss : on va leur montrer qui commande le District !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"S2F",heroes:[["s2f","right"]],text:"Regarde ta ville : tout le décor est cliquable. Jardin, forêt, mine d'or, port de pêche, fontaine, marché… Et tes troupes porteront mon style : guerriers au bouclier royal, cavaliers, archers et guérisseurs à mon image."},
   {bg:"assets/bg-arene.webp",speaker:"S2F",heroes:[["s2f","left"]],text:"Gagne les batailles de campagne pour débloquer les autres héros un par un. Entraîne-toi dans l'arène — plus on monte de niveau, plus c'est long, la couronne se mérite. À toi de jouer, Boss !"}],
@@ -3907,42 +3921,42 @@ var HERO_STORIES={
   {bg:"assets/bg-ville-jeu.jpg",speaker:"ALYBABY",heroes:[["alybaby","left"]],text:"Coucouuu ! Moi, c'est Alybaby, la Girafe Girl ! Rose, crème et or, micro à la main : bienvenue dans mon District Tropical, la plus belle ville fortifiée du lagon !"},
   {bg:"assets/bg-carte.webp",speaker:"ALYBABY",heroes:[["alybaby","left"],["pirate","right second"]],text:"Mais attention, chéri : DJ INDY RÄ Pirate et le Kraken veulent gâcher la fête et prendre l'île. Campagne, donjons, arène et boss… on va les éblouir, puis les battre !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"ALYBABY",heroes:[["alybaby","right"]],text:"Tout le décor est cliquable : plante ton jardin, envoie tes villageois à la forêt et à la mine d'or, pêche au port, décore ta fontaine. Et tes troupes seront à mon image, rose girafe et or, magnifiques !"},
-  {bg:"assets/bg-arene.webp",speaker:"ALYBABY",heroes:[["alybaby","left"]],text:"Tu commences seule avec moi, puis tu débloqueras les autres héros en campagne, un par un. Entraîne-toi dans l'arène, la star monte lentement mais sûrement. Prête pour le show ?"}],
+  {bg:"assets/bg-arene.webp",speaker:"ALYBABY",heroes:[["alybaby","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, puis tu débloqueras les autres héros en campagne, un par un. Entraîne-toi dans l'arène, la star monte lentement mais sûrement. Prête pour le show ?"}],
  djindy:[
   {bg:"assets/bg-ville-jeu.jpg",speaker:"DJ INDY RÄ",heroes:[["djindy","left"]],text:"Yo ! DJ INDY RÄ aux platines ! Noir, violet électrique et cyan : bienvenue dans le District Tropical, là où le lagon danse et où ma ville fortifiée ne dort jamais."},
   {bg:"assets/bg-carte.webp",speaker:"DJ INDY RÄ",heroes:[["djindy","left"],["pirate","right second"]],text:"Le problème ? Mon double pirate, DJ INDY RÄ Pirate, et le Kraken veulent couper le son et prendre l'île. Campagne, donjons, arène, boss : on va monter le volume contre eux !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"DJ INDY RÄ",heroes:[["djindy","right"]],text:"Toute la ville est cliquable : jardin, forêt, mine d'or, port, fontaine, marché. Tes troupes prendront mon style électrique : guerriers, cavaliers, archers et guérisseurs à mon image."},
-  {bg:"assets/bg-arene.webp",speaker:"DJ INDY RÄ",heroes:[["djindy","left"]],text:"Tu commences seul avec moi, les autres héros se débloquent en campagne. L'entraînement prend du temps aux hauts niveaux, comme un bon mix qui se construit. Allez, on lance le set !"}],
+  {bg:"assets/bg-arene.webp",speaker:"DJ INDY RÄ",heroes:[["djindy","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne. L'entraînement prend du temps aux hauts niveaux, comme un bon mix qui se construit. Allez, on lance le set !"}],
  fifi:[
   {bg:"assets/bg-ville-jeu.jpg",speaker:"FIFI",heroes:[["fifi","left"]],text:"Grrr… bienvenue dans le District Tropical ! Moi, Fifi, le Croco du District. Vert croco, turquoise et or : je garde cette ville fortifiée comme je garde mon marais, mâchoire serrée."},
   {bg:"assets/bg-carte.webp",speaker:"FIFI",heroes:[["fifi","left"],["pirate","right second"]],text:"DJ INDY RÄ Pirate et le Kraken rôdent autour de l'île. Campagne, donjons, arène et boss : qu'ils approchent, ils découvriront ma Mâchoire d'Acier !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"FIFI",heroes:[["fifi","right"]],text:"Tout le décor est cliquable : jardin pour la nourriture, forêt pour le bois, mine pour l'or, port pour pêcher. Tes troupes auront ma peau de croco et mon style, solides comme des remparts."},
-  {bg:"assets/bg-arene.webp",speaker:"FIFI",heroes:[["fifi","left"]],text:"Tu commences seul avec moi, les autres héros arrivent en campagne, un par un. L'arène forme lentement les vrais champions. Allez, on défend le District !"}],
+  {bg:"assets/bg-arene.webp",speaker:"FIFI",heroes:[["fifi","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros arrivent en campagne, un par un. L'arène forme lentement les vrais champions. Allez, on défend le District !"}],
  koko:[
   {bg:"assets/bg-ville-jeu.jpg",speaker:"KOKO",heroes:[["koko","left"]],text:"Yo yo ! Koko, le Singe Rappeur, débarque dans le District Tropical ! Brun, violet et or, flow en poche : cette ville fortifiée va vibrer au rythme de mes punchlines."},
   {bg:"assets/bg-carte.webp",speaker:"KOKO",heroes:[["koko","left"],["pirate","right second"]],text:"DJ INDY RÄ Pirate et le Kraken veulent voler la scène et prendre l'île. Campagne, donjons, arène, boss : mon Concert du District va les mettre K.O. !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"KOKO",heroes:[["koko","right"]],text:"Toute la ville est cliquable, mon ami : jardin, forêt, mine d'or, port de pêche, fontaine, marché. Et tes troupes auront mon style de rappeur, guerriers, cavaliers, archers, guérisseurs à mon image."},
-  {bg:"assets/bg-arene.webp",speaker:"KOKO",heroes:[["koko","left"]],text:"Tu commences seul avec moi, les autres héros se débloquent en campagne. L'entraînement, c'est comme un album : ça prend du temps aux hauts niveaux. Prêt à faire du bruit ?"}],
+  {bg:"assets/bg-arene.webp",speaker:"KOKO",heroes:[["koko","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne. L'entraînement, c'est comme un album : ça prend du temps aux hauts niveaux. Prêt à faire du bruit ?"}],
  momo:[
   {bg:"assets/bg-ville-jeu.jpg",speaker:"MOMO",heroes:[["momo","left"]],text:"Salut salut ! Momo, la Marmotte DJ, casque sur les oreilles ! Brun, violet et rose : bienvenue dans le District Tropical, la ville fortifiée où chaque jour est une fête."},
   {bg:"assets/bg-carte.webp",speaker:"MOMO",heroes:[["momo","left"],["pirate","right second"]],text:"Mais DJ INDY RÄ Pirate et le Kraken veulent arrêter la musique et prendre l'île. Campagne, donjons, arène et boss : mon Bass Boost va les faire reculer !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"MOMO",heroes:[["momo","right"]],text:"Tout le décor est cliquable : plante ton jardin, coupe du bois, mine l'or, pêche au port, décore la fontaine. Tes troupes danseront à mon image, rose DJ et or."},
-  {bg:"assets/bg-arene.webp",speaker:"MOMO",heroes:[["momo","left"]],text:"Tu commences seul avec moi, puis les autres héros se débloquent en campagne. L'arène monte les niveaux lentement, comme un drop qui se prépare. On y va ?"}],
+  {bg:"assets/bg-arene.webp",speaker:"MOMO",heroes:[["momo","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, puis les autres héros se débloquent en campagne. L'arène monte les niveaux lentement, comme un drop qui se prépare. On y va ?"}],
  thai:[
   {bg:"assets/bg-ville-jeu.jpg",speaker:"THAÏ-THAÏ",heroes:[["thai","left"]],text:"Boum, boum ! Thaï-Thaï, l'Éléphant Percussion, entre dans le District Tropical. Gris éléphant, violet et or royal : ma ville fortifiée tremble… de joie !"},
   {bg:"assets/bg-carte.webp",speaker:"THAÏ-THAÏ",heroes:[["thai","left"],["pirate","right second"]],text:"DJ INDY RÄ Pirate et le Kraken veulent prendre l'île. Campagne, donjons, arène et boss : mes tambours annonceront la charge, et personne ne passe mes remparts !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"THAÏ-THAÏ",heroes:[["thai","right"]],text:"Toute la ville est cliquable : jardin, forêt, mine d'or, port, fontaine, marché. Tes troupes porteront mon style royal, guerriers, cavaliers, archers et guérisseurs à mon image."},
-  {bg:"assets/bg-arene.webp",speaker:"THAÏ-THAÏ",heroes:[["thai","left"]],text:"Tu commences seul avec moi, les autres héros se débloquent en campagne, un par un. L'entraînement des géants prend du temps, c'est normal. En avant, au pas de l'éléphant !"}],
+  {bg:"assets/bg-arene.webp",speaker:"THAÏ-THAÏ",heroes:[["thai","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne, un par un. L'entraînement des géants prend du temps, c'est normal. En avant, au pas de l'éléphant !"}],
  chipi:[
   {bg:"assets/bg-ville-jeu.jpg",speaker:"CHIPI",heroes:[["chipi","left"]],text:"Hé hé ! Chipi, le Petit Malin, toujours un tour d'avance ! Crème, orange et vert malin : bienvenue dans le District Tropical, ma ville fortifiée pleine de secrets."},
   {bg:"assets/bg-carte.webp",speaker:"CHIPI",heroes:[["chipi","left"],["pirate","right second"]],text:"DJ INDY RÄ Pirate et le Kraken veulent prendre l'île… mais ils ne connaissent pas mes raccourcis ! Campagne, donjons, arène et boss : on va les semer, puis les battre."},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"CHIPI",heroes:[["chipi","right"]],text:"Tout le décor est cliquable, fouille partout : jardin, forêt, mine d'or, port de pêche, fontaine, marché. Tes troupes auront mon style malin, rapides et à mon image."},
-  {bg:"assets/bg-arene.webp",speaker:"CHIPI",heroes:[["chipi","left"]],text:"Tu commences seul avec moi, les autres héros se débloquent en campagne. L'arène prend son temps aux hauts niveaux, les malins savent patienter. On y va, vite et bien !"}],
+  {bg:"assets/bg-arene.webp",speaker:"CHIPI",heroes:[["chipi","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne. L'arène prend son temps aux hauts niveaux, les malins savent patienter. On y va, vite et bien !"}],
  riri:[
   {bg:"assets/bg-ville-jeu.jpg",speaker:"RIRI",heroes:[["riri","left"]],text:"Coucou les fans ! Riri, la Star des Plages, sous le soleil du District Tropical ! Rouge star, crème et or : ma ville fortifiée brille comme un tapis rouge au bord du lagon."},
   {bg:"assets/bg-carte.webp",speaker:"RIRI",heroes:[["riri","left"],["pirate","right second"]],text:"Mais DJ INDY RÄ Pirate et le Kraken veulent voler la vedette et prendre l'île. Campagne, donjons, arène et boss : la star, c'est moi, et je vais le prouver !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"RIRI",heroes:[["riri","right"]],text:"Tout le décor est cliquable : jardin, forêt, mine d'or, port, fontaine, marché. Tes troupes auront mon style de star, guerriers, cavaliers, archers et guérisseurs à mon image."},
-  {bg:"assets/bg-arene.webp",speaker:"RIRI",heroes:[["riri","left"]],text:"Tu commences seul avec moi, les autres héros se débloquent en campagne, un par un. Une star se construit lentement, entraînement après entraînement. Prêt pour la lumière ?"}]
+  {bg:"assets/bg-arene.webp",speaker:"RIRI",heroes:[["riri","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne, un par un. Une star se construit lentement, entraînement après entraînement. Prêt pour la lumière ?"}]
 };
 var DARK_STORY_INTRO={
  axelvolt:"Yo. Axel Volt, guitare de l'orage. Bienvenue dans le District Noir : ici, le lagon vibre en distorsion, les néons remplacent le soleil, et ma ville fortifiée ne connaît pas le silence.",
@@ -3961,7 +3975,7 @@ function currentStory(){
  if(heroFaction(mh)==="noir"){
   return [
    {bg:"assets/bg-ville-noir.webp",speaker:mh.name,heroes:[[mh.id,"left"]],
-    text:DARK_STORY_INTRO[mh.id]||("Bienvenue dans le District Noir, la faction sombre hard rock / électro. Moi, c'est "+mh.name+", "+mh.title+". Tu commences seul avec moi.")},
+    text:DARK_STORY_INTRO[mh.id]||("Bienvenue dans le District Noir, la faction sombre hard rock / électro. Moi, c'est "+mh.name+", "+mh.title+". Ton équipe de 4 héros est prête dès le départ, avec moi en tête.")},
    {bg:"assets/bg-monde-noir.webp",speaker:mh.name,heroes:[[mh.id,"left"],["pirate","right second"]],
     text:"DJ INDY RÄ Pirate et le Kraken veulent prendre l'île, et les héros du District Tropical ne nous laisseront pas faire non plus. Campagne, donjons, arène, boss : le District Noir va montrer sa puissance !"},
    {bg:"assets/bg-ville-noir.webp",speaker:mh.name,heroes:[[mh.id,"right"]],
@@ -8691,7 +8705,7 @@ var I18N_PHRASES=[
 ["Portrait perso","Custom portrait","Retrato personal","自定义肖像"],
 ["Choisis ton héros principal : ☀️ District Tropical ou 🎸 District Noir","Choose your main hero: ☀️ District Tropical or 🎸 District Noir","Elige tu héroe principal: ☀️ District Tropical o 🎸 District Noir","选择你的主英雄：☀️ District Tropical 或 🎸 District Noir"],
 ["Les 9 nouveaux héros sombres · Hard rock · Électro · Néons — touche-en un pour le choisir","The 9 new dark heroes · Hard rock · Electro · Neons — touch one to choose it","Los 9 nuevos héroes oscuros · Hard rock · Electro · Neones — toca uno para elegirlo","9 位新的暗黑英雄 · 硬摇滚 · 电子 · 霓虹 — 点击一位选择"],
-["Tu commences seul avec ton héros principal : les autres se débloquent en campagne","You start alone with your main hero: the others unlock in campaign","Empiezas solo con tu héroe principal: los demás se desbloquean en campaña","你独自与主英雄开始：其他英雄在战役中解锁"],
+["Ton équipe de 4 héros est prête dès le départ : les autres se débloquent en campagne","Your team of 4 heroes is ready from the start: the others unlock in campaign","Tu equipo de 4 héroes está listo desde el inicio: los demás se desbloquean en campaña","你的4名英雄小队从一开始就准备好了：其他英雄在战役中解锁"],
 ["Accomplis des quêtes et récupère tes récompenses, champion","Complete quests and claim your rewards, champion","Completa misiones y recoge tus recompensas, campeón","完成任务并领取奖励，冠军"],
 ["Choisis ton combat : campagne, donjons, arène ou boss. Tes héros peints entrent ensuite dans l'arène","Choose your battle: campaign, dungeons, arena or boss. Your painted heroes then enter the arena","Elige tu combate: campaña, mazmorras, arena o jefe. Tus héroes pintados entran luego en la arena","选择你的战斗：战役、地牢、竞技场或首领。你绘制的英雄随后进入竞技场"],
 ["🏰 10 niveaux + donjon en équipe à 4", "🏰 10 levels + 4-player team dungeon", "🏰 10 niveles + mazmorra en equipo de 4", "🏰 10层 + 4人组队地牢"],
@@ -23986,27 +24000,26 @@ function renderStageBox(){
  var unlockPlan=S.campDiff===0?heroUnlockPlan().filter(function(x){return x.chap===S.chap&&x.stage===S.stageSel})[0]:null;
  var isFinal=S.chap===4&&S.stageSel===7,rh=campDiffHero(S.campDiff);
  var rewardTxt=cd.reward===1?"récompenses normales":"récompenses ×"+String(cd.reward).replace(".",",");
+ /* CAMPAGNE SIMPLIFIEE (23 dec., meme principe que l'arene) :
+    titre, une ligne d'info, GROS bouton dore JOUER, equipe
+    simple deja remplie. Aucun long texte, aucun panneau
+    memorise / ordre de frappe / reconnaissance. */
  $("#stageBox").innerHTML=campDiffSelectorHTML()
   +'<h3>Bataille '+(S.stageSel+1)+' — '+st.n+' · '+cd.ic+' '+cd.n+difficultyTag(teamPower,rec)+'</h3>'
-  +'<p>📍 Décor : <b style="color:#7ce7ff">'+stageDecor(S.chap,S.stageSel).n+'</b>'
-  +(st.boss?' · <b style="color:#ff8a7a">👹 GROS BOSS DE FIN DE CAMPAGNE : '+chapterBoss(S.chap).name+'</b>':"")+'</p>'
+  +'<p>📍 '+stageDecor(S.chap,S.stageSel).n
+  +(st.boss?' · 👹 BOSS : '+chapterBoss(S.chap).name:"")
+  +' · Puissance conseillée '+fmt(rec)+' · Ton équipe '+fmt(teamPower)
+  +' · 🎁 '+rewardTxt+'</p>'
   +(isFinal?(rh.locked
-     ?'<p style="font-weight:900;color:#ffd95e;font-size:16px">🎁 FIN DE LA DIFFICULTÉ '+cd.n.toUpperCase()+' : bats ce boss final et tu gagnes le nouveau héros '+rh.name+' — '+rh.title+' ('+heroRarTxt(rh)+')'
-       +(S.campDiff<3?' + tu débloques la difficulté '+CAMP_DIFFS[S.campDiff+1].ic+' '+CAMP_DIFFS[S.campDiff+1].n+' !':' !')+'</p>'
-     :'<p style="font-weight:900;color:#7CFC9B">✔ Difficulté '+cd.n+' terminée : '+rh.name+' est à toi ! Rejoue-la pour le butin ×'+String(cd.reward).replace(".",",")+'.</p>'):"")
-  +'<p>Puissance conseillée : <b style="color:#ffd95e">'+fmt(rec)+'</b> · Ton équipe : <b style="color:#7CFC9B">'+fmt(teamPower)+'</b>'
-  +' · Coût : '+cd.energy+' énergie · 🎁 '+rewardTxt+'</p>'
-  +(unlockPlan?(hero(unlockPlan.id).locked
-     ?'<p style="font-weight:900;color:#ffd95e">✨ Gagne cette bataille pour débloquer '+hero(unlockPlan.id).name+' !</p>'
-     :'<p style="font-weight:900;color:#7CFC9B">✔ '+hero(unlockPlan.id).name+' a été débloqué ici.</p>'):"")
-  +'<p style="font-weight:800;color:#d9c8ff">'+cd.ic+' '+cd.n+' : '+campDiffProgress(S.campDiff)+'/40 batailles gagnées'
-  +(rh.locked?' · 🎁 '+rh.name+' t\'attend à la fin de cette difficulté.':' · ✔ '+rh.name+' gagné.')
-  +(nextHeroUnlock()&&S.campDiff===0?' · Prochain héros de campagne : '+hero(nextHeroUnlock().id).name+'.':"")+'</p>'
-  +'<div style="text-align:center;margin:6px 0 10px"><button class="btn green" id="launchBtn" style="font-size:20px;padding:14px 38px" '+(unlocked?"":"disabled")+'>'
-  +(unlocked?"Lancer la bataille · "+cd.energy+" ⚡":"Bataille verrouillée")+'</button></div>'
-  +(unlocked?teamHTML():'<p style="text-align:center;color:#ffd95e">Gagne les batailles précédentes en difficulté '+cd.n+' pour ouvrir celle-ci.</p>');
+     ?'<p style="font-weight:900;color:#ffd95e">🎁 Bats ce boss final et tu gagnes '+rh.name+' !</p>'
+     :'<p style="font-weight:900;color:#7CFC9B">✔ '+rh.name+' est à toi !</p>'):"")
+  +(unlockPlan&&hero(unlockPlan.id).locked
+     ?'<p style="font-weight:900;color:#ffd95e">✨ Gagne cette bataille pour débloquer '+hero(unlockPlan.id).name+' !</p>':"")
+  +'<div style="text-align:center;margin:6px 0 10px"><button class="btn gold" id="launchBtn" style="font-size:23px;padding:16px 34px;width:100%" '+(unlocked?"":"disabled")+'>'
+  +(unlocked?"⚔️ JOUER LA BATAILLE · "+cd.energy+" ⚡":"🔒 Bataille verrouillée")+'</button></div>'
+  +(unlocked?dungeonTeamBarHTML():'<p style="text-align:center;color:#ffd95e">Gagne les batailles précédentes en difficulté '+cd.n+' pour ouvrir celle-ci.</p>');
  bindCampDiffSelector($("#stageBox"));
- if(unlocked)bindTeam($("#stageBox"),renderStageBox);
+ if(unlocked)bindDungeonTeam($("#stageBox"),renderStageBox);
  $("#launchBtn").onclick=function(){
   if(!stageUnlocked(S.chap,S.stageSel)){toast("Cette bataille est encore verrouillée !");return}
   startBattle({kind:"campaign",chap:S.chap,stage:S.stageSel,campDiff:S.campDiff,
@@ -24600,6 +24613,54 @@ function bindDungeonTeam(container,refresh){
   };
  });
 }
+/* EQUIPE AUTO PAR DEFAUT (23 dec., Johan : "pk je peut pas jouet") :
+   en entrant en arene / donjon / campagne / boss, l'equipe est
+   remplie tout de suite a 4 heros (les plus forts debloques,
+   tes choix actuels gardes en premier). Plus jamais d'equipe
+   1/4 bloquee derriere des panneaux. Retirer un heros dans
+   l'ecran reste possible : le remplissage n'a lieu qu'a
+   l'entree du mode, pas a chaque re-rendu. */
+function fillTeamDefault(){
+ if(!S||!Array.isArray(S.team)||typeof HEROES==="undefined")return;
+ var seen={},team=[];
+ S.team.forEach(function(id){
+  var h=hero(id);
+  if(h&&!h.locked&&!seen[id]&&team.length<4){seen[id]=1;team.push(id)}
+ });
+ var unlocked=HEROES.filter(function(h){return !h.locked})
+  .sort(function(a,b){return power(b)-power(a)});
+ for(var i=0;i<unlocked.length&&team.length<4;i++){
+  if(!seen[unlocked[i].id]){seen[unlocked[i].id]=1;team.push(unlocked[i].id)}
+ }
+ S.team=team;
+}
+/* ARENE SIMPLIFIEE (23 dec.) : adversaire visible + GROS bouton
+   dore JOUER LE DUEL tout en haut, sans defiler. Aucune classe
+   .teamline/.pickrow : les panneaux equipes memorisees, ordre
+   de frappe et equilibre ne s'accrochent plus a cet ecran. */
+function arenaLaunchHTML(){
+ var idx=arenaLeagueIdx(),it=ARENA[idx],next=ARENA[idx+1];
+ var opp=dungeonOpponent(it.id,it.diff,false);
+ var n=it.diff>1.3?4:3;
+ var faces=dungeonTeamIds(it.id,n).map(function(id){
+  var h=hero(id);
+  return '<span class="ar-foe"><img src="'+h.img+'" alt="'+h.name+'">'
+   +'<small>'+h.name+'</small></span>';
+ }).join("");
+ return '<div class="dg-launch ar-launch">'
+  +'<div class="dg-launch-txt">'
+  +'<h3>'+it.ic+' '+it.n+' · '+fmt(S.trophies||0)+' points · TA CATÉGORIE</h3>'
+  +'<span>⚔️ Adversaire : '+(opp
+    ?'['+opp.clan+'] '+opp.name+' · Château niv. '+opp.lvl
+     +' · Puissance '+fmt(opp.power):'Rival simulé')+'</span>'
+  +'<span class="ar-foes">'+faces+'</span>'
+  +'<span>Butin '+it.loot+' · 8 énergie · ⚡ '+fmt(S.energy||0)
+  +(next?' · plus que '+fmt(next.min-(S.trophies||0))
+    +' points pour la '+next.n:' · 👑 Ligue maximale')+'</span>'
+  +'</div>'
+  +'<button type="button" class="btn gold dg-launch-btn ar-play" data-fight="'+idx+'">'
+  +'⚔️ JOUER LE DUEL</button></div>';
+}
 function dungeonLaunchHTML(){
  var nx=dungeonNext(),d=DUNGEONS[nx.di],def=dungeonLevelDef(nx.di,nx.level);
  var total=0;DUNGEONS.forEach(function(dd,di){total+=dungeonDoneCount(di)});
@@ -24611,7 +24672,7 @@ function dungeonLaunchHTML(){
   +(def.boss?' · 👑 GROS BOSS : '+d.boss.name:def.elite?' · ☠️ MINI-BOSS : '+d.elite.name:'')
   +'</span></div>'
   +'<button type="button" class="btn gold dg-launch-btn" data-dfight="'+nx.di+':'+nx.level+'">'
-  +'⚔️ Lancer le donjon</button></div>';
+  +'⚔️ JOUER LE DONJON</button></div>';
 }
 function dungeonIntroHTML(){return dungeonLaunchHTML()}
 function dungeonCardHTML(di,teamPower){
@@ -24730,34 +24791,29 @@ function renderList(kind){
   title="Boss de clan du District";bg="assets/affiche-pirate.jpg"}
  $("#listTitle").textContent=title;$("#listBg").src=bg;
  var listScr=$("#listScreen");
- if(listScr)listScr.classList.toggle("dg-simple",kind==="dungeon");
- if(kind==="dungeon"){
-  $("#listTeam").innerHTML=dungeonTeamBarHTML();
-  bindDungeonTeam($("#listTeam"),function(){renderList(kind)});
- }else{
-  $("#listTeam").innerHTML=teamHTML();
-  bindTeam($("#listTeam"),function(){renderList(kind)});
- }
+ if(listScr)listScr.classList.toggle("dg-simple",kind==="dungeon"||kind==="arena"||kind==="boss");
+ /* equipe simple deja remplie (arene, donjon, boss) : aucun
+    panneau memorise / ordre de frappe / equilibre ici */
+ $("#listTeam").innerHTML=dungeonTeamBarHTML();
+ bindDungeonTeam($("#listTeam"),function(){renderList(kind)});
  var teamPower=S.team.reduce(function(a,id){return a+power(hero(id))},0);
  $("#listCards").innerHTML=(kind==="boss"?clanBossPanelHTML("pirate")+clanBossPanelHTML("kraken"):"")
-  +(kind==="arena"?arenaLeagueHTML():"")
+  +(kind==="arena"?arenaLaunchHTML():"")
   +(kind==="arena"&&typeof crossArenaHTML==="function"?crossArenaHTML():"")
   +(kind==="dungeon"?dungeonLaunchHTML()
     +DUNGEONS.map(function(d,di){return dungeonCardHTML(di,teamPower)}).join(""):"")
   +items.map(function(it,i){
-   var rec=recommendedPower(it.diff,kind==="boss");
-   var locked=kind==="arena"&&i!==arenaLeagueIdx();
-   var above=kind==="arena"&&i>arenaLeagueIdx();
-   return '<div class="panel shopcard"'+(locked?' style="opacity:.72"':"")+'><div class="ic">'+icImg(it.ic)+'</div><h3>'+it.n
-   +(kind==="arena"&&i===arenaLeagueIdx()?' <span style="color:#3fe0a0">· TA CATÉGORIE</span>':"")
-   +difficultyTag(teamPower,rec)+'</h3><p>'+it.d+'</p>'
-   +(kind==="arena"?dungeonOpponentHTML(it.id,it.diff,false,it.diff>1.3?4:3):"")
-   +'<p style="min-height:0;color:#ffd95e">Butin : '+it.loot+' · 8 énergie · Puissance conseillée : '+fmt(rec)+'</p>'
-   +(locked
-     ?'<button class="btn ghost" data-fight="'+i+'" aria-disabled="true">'
-      +(above?"🔒 Bloqué — atteins "+fmt(it.min)+" points pour la "+it.n:"✔ Ligue dépassée — ta catégorie est la "+ARENA[arenaLeagueIdx()].n)
-      +'</button>'
-     :'<button class="btn green" data-fight="'+i+'" >'+(kind==="arena"?"⚔️ Lancer le duel":"Combattre")+'</button>')
+   /* cartes ligues compactes : l'adversaire et le gros bouton
+      JOUER sont deja en haut de l'ecran, pas de long texte ici */
+   var cur=i===arenaLeagueIdx(),above=i>arenaLeagueIdx();
+   return '<div class="panel shopcard ar-card'+(cur?" ar-cur":"")+'">'
+   +'<h3>'+it.ic+' '+it.n+(cur?' <span style="color:#3fe0a0">· TA CATÉGORIE</span>':"")+'</h3>'
+   +'<p>'+(cur?'Ton duel est prêt en haut de l\'écran 👆'
+     :above?'🔒 À partir de '+fmt(it.min)+' points'
+     :'✔ Ligue dépassée')+' · Butin '+it.loot+'</p>'
+   +(cur?""
+     :'<button type="button" class="btn ghost dg-lockbtn" data-fight="'+i+'" aria-disabled="true">'
+      +(above?"🔒 "+fmt(it.min)+" points pour la "+it.n:"✔ Dépassée")+'</button>')
    +'</div>'}).join("");
  if(kind==="boss")bindClanBossPanel();
  $$("#listCards [data-fight]").forEach(function(b){b.onclick=function(){
@@ -24769,9 +24825,22 @@ function renderList(kind){
      :"✔ Tu as dépassé la "+it.n+" : ton arène, c'est la "+cur.n+" maintenant !");
     sfx("select");return;
    }
-   var opp=kind==="arena"?dungeonOpponent(it.id,it.diff,false):null;
-   startBattle({kind:kind,item:it,diff:it.diff,boss:kind==="boss",bossKind:it.bossKind,
-    title:it.n+(opp?" — vs ["+opp.clan+"] "+opp.name:"")});
+   if(b.dataset.arLaunching)return;
+   b.dataset.arLaunching="1";b.disabled=true;
+   var oldTxt=b.textContent;b.textContent="⚔️ Lancement du duel…";
+   sfx("select");
+   setTimeout(function(){
+    var opp=kind==="arena"?dungeonOpponent(it.id,it.diff,false):null;
+    startBattle({kind:kind,item:it,diff:it.diff,boss:kind==="boss",bossKind:it.bossKind,
+     title:it.n+(opp?" — vs ["+opp.clan+"] "+opp.name:"")});
+    var tries=0;
+    (function check(){
+     var bt=document.getElementById("battle");
+     if(bt&&bt.classList.contains("on"))return;
+     if(window.DTBattleWaiting&&++tries<60){setTimeout(check,300);return}
+     delete b.dataset.arLaunching;b.disabled=false;b.textContent=oldTxt;
+    })();
+   },60);
  }});
  var CROSS_FIGHTS=[
   {id:"x1",ic:"🌊",n:"Champion du Lagon Royal (S2)",diff:1.6,trophies:60},
@@ -24819,7 +24888,7 @@ function renderList(kind){
       setTimeout(check,300);return;
      }
      delete b.dataset.dgLaunching;b.disabled=false;
-     b.textContent="⚔️ Lancer le donjon";
+     b.textContent="⚔️ JOUER LE DONJON";
     })();
    },60);
  }});
