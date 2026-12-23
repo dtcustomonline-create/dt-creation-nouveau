@@ -1688,7 +1688,7 @@ function castleBonusHTML(sk){
 }
 function ownCastleArt(){
  var sk=typeof CASTLE_SKINS!=="undefined"?castleSkinOn():null;
- return sk?sk.img:buildingArt("castle",S.castle||1);
+ return sk?sk.img:(isDarkFaction()?"assets/buildings/castle-noir.webp":"assets/city-castle.png");
 }
 
 /* ===== DÉCO RELIEF 3D des skins avatar / écriteau / tchat =====
@@ -2806,7 +2806,7 @@ function musicTrack(){var mh=null;try{mh=mainHero()}catch(e){}
  return dark?{src:"assets/district-noir-dark-electro-rock.mp3",name:"District Tropical Dark Electro Rock"}
             :{src:"assets/island-morning.mp3",name:"Island Morning"}}
 function isDarkFaction(){try{return heroFaction(mainHero())==="noir"}catch(e){return false}}
-function worldBgSrc(){return isDarkFaction()?"assets/bg-monde-noir-tres-plat.webp":"assets/bg-monde-tres-plat.webp"}
+function worldBgSrc(){return isDarkFaction()?"assets/bg-monde-noir-tres-plat.webp":"assets/bg-monde-ville.webp"}
 function cityBgSrc(){return isDarkFaction()?"assets/bg-ville-noir.webp":"assets/bg-ville-jeu.jpg"}
 function arenaBgSrc(){return isDarkFaction()?"assets/bg-arene-noir.webp":"assets/bg-arene.webp"}
 function mapBgSrc(){return isDarkFaction()?"assets/bg-monde-noir.webp":"assets/bg-carte.webp"}
@@ -2855,7 +2855,7 @@ function applyCityTheme(){
    t.style.backgroundImage="url("+worldBgSrc()+")";
   });
   var wmini=document.querySelector("#worldMini img");
-  var miniSrc=dark?"assets/bg-monde-noir-tres-plat.webp":"assets/bg-monde-tres-plat.webp";
+  var miniSrc=dark?"assets/bg-monde-noir-tres-plat.webp":"assets/bg-monde-ville.webp";
   if(wmini&&wmini.getAttribute("src")!==miniSrc)wmini.setAttribute("src",miniSrc);
   var st=$(".home-stage");
   if(st)st.setAttribute("aria-label",dark
@@ -12731,7 +12731,7 @@ function dist(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.sqrt(dx*dx+dy*dy)}
 function marchDur(a,b,fast){var d=dist(a,b);return Math.max(fast?1600:2600,Math.min(fast?5000:9000,d*(fast?0.1675:0.3325)))}
 
 /* ---------- construction + rendu de la carte ---------- */
-function castleArtFor(lvl){return buildingArt("castle",Math.max(1,Math.min(BUILDING_MAX,lvl)))}
+function castleArtFor(lvl){return isDarkFaction()?"assets/buildings/castle-noir.webp":"assets/city-castle.png"}
 function plateHTML(p){
  var c=clanOf(p.clan);
  var ava=p.me?avatarSrc():avaImg(p.avatar);
@@ -13342,13 +13342,14 @@ function renderWorldRoadsDecor(){
    if(typeof onWallBand==="function"&&onWallBand(p.x,p.y))continue;
    if(placed.some(function(q){return Math.hypot(q.x-p.x,q.y-p.y)<320}))continue;
    placed.push({x:p.x,y:p.y});
-   var w=Math.round(78+rnd()*46);
+   var w=Math.round(150+rnd()*90);
    decor+='<img decoding="async" src="assets/buildings/'+(rnd()<.62?"foret":"jardin")+'.webp" alt="" '
     +'style="left:'+p.x+'px;top:'+p.y+'px;width:'+w+'px">';
   }
  }
- Object.keys(CLANS).forEach(function(tag){scatter(hub(tag),3,900,2400)});
- scatter(FORT,3,1000,2200);
+ Object.keys(CLANS).forEach(function(tag){scatter(hub(tag),7,900,2600)});
+ scatter(ME,6,1000,2600);
+ scatter(FORT,6,1100,2400);
  decorEl.innerHTML=decor;
 }
 /* FLUIDITE : construction du DOM Monde decoupee en etapes.
@@ -13417,7 +13418,7 @@ function buildWorldDOMSteps(){
   +'<img decoding="async" class="fart" src="assets/buildings/forteresse-royale.png" alt="">'
   +'<span class="ready-dot" style="display:none">!</span><span class="zlock" style="top:26px;right:44px;font-size:15px;padding:3px 12px">🔒 Zone 3 · 4 portes</span><span class="wplate"></span></button>';
  WPLAYERS.concat([ME]).forEach(function(p){
-  var c=clanOf(p.clan),w=p.me?148+S.castle*6:92+p.lvl*5;
+  var c=clanOf(p.clan),w=p.me?215+S.castle*6:150+p.lvl*4;
   html+='<button class="wcastle'+(p.me?" me":"")+'" data-kind="'+(p.me?"me":"player")+'" data-id="'+p.id+'" '
    +'style="left:'+p.x+'px;top:'+p.y+'px;--cc:'+c.color+'" '
    +'aria-label="Château de '+escHtml(p.name)+', clan '+c.name+', niveau '+p.lvl+'">'
@@ -13519,9 +13520,9 @@ function refreshEntities(deferHeavy){
    img.style.filter=castleSkinOn()
     ?"drop-shadow(0 14px 16px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba("+castleSkinGlow()+",.8))"
     :"drop-shadow(0 14px 16px rgba(0,0,0,.6))";
-   img.style.width=(150+S.castle*5)+"px";
+   img.style.width=(215+S.castle*6)+"px";
    /* le dôme suit la taille du château quand il grandit, sans le cacher */
-   if(bub){var w2=150+S.castle*5;
+   if(bub){var w2=215+S.castle*6;
     bub.style.width=Math.round(w2*1.30)+"px";
     bub.style.height=Math.round(w2*1.16)+"px";
     bub.style.top=Math.round(-w2*.08)+"px"}
@@ -13825,7 +13826,7 @@ function drawWorldWalls(vw,vh,z){
     if(typeof onWallBand==="function"&&onWallBand(px,py))continue;
     if(gridBad(px,py,185))continue;
     var roll=rnd();
-    var dp={x:px,y:py,k:roll<.44?"tree":roll<.6?"palm":roll<.72?"bush":roll<.86?"rock":"flowers",
+    var dp={x:px,y:py,k:roll<.34?"tree":roll<.62?"palm":roll<.76?"bush":roll<.88?"rock":"flowers",
      s:.85+rnd()*.6,h:rnd()};
     decor.push(dp);
     var dk=Math.floor(px/600)+":"+Math.floor(py/600);
@@ -13848,7 +13849,7 @@ function drawWorldWalls(vw,vh,z){
     ||!isFlatLand(ppx+prx0*.65,ppy-pry0*.65)
     ||!isFlatLand(ppx-prx0*.65,ppy-pry0*.65))continue;
    patches.push({x:ppx,y:ppy,rx:prx0,ry:pry0,
-    c:rnd()<.42?"rgba(255,232,140,.27)":rnd()<.75?"rgba(18,92,34,.25)":"rgba(232,205,140,.23)"});
+    c:rnd()<.45?"rgba(244,214,140,.34)":rnd()<.72?"rgba(20,100,38,.28)":"rgba(238,205,140,.32)"});
   }
   var roads=[];
   function addRoad(a,b,strong){
@@ -13902,21 +13903,21 @@ function drawWorldWalls(vw,vh,z){
   ctx.save();ctx.translate(pp.x,pp.y);ctx.scale(1,pry/Math.max(1,prx));
   ctx.beginPath();ctx.arc(0,0,prx,0,Math.PI*2);ctx.fillStyle=pg;ctx.fill();ctx.restore();
  });
- var roadW=Math.max(1.8,Math.min(6,12*z));
+ var roadW=Math.max(2.4,Math.min(9,18*z));
  ctx.lineCap="round";
  TC.roads.forEach(function(rd){
   var a=screenOf(rd.a.x,rd.a.y),b=screenOf(rd.b.x,rd.b.y),c=screenOf(rd.c.x,rd.c.y);
   if(Math.max(a.x,b.x,c.x)<-60||Math.min(a.x,b.x,c.x)>vw+2*P+60
      ||Math.max(a.y,b.y,c.y)<-60||Math.min(a.y,b.y,c.y)>vh+2*P+60)return;
   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(c.x,c.y,b.x,b.y);
-  ctx.strokeStyle="rgba(110,84,46,.10)";
+  ctx.strokeStyle="rgba(120,88,44,.22)";
   ctx.lineWidth=roadW*(rd.strong?1.9:1.35);ctx.stroke();
   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(c.x,c.y,b.x,b.y);
-  ctx.strokeStyle=rd.strong?"rgba(230,202,148,.30)":"rgba(222,196,140,.19)";
+  ctx.strokeStyle=rd.strong?"rgba(238,210,150,.5)":"rgba(232,202,142,.36)";
   ctx.lineWidth=roadW*(rd.strong?1.15:.8);ctx.stroke();
  });
  if(z>0.085){
-  var u=Math.max(7,Math.min(34,52*Math.sqrt(z)));
+  var u=Math.max(9,Math.min(54,84*Math.sqrt(z)));
   var vx0=W.cam.x-(vw/2+P)/z,vx1=W.cam.x+(vw/2+P)/z;
   var vy0=W.cam.y-(vh/2+P)/z,vy1=W.cam.y+(vh/2+P)/z;
   var visDecor=[];
