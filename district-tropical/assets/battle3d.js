@@ -63,7 +63,7 @@ function moveStageLights(x){
 }
 function setStageX(x){stageX=x;moveStageLights(x)}
 var backTexCache={};
-function factionBackUrl(){return darkFaction?"assets/decors/battle-nuit.webp?v=20261223w":"assets/decors/battle-ville.webp?v=20261223w"}
+function factionBackUrl(){return darkFaction?"assets/decors/battle-nuit.webp?v=20261223y":"assets/decors/battle-ville.webp?v=20261223y"}
 /* Fond de l'arène = fond du LIEU : plage -> fond plage, marché -> fond
    marché, jungle -> fond jungle... (jamais un fond générique en campagne) */
 function setBackdrop(url){
@@ -71,17 +71,25 @@ function setBackdrop(url){
  if(backUrlCur===url&&backImgEl.getAttribute("src")===url){
   backEl.classList.add("on");updateBackdropTransform();return}
  backUrlCur=url;
- /* fond peint du lieu pose tout de suite (jamais de noir vide
-    en attendant un onload) : le navigateur l'affiche des que
-    les octets arrivent, le degrade tropical couvre l'attente */
- backEl.style.backgroundImage="url("+url+")";
+ /* fond peint du lieu pose tout de suite, JAMAIS un uni
+    turquoise : degrade tropical peint sous l'image, et si le
+    .webp du lieu n'existe pas encore sur l'hebergeur (404 en
+    attendant le .b64 HD), on montre tout de suite un vrai
+    decor tropical deja en ligne, remplace des que le HD arrive */
+ backEl.style.backgroundImage="url("+url+"),"
+  +"linear-gradient(180deg,#f7b267 0%,#7fd4c9 45%,#2e7d6b 72%,#e9cd96 100%)";
+ backImgEl.onerror=function(){
+  if(backUrlCur!==url)return;
+  backImgEl.onerror=null;
+  backImgEl.src="assets/decors/battle-jungle.webp?v=20261223y";
+ };
  backImgEl.src=url;
  /* fond HD : sur GitHub les images binaires ne passent pas,
     la version haute definition voyage en .b64 a cote (comme
     les modeles 3D) ; si elle existe, elle remplace le fond */
  if(/decors\/battle-[a-z]+\.webp/.test(url)
   &&/(workers\.dev|github\.io)$/.test(location.hostname)){
-  var b64url=url.split("?")[0]+".b64?v=20261223w";
+  var b64url=url.split("?")[0]+".b64?v=20261223y";
   if(!backTexCache[b64url]){
    backTexCache[b64url]=fetch(b64url).then(function(r){
     if(!r.ok)throw 0;return r.text()}).then(function(txt){
@@ -91,7 +99,11 @@ function setBackdrop(url){
    }).catch(function(){return null});
   }
   backTexCache[b64url].then(function(blobUrl){
-   if(blobUrl&&backUrlCur===url)backImgEl.src=blobUrl;
+   if(blobUrl&&backUrlCur===url){
+    backImgEl.onerror=null;backImgEl.src=blobUrl;
+    backEl.style.backgroundImage="url("+blobUrl+"),"
+     +"linear-gradient(180deg,#f7b267 0%,#7fd4c9 45%,#2e7d6b 72%,#e9cd96 100%)";
+   }
   });
  }
  backEl.classList.add("on");
@@ -103,11 +115,27 @@ function setBackdrop(url){
 var backPreloadStarted=false;
 function preloadBackdrops(){
  if(backPreloadStarted)return;backPreloadStarted=true;
- [factionBackUrl(),"assets/decors/battle-chemin.webp?v=20261223w","assets/decors/battle-lagon.webp?v=20261223w",
-  "assets/decors/battle-jungle.webp?v=20261223w","assets/decors/battle-marche.webp?v=20261223w",
-  "assets/decors/battle-temple.webp?v=20261223w","assets/decors/battle-ville.webp?v=20261223w",
-  "assets/decors/battle-nuit.webp?v=20261223w","assets/decors/battle-palais.webp?v=20261223w"]
- .forEach(function(u,i){setTimeout(function(){var im=new Image();im.src=u},i*300)});
+ [factionBackUrl(),"assets/decors/battle-chemin.webp?v=20261223y","assets/decors/battle-lagon.webp?v=20261223y",
+  "assets/decors/battle-jungle.webp?v=20261223y","assets/decors/battle-marche.webp?v=20261223y",
+  "assets/decors/battle-temple.webp?v=20261223y","assets/decors/battle-ville.webp?v=20261223y",
+  "assets/decors/battle-nuit.webp?v=20261223y","assets/decors/battle-palais.webp?v=20261223y"]
+ .forEach(function(u,i){setTimeout(function(){
+   var im=new Image();im.src=u;
+   /* le HD .b64 aussi, en file douce : au premier combat le
+      decor de reference est deja la, aucun fond uni en attente */
+   if(/decors\/battle-[a-z]+\.webp/.test(u)
+    &&/(workers\.dev|github\.io)$/.test(location.hostname)){
+    var b64url=u.split("?")[0]+".b64?v=20261223y";
+    if(!backTexCache[b64url]){
+     backTexCache[b64url]=fetch(b64url).then(function(r){
+      if(!r.ok)throw 0;return r.text()}).then(function(txt){
+      var bin=atob(txt.replace(/\s/g,"")),bytes=new Uint8Array(bin.length);
+      for(var j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j);
+      return URL.createObjectURL(new Blob([bytes],{type:"image/webp"}));
+     }).catch(function(){return null});
+    }
+   }
+  },i*450)});
 }
 function setFactionDark(d){
  d=!!d;if(d===darkFaction&&scene&&scene.userData.arena&&scene.userData.arena.userData.backMats.length)return;
@@ -954,10 +982,13 @@ var SPRITE_H={s2f:2.55,koko:2.5,fifi:2.6,momo:2.45,thai:2.9,djindy:2.55,alybaby:
 var texCache={};
 function loadSpriteTex(kind){
  if(texCache[kind])return texCache[kind];
- var t=new THREE.TextureLoader().load("assets/sprites/"+kind+".png",
-  function(tex){tex.needsUpdate=true},undefined,
-  function(){delete texCache[kind];
-   setTimeout(function(){loadSpriteTex(kind)},900)});
+ var t=new THREE.Texture();
+ t.colorSpace=THREE.SRGBColorSpace;
+ (function loadTry(n){
+  new THREE.ImageLoader().load("assets/sprites/"+kind+".png",
+   function(img){t.image=img;t.needsUpdate=true},undefined,
+   function(){if(n<6)setTimeout(function(){loadTry(n+1)},700*(n+1))});
+ })(0);
  t.colorSpace=THREE.SRGBColorSpace;
  t.anisotropy=renderer?Math.min(16,renderer.capabilities.getMaxAnisotropy()):4;
  t.userData.shared=true;texCache[kind]=t;return t;
@@ -2568,7 +2599,7 @@ function defaultCam(){
   look:new THREE.Vector3(stageX+.2,1.55,-.4),fov:52};
  if(mode==="square")return{pos:new THREE.Vector3(stageX-3.0,4.3,14.6),
   look:new THREE.Vector3(stageX+.25,1.6,-.5),fov:47};
- return{pos:new THREE.Vector3(stageX-3.6,4.5,15.6),
+ return{pos:new THREE.Vector3(stageX-3.6,4.5,16.6),
   look:new THREE.Vector3(stageX+.3,1.6,-.55),fov:44};
 }
 function setCam(pos,look,dur){
@@ -2584,11 +2615,13 @@ function camClose(u,dur){
  var side=u.side==="hero"?1:-1;
  var rel=p.x-stageX; /* position dans l'étape, pas sur tout le chemin */
  if(layoutMode()==="portrait"){
-  return setCam(new THREE.Vector3(stageX+rel*.42+side*.55-1.2,3.2,11.6),
-   new THREE.Vector3(stageX+rel*.82,1.6,p.z),dur||.6);
+  /* recule et vise vers le centre : heros ET ennemis restent
+     entiers dans le cadre portrait, aucun coupe au bord */
+  return setCam(new THREE.Vector3(stageX+rel*.3+side*.4-.8,3.6,14.2),
+   new THREE.Vector3(stageX+rel*.38,1.55,p.z*.5),dur||.6);
  }
- return setCam(new THREE.Vector3(stageX+rel*.4+side*.9-1.5,3.2,8.9),
-  new THREE.Vector3(stageX+rel*.82,1.68,p.z),dur||.6);
+ return setCam(new THREE.Vector3(stageX+rel*.38+side*.9-1.5,3.3,10.4),
+  new THREE.Vector3(stageX+rel*.7,1.68,p.z),dur||.6);
 }
 
 /* ---------- unités ---------- */
@@ -2611,10 +2644,10 @@ function formationSlots(side,count,mode){
   if(count<=1)slots=[[2.7*spread,0]];
   else if(count===2)slots=hero?[[4.1*spread,1.8],[1.8*spread,-2.0]]
                                :[[1.8*spread,1.8],[4.1*spread,-2.0]];
-  else if(count===3)slots=hero?[[4.0*spread,1.9],[2.1*spread,.05],[3.15*spread,-1.9]]
-                               :[[2.1*spread,1.9],[4.0*spread,.05],[3.15*spread,-1.9]];
-  else slots=hero?[[4.15*spread,2.35],[2.3*spread,.8],[3.4*spread,-.9],[1.3*spread,-2.35]]
-                  :[[2.3*spread,2.35],[4.15*spread,.8],[1.3*spread,-.9],[3.4*spread,-2.35]];
+  else if(count===3)slots=hero?[[4.9*spread,2.6],[1.6*spread,.15],[3.1*spread,-2.6]]
+                               :[[1.6*spread,2.6],[4.9*spread,.15],[3.1*spread,-2.6]];
+  else slots=hero?[[4.6*spread,2.5],[2.15*spread,.85],[3.7*spread,-.95],[1.35*spread,-2.5]]
+                  :[[2.15*spread,2.5],[4.6*spread,.85],[1.35*spread,-.95],[3.7*spread,-2.5]];
  }
  return slots.map(function(s){return[sign*s[0],s[1]]});
 }
@@ -2635,7 +2668,7 @@ function layoutUnits(snap){
    u.home=new THREE.Vector3(slot[0]+stageX,0,slot[1]);
    var base=u.rig.baseScale||1;
    var sc=unitScale(u,mode)*(1+slot[1]*.05); /* echelle perspective : devant plus grand, derriere plus petit */
-   var maxW=mode==="portrait"?2.35:3.1;
+   var maxW=mode==="portrait"?2.35:2.7;
    if(u.rig.w&&u.rig.w*sc>maxW)sc=maxW/u.rig.w;
    u.rig.root.scale.setScalar(base*sc);
    if(snap&&!u._posing){
@@ -4225,14 +4258,14 @@ function updateUnits(dt){
     var ly=Math.round(Math.max(48,Math.min(window.innerHeight-8,p.y)));
     /* plaques qui se touchent (deux ennemis cote a cote) : la
        seconde monte d'un cran, les deux noms restent lisibles */
-    for(var guard=0;guard<4;guard++){
+    for(var guard=0;guard<3;guard++){
      var clash=false;
      for(var pi=0;pi<placedLabels.length;pi++){
       var pl=placedLabels[pi];
-      if(Math.abs(pl.x-lx)<pl.half+half-4&&Math.abs(pl.y-ly)<56){clash=true;break}
+      if(Math.abs(pl.x-lx)<pl.half+half-10&&Math.abs(pl.y-ly)<40){clash=true;break}
      }
-     if(!clash||ly<=104)break;
-     ly-=56;
+     if(!clash||ly<=132)break;
+     ly-=38;
     }
     placedLabels.push({x:lx,y:ly,half:half});
     if(u.label._lx!==lx||u.label._ly!==ly){
