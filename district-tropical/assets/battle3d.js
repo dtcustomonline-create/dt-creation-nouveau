@@ -945,12 +945,14 @@ function resetFacing(u){
    vrais modèles GLB texturés
    (design d'origine, ~1,2-1,6 Mo, hauteur 1, pieds y=0, face +Z,
    sans squelette dans le fichier). Squelette procédural ajouté
-   ici : poids de peau calculés par zones (bras gauche/droit,
-   jambes, torse, tête) une seule fois au chargement, déformation
-   des sommets dans le shader (7 os : bassin, torse, tête, bras
-   droit/gauche, jambe droite/gauche). Les bras bougent vraiment :
-   marche bras/jambes en balancier, frappe du bras signature,
-   compétence bras levés, victoire bras en l'air, idle vivant.
+   ici : poids de peau calculés par zones une seule fois au
+   chargement, déformation des sommets dans le shader (13 os :
+   bassin, torse, tête, bras + avant-bras droit/gauche, cuisse
+   + tibia + pied droit/gauche). Démarche humaine : vrais pas
+   alternés synchronisés à la distance parcourue (aucun
+   glissement), genoux et chevilles articulés, bras en
+   opposition avec coudes souples, bassin et épaules en
+   contre-rotation, transfert de poids, tête qui vise la cible.
    Léger mobile : aucun calcul CPU par sommet, géométrie et
    textures partagées entre combats, chargement en file
    séquentielle pendant le préchauffage, sprite peint affiché en
@@ -1013,18 +1015,25 @@ function sstep(a,b,x){
  var k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k);
 }
 /* poids de peau par zones, fondu doux aux articulations pour ne
-   jamais déchirer le maillage : épaules, hanches, cou, taille.
+   jamais déchirer le maillage : épaules, coudes, hanches,
+   genoux, chevilles, cou, taille.
    Os : 0 bassin, 1 torse, 2 tête, 3 bras droit, 4 bras gauche,
-   5 jambe droite, 6 jambe gauche. Stockés en octets normalisés
+   5 cuisse droite, 6 cuisse gauche, 7 avant-bras droit,
+   8 avant-bras gauche, 9 tibia droit, 10 tibia gauche,
+   11 pied droit, 12 pied gauche. Stockés en octets normalisés
    (léger), calculés une fois sur la géométrie partagée. */
+function kneeYOf(P){return P.hip*.54}
+function ankleYOf(P){return Math.min(.08,P.hip*.2)}
 function computeSkinWeights(kind,mesh){
  var geo=mesh.geometry,P=SKIN_PARAMS[kind];
  if(!geo||!P||geo.userData.heroSkinned)return;
  geo.userData.heroSkinned=true;
  var pos=geo.attributes.position,n=pos.count;
- var w0=new Uint8Array(n*4),w1=new Uint8Array(n*4);
+ var w0=new Uint8Array(n*4),w1=new Uint8Array(n*4),
+  w2=new Uint8Array(n*4),w3=new Uint8Array(n*4);
  mesh.updateMatrix();
- var v=new THREE.Vector3(),w=[0,0,0,0,0,0,0];
+ var v=new THREE.Vector3(),w=new Array(13);
+ var kneeY=kneeYOf(P),ankleY=ankleYOf(P);
  for(var i=0;i<n;i++){
   v.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrix);
   var x=v.x,y=v.y,z=v.z,ax=Math.abs(x);
@@ -1055,19 +1064,37 @@ function computeSkinWeights(kind,mesh){
   var legL=legTot*sstep(-.035,.035,x),legR=legTot-legL;
   var rem=Math.max(0,1-head-armR-armL-legR-legL);
   var torso=rem*sstep(P.waist-.07,P.waist+.09,y);
-  w[0]=rem-torso;w[1]=torso;w[2]=head;w[3]=armR;w[4]=armL;
-  w[5]=legR;w[6]=legL;
-  var sum=0,j;for(j=0;j<7;j++)sum+=w[j];
+  /* coude : l'avant-bras commence à mi-distance de l'épaule,
+     la main et son accessoire le suivent entièrement */
+  var dR=Math.hypot(x+P.shoulderX,y-P.shoulderY,z),
+   dL=Math.hypot(x-P.shoulderX,y-P.shoulderY,z);
+  var foreR=armR*sstep(.14,.27,dR)*.94,
+   foreL=armL*sstep(.14,.27,dL)*.94;
+  /* genou et cheville : la jambe se plie au genou pendant le
+     balancement, le pied pousse et se relève à la cheville */
+  var shinF=1-sstep(kneeY-.04,kneeY+.04,y),
+   footF=1-sstep(ankleY-.022,ankleY+.028,y);
+  w[0]=rem-torso;w[1]=torso;w[2]=head;
+  w[3]=armR-foreR;w[4]=armL-foreL;
+  w[5]=legR*(1-shinF);w[6]=legL*(1-shinF);
+  w[7]=foreR;w[8]=foreL;
+  w[9]=legR*shinF*(1-footF);w[10]=legL*shinF*(1-footF);
+  w[11]=legR*shinF*footF;w[12]=legL*shinF*footF;
+  var sum=0,j;for(j=0;j<13;j++)sum+=w[j];
   if(sum<=0){w[0]=1;sum=1}
-  var q=[0,0,0,0,0,0,0],qs=0,big=0;
-  for(j=0;j<7;j++){q[j]=Math.round(w[j]/sum*255);qs+=q[j];
+  var q=new Array(13),qs=0,big=0;
+  for(j=0;j<13;j++){q[j]=Math.round(w[j]/sum*255);qs+=q[j];
    if(q[j]>q[big])big=j}
   q[big]+=255-qs;
   w0[i*4]=q[0];w0[i*4+1]=q[1];w0[i*4+2]=q[2];w0[i*4+3]=q[3];
-  w1[i*4]=q[4];w1[i*4+1]=q[5];w1[i*4+2]=q[6];w1[i*4+3]=0;
+  w1[i*4]=q[4];w1[i*4+1]=q[5];w1[i*4+2]=q[6];w1[i*4+3]=q[7];
+  w2[i*4]=q[8];w2[i*4+1]=q[9];w2[i*4+2]=q[10];w2[i*4+3]=q[11];
+  w3[i*4]=q[12];w3[i*4+1]=0;w3[i*4+2]=0;w3[i*4+3]=0;
  }
  geo.setAttribute("aSkinW0",new THREE.Uint8BufferAttribute(w0,4,true));
  geo.setAttribute("aSkinW1",new THREE.Uint8BufferAttribute(w1,4,true));
+ geo.setAttribute("aSkinW2",new THREE.Uint8BufferAttribute(w2,4,true));
+ geo.setAttribute("aSkinW3",new THREE.Uint8BufferAttribute(w3,4,true));
 }
 /* déformation dans le shader : le matériau texturé d'origine est
    conservé, on remplace seulement position et normale. Les os
@@ -1080,12 +1107,16 @@ function skinShader(mat,rig,toModel,fromModel){
   shader.uniforms.uFromModel={value:fromModel};
   shader.vertexShader=
    "attribute vec4 aSkinW0;\nattribute vec4 aSkinW1;\n"
-   +"uniform mat4 uBones[7];\nuniform mat4 uToModel;\n"
+   +"attribute vec4 aSkinW2;\nattribute vec4 aSkinW3;\n"
+   +"uniform mat4 uBones[13];\nuniform mat4 uToModel;\n"
    +"uniform mat4 uFromModel;\n"
    +"mat4 heroSkinMat(){return aSkinW0.x*uBones[0]"
    +"+aSkinW0.y*uBones[1]+aSkinW0.z*uBones[2]+aSkinW0.w*uBones[3]"
    +"+aSkinW1.x*uBones[4]+aSkinW1.y*uBones[5]"
-   +"+aSkinW1.z*uBones[6];}\n"
+   +"+aSkinW1.z*uBones[6]+aSkinW1.w*uBones[7]"
+   +"+aSkinW2.x*uBones[8]+aSkinW2.y*uBones[9]"
+   +"+aSkinW2.z*uBones[10]+aSkinW2.w*uBones[11]"
+   +"+aSkinW3.x*uBones[12];}\n"
    +shader.vertexShader
    .replace("#include <beginnormal_vertex>",
     "mat4 heroSkinM=heroSkinMat();\n"
@@ -1099,17 +1130,27 @@ function skinShader(mat,rig,toModel,fromModel){
     "vec3 transformed=(uFromModel*(heroSkinMat()"
     +"*(uToModel*vec4(position,1.0)))).xyz;");
  };
- mat.customProgramCacheKey=function(){return "districtHeroSkin1"};
+ mat.customProgramCacheKey=function(){return "districtHeroSkin2"};
 }
-/* poses : angles [x,y,z] par articulation. x négatif lève le
-   bras vers l'avant/le haut, z écarte le bras du corps. */
-var POSE_PARTS=["torso","head","armR","armL","legR","legL"];
-function neutralPose(){
- return{torso:[0,0,0],head:[0,0,0],armR:[0,0,0],armL:[0,0,0],
-  legR:[0,0,0],legL:[0,0,0]};
+/* poses : angles [x,y,z] par articulation + shift [x,y,z]
+   (transfert de poids latéral, bob vertical, élan avant, en
+   unités modèle). x négatif lève le bras vers l'avant/le haut,
+   z écarte le bras du corps ; cuisse x positif = jambe en
+   arrière, tibia x positif = genou plié, pied x positif =
+   pointe poussée au sol. */
+var POSE_PARTS=["pelvis","torso","head","armR","armL","foreR",
+ "foreL","legR","legL","shinR","shinL","footR","footL"];
+function blankPose(){
+ var o={shift:[0,0,0]};
+ POSE_PARTS.forEach(function(k){o[k]=[0,0,0]});
+ return o;
 }
+function neutralPose(){return blankPose()}
 function clonePose(p){
- var o={};POSE_PARTS.forEach(function(k){o[k]=p[k].slice()});return o;
+ var o=blankPose();
+ POSE_PARTS.forEach(function(k){if(p[k])o[k]=p[k].slice()});
+ if(p.shift)o.shift=p.shift.slice();
+ return o;
 }
 /* FLUIDITE : poses sans allocation (avant, chaque image creait
    des objets/tableaux pour chaque heros : micro-gels du ramasse-
@@ -1119,10 +1160,11 @@ function setPose(rig,p){
   var k=POSE_PARTS[i],src=p[k],dst=rig.pose[k];
   dst[0]=src?src[0]:0;dst[1]=src?src[1]:0;dst[2]=src?src[2]:0;
  }
+ var sh=p.shift,ds=rig.pose.shift;
+ ds[0]=sh?sh[0]:0;ds[1]=sh?sh[1]:0;ds[2]=sh?sh[2]:0;
  updateSkin(rig);
 }
-var _lerpPose={torso:[0,0,0],head:[0,0,0],armR:[0,0,0],
- armL:[0,0,0],legR:[0,0,0],legL:[0,0,0]};
+var _lerpPose=blankPose();
 function lerpPose(rig,a,b,k){
  for(var i=0;i<POSE_PARTS.length;i++){
   var part=POSE_PARTS[i],A=a[part],B=b[part],o=_lerpPose[part];
@@ -1130,6 +1172,9 @@ function lerpPose(rig,a,b,k){
   o[1]=(A?A[1]:0)+((B?B[1]:0)-(A?A[1]:0))*k;
   o[2]=(A?A[2]:0)+((B?B[2]:0)-(A?A[2]:0))*k;
  }
+ var sa=a.shift,sb=b.shift,so=_lerpPose.shift;
+ for(var j=0;j<3;j++)
+  so[j]=(sa?sa[j]:0)+((sb?sb[j]:0)-(sa?sa[j]:0))*k;
  setPose(rig,_lerpPose);
 }
 var _skinQ=new THREE.Quaternion(),_skinE=new THREE.Euler(),
@@ -1145,53 +1190,178 @@ function pivotMat(px,py,pz,e,out){
 function updateSkin(rig){
  if(!rig.skinBones)return;
  var P=rig.skinParams,p=rig.pose,b=rig.skinBones;
- b[0].identity();
- pivotMat(0,P.waist,0,p.torso,b[1]);
- /* tête et bras héritent du torse : les épaules suivent le twist */
+ /* bassin : rotation + transfert de poids, tout le corps suit */
+ pivotMat(0,P.hip,0,p.pelvis,b[0]);
+ b[0].elements[12]+=p.shift[0];
+ b[0].elements[13]+=p.shift[1];
+ b[0].elements[14]+=p.shift[2];
+ /* torse sur le bassin, tête et bras héritent du torse :
+    les épaules suivent le twist, en contre-rotation du bassin */
+ pivotMat(0,P.waist,0,p.torso,_skinM);
+ b[1].multiplyMatrices(b[0],_skinM);
  pivotMat(0,P.neck,0,p.head,_skinM);
  b[2].multiplyMatrices(b[1],_skinM);
  pivotMat(-P.shoulderX,P.shoulderY,0,p.armR,_skinM);
  b[3].multiplyMatrices(b[1],_skinM);
  pivotMat(P.shoulderX,P.shoulderY,0,p.armL,_skinM);
  b[4].multiplyMatrices(b[1],_skinM);
- pivotMat(-P.hipX,P.hip,0,p.legR,b[5]);
- pivotMat(P.hipX,P.hip,0,p.legL,b[6]);
+ /* avant-bras : flexion du coude en plus de l'épaule, le
+    fondu de poids à mi-bras place le pli au bon endroit même
+    quand le modèle tient son accessoire à deux mains */
+ pivotMat(-P.shoulderX,P.shoulderY,0,p.foreR,_skinM);
+ b[7].multiplyMatrices(b[3],_skinM);
+ pivotMat(P.shoulderX,P.shoulderY,0,p.foreL,_skinM);
+ b[8].multiplyMatrices(b[4],_skinM);
+ /* jambes : cuisse sur le bassin, tibia au genou, pied à la
+    cheville — chaîne complète, jamais un pendule rigide */
+ pivotMat(-P.hipX,P.hip,0,p.legR,_skinM);
+ b[5].multiplyMatrices(b[0],_skinM);
+ pivotMat(P.hipX,P.hip,0,p.legL,_skinM);
+ b[6].multiplyMatrices(b[0],_skinM);
+ pivotMat(-P.hipX,kneeYOf(P),0,p.shinR,_skinM);
+ b[9].multiplyMatrices(b[5],_skinM);
+ pivotMat(P.hipX,kneeYOf(P),0,p.shinL,_skinM);
+ b[10].multiplyMatrices(b[6],_skinM);
+ pivotMat(-P.hipX,ankleYOf(P),0,p.footR,_skinM);
+ b[11].multiplyMatrices(b[9],_skinM);
+ pivotMat(P.hipX,ankleYOf(P),0,p.footL,_skinM);
+ b[12].multiplyMatrices(b[10],_skinM);
 }
-/* marche/course : jambes en balancier, bras en opposition,
-   torse qui pivote, tête en contre-rotation. Momo porte son
-   clavier à deux mains : ses bras balancent ensemble. */
-var _walkPose={torso:[0,0,0],head:[0,0,0],armR:[0,0,0],
- armL:[0,0,0],legR:[0,0,0],legL:[0,0,0]};
+/* DÉMARCHE HUMAINE (demande Johan : fini l'aspect image qui
+   glisse). Cycle complet : pose du talon, appui, poussée de la
+   pointe, balancement jambe pliée au genou, cheville qui se
+   relève pour ne pas accrocher le sol. Bras en opposition des
+   jambes, coudes qui se plient quand le bras avance, bassin et
+   épaules en contre-rotation, poids transféré sur la jambe
+   d'appui, tête stable qui vise devant. amp 1 = marche,
+   1,3 = course (penché, genoux hauts, coudes serrés).
+   phase 0 = jambe droite verticale en plein appui. */
+var _walkPose=blankPose();
 function walkPose(kind,phase,amp){
  var P=SKIN_PARAMS[kind]||SKIN_PARAMS.s2f;
- var s=Math.sin(phase),c=Math.cos(phase),a=amp||1;
- var armA=P.walkArm*a,o=_walkPose;
- o.torso[0]=.1*a;o.torso[1]=s*.15*a;o.torso[2]=s*.035*a;
- o.head[0]=-.04*a;o.head[1]=-s*.09*a;o.head[2]=0;
- o.armR[0]=-s*armA;o.armR[1]=0;o.armR[2]=-.07-.03*c;
- o.armL[0]=kind==="momo"?-s*armA:s*armA;o.armL[1]=0;
- o.armL[2]=.07+.03*c;
- o.legR[0]=s*.72*a;o.legR[1]=0;o.legR[2]=-.03;
- o.legL[0]=-s*.72*a;o.legL[1]=0;o.legL[2]=.03;
+ var a=amp||1,s=Math.sin(phase),c=Math.cos(phase);
+ var run=sstep(1.02,1.3,a);
+ var thigh=Math.min(.88,.52*a),o=_walkPose;
+ var lean=(.07+.13*run)*a;
+ var kneeAmp=(.85+.5*run)*Math.min(a,1.15);
+ var swingR=Math.pow(Math.max(0,-c),1.5),
+  swingL=Math.pow(Math.max(0,c),1.5);
+ o.pelvis[0]=lean*.35;o.pelvis[1]=-s*.11*a;
+ o.pelvis[2]=-c*.05*a;
+ o.torso[0]=lean;o.torso[1]=s*.14*a;o.torso[2]=c*.032*a;
+ o.head[0]=-lean*.55+Math.sin(phase*2)*.025*a;
+ o.head[1]=-s*.07*a;o.head[2]=c*.018*a;
+ var armA=P.walkArm*a;
+ o.armR[0]=-s*armA-.06*a;o.armR[1]=-Math.max(0,s)*.1*a;
+ o.armR[2]=-.07-.035*c*a;
+ o.armL[0]=(kind==="momo"?-s:s)*armA-.06*a;
+ o.armL[1]=Math.max(0,-s)*.1*a;o.armL[2]=.07+.035*c*a;
+ /* coudes : pliés davantage quand le bras part devant, serrés
+    en course ; accessoires à deux mains = coudes plus calmes */
+ var foreAmp=kind==="momo"?.5:kind==="thai"?.6
+  :(kind==="djindy"||kind==="alybaby")?.72:1;
+ o.foreR[0]=-(.3+.4*Math.max(0,s)+.3*run)*a*foreAmp;
+ o.foreR[1]=0;o.foreR[2]=-.04*a;
+ o.foreL[0]=-(.3+.4*Math.max(0,kind==="momo"?s:-s)
+  +.3*run)*a*foreAmp;
+ o.foreL[1]=0;o.foreL[2]=.04*a;
+ o.legR[0]=s*thigh;o.legR[1]=-.04;o.legR[2]=-.025;
+ o.legL[0]=-s*thigh;o.legL[1]=.04;o.legL[2]=.025;
+ o.shinR[0]=.08*a+kneeAmp*swingR;o.shinR[1]=0;o.shinR[2]=0;
+ o.shinL[0]=.08*a+kneeAmp*swingL;o.shinL[1]=0;o.shinL[2]=0;
+ /* chevilles : poussée pointe au décollage, pointe relevée
+    pendant le balancement, talon qui se pose en douceur */
+ o.footR[0]=a*(.42*Math.pow(Math.max(0,s),3)
+  -.24*swingR-.1*Math.pow(Math.max(0,-s),2));
+ o.footR[1]=0;o.footR[2]=0;
+ o.footL[0]=a*(.42*Math.pow(Math.max(0,-s),3)
+  -.24*swingL-.1*Math.pow(Math.max(0,s),2));
+ o.footL[1]=0;o.footL[2]=0;
+ /* transfert de poids sur la jambe d'appui + bob vertical
+    deux fois par cycle, jamais de rebond de statue */
+ o.shift[0]=-.028*a*c;
+ o.shift[1]=(-.042-.012*run)*a+.03*a*Math.abs(c);
+ o.shift[2]=0;
  return o;
 }
-/* idle vivant : respiration du torse, bras qui balancent,
-   tête qui regarde, léger transfert de poids sur les jambes */
-var _idlePose={torso:[0,0,0],head:[0,0,0],armR:[0,0,0],
- armL:[0,0,0],legR:[0,0,0],legL:[0,0,0]};
+/* longueur d'un cycle complet (deux pas) en unités du monde,
+   d'après la vraie longueur de jambe du héros : la phase des
+   pas avance avec la distance parcourue, le pied d'appui reste
+   donc planté au sol au lieu de patiner */
+function gaitCycle(u,amp){
+ var P=SKIN_PARAMS[u.kind];
+ var leg=(u.rig.h||2.5)*(P?P.hip:.42)*(u.rig.root.scale.x||1);
+ var thigh=Math.min(.88,.52*(amp||1));
+ return Math.max(.8,4*leg*Math.sin(thigh));
+}
+function gaitTracker(u,offset){
+ return{ph:offset||0,x:null,z:null,
+  step:function(amp){
+   var p=u.rig.root.position;
+   if(this.x!==null){
+    var d=Math.hypot(p.x-this.x,p.z-this.z);
+    this.ph+=d/gaitCycle(u,amp)*Math.PI*2;
+   }
+   this.x=p.x;this.z=p.z;return this.ph;
+  }};
+}
+/* idle vivant, pieds plantés : respiration, poids qui passe
+   d'une jambe à l'autre, genou qui se relâche, bras souples,
+   tête qui regarde. Actif = garde de boxeur : appuis fléchis,
+   petit rebond sur les pointes, poings levés, menton rentré. */
+var _idlePose=blankPose();
 function idlePose(kind,t,active){
- var s=Math.sin(t),s2=Math.sin(t*.55),br=Math.sin(t*1.5);
- var amp=active?1.35:1;
- var armR=(active?-.28:0)+s*.2*amp,o=_idlePose;
- o.torso[0]=br*.035-.01;o.torso[1]=s2*.07;
- o.torso[2]=Math.sin(t*.85)*.03;
- o.head[0]=Math.sin(t*.9)*.06;o.head[1]=Math.sin(t*.6)*.13;
- o.head[2]=Math.sin(t*.7)*.04;
- o.armR[0]=armR;o.armR[1]=0;o.armR[2]=-.06+Math.sin(t*.8)*.06*amp;
- o.armL[0]=kind==="momo"?armR*.92:(active?-.18:0)-s*.2*amp;
- o.armL[1]=0;o.armL[2]=.06-Math.sin(t*.8)*.06*amp;
- o.legR[0]=Math.sin(t*.5)*.035;o.legR[1]=0;o.legR[2]=-.015;
- o.legL[0]=-Math.sin(t*.5)*.035;o.legL[1]=0;o.legL[2]=.015;
+ var o=_idlePose,br=Math.sin(t*.75),
+  wt=Math.sin(t*.32),look=Math.sin(t*.42);
+ var foreAmp=kind==="momo"?.5:kind==="thai"?.6
+  :(kind==="djindy"||kind==="alybaby")?.72:1;
+ if(active){
+  var bounce=Math.sin(t*2.3);
+  o.pelvis[0]=.06;o.pelvis[1]=.1+wt*.03;o.pelvis[2]=wt*.02;
+  o.torso[0]=.13+br*.02;o.torso[1]=-.08+look*.04;
+  o.torso[2]=wt*.015;
+  o.head[0]=.05;o.head[1]=-.04+look*.06;o.head[2]=0;
+  o.armR[0]=-.62+bounce*.07;o.armR[1]=-.12;o.armR[2]=-.16;
+  o.armL[0]=-.45-bounce*.07;o.armL[1]=.12;o.armL[2]=.16;
+  o.foreR[0]=-.85*foreAmp;o.foreR[1]=0;o.foreR[2]=-.06;
+  o.foreL[0]=-.7*foreAmp;o.foreL[1]=0;o.foreL[2]=.06;
+  o.legR[0]=.24;o.legR[1]=-.05;o.legR[2]=-.06;
+  o.legL[0]=-.3;o.legL[1]=.05;o.legL[2]=.06;
+  o.shinR[0]=.34;o.shinR[1]=0;o.shinR[2]=0;
+  o.shinL[0]=.42;o.shinL[1]=0;o.shinL[2]=0;
+  o.footR[0]=.3+bounce*.08;o.footR[1]=0;o.footR[2]=0;
+  o.footL[0]=-.08;o.footL[1]=0;o.footL[2]=0;
+  o.shift[0]=wt*.012;
+  o.shift[1]=-.045+Math.abs(bounce)*.014;
+  o.shift[2]=.012;
+  return o;
+ }
+ o.pelvis[0]=br*.015;o.pelvis[1]=wt*.05;o.pelvis[2]=wt*.04;
+ o.torso[0]=br*.032-.01;o.torso[1]=-wt*.06+look*.03;
+ o.torso[2]=-wt*.025;
+ o.head[0]=Math.sin(t*.55)*.05-.01;
+ o.head[1]=look*.17;o.head[2]=Math.sin(t*.48)*.035;
+ var sway=Math.sin(t*.9);
+ o.armR[0]=sway*.13-.04;o.armR[1]=0;
+ o.armR[2]=-.06+Math.sin(t*.6)*.045;
+ o.armL[0]=(kind==="momo"?sway:-sway)*.13-.04;o.armL[1]=0;
+ o.armL[2]=.06-Math.sin(t*.6)*.045;
+ o.foreR[0]=-(.2+.08*Math.max(0,sway))*foreAmp;
+ o.foreR[1]=0;o.foreR[2]=-.03;
+ o.foreL[0]=-(.2+.08*Math.max(0,-sway))*foreAmp;
+ o.foreL[1]=0;o.foreL[2]=.03;
+ /* appui relâché : le genou du côté sans poids se plie */
+ o.legR[0]=wt*.05;o.legR[1]=-.03;o.legR[2]=-.02;
+ o.legL[0]=-wt*.05;o.legL[1]=.03;o.legL[2]=.02;
+ o.shinR[0]=.05+.13*Math.max(0,-wt);
+ o.shinR[1]=0;o.shinR[2]=0;
+ o.shinL[0]=.05+.13*Math.max(0,wt);
+ o.shinL[1]=0;o.shinL[2]=0;
+ o.footR[0]=.06*Math.max(0,-wt);o.footR[1]=0;o.footR[2]=0;
+ o.footL[0]=.06*Math.max(0,wt);o.footL[1]=0;o.footL[2]=0;
+ o.shift[0]=wt*.032;
+ o.shift[1]=-.012+br*.006;
+ o.shift[2]=0;
  return o;
 }
 /* compétence / soin / zone : les deux bras levés au ciel,
@@ -1200,17 +1370,23 @@ function castPoseOf(kind){
  /* Thaï-Thaï a déjà ses 4 bras levés, baguettes en l'air :
     il se cambre et arme le grand roulement sur ses tambours */
  if(kind==="thai")return{
-  torso:[-.14,.12,0],head:[-.18,-.06,0],
+  pelvis:[-.06,-.1,0],torso:[-.14,.12,0],head:[-.18,-.06,0],
   armR:[-.62,-.12,-.34],armL:[-.5,.12,.34],
-  legR:[-.26,0,-.09],legL:[.22,0,.09]};
+  foreR:[-.5,0,-.1],foreL:[-.42,0,.1],
+  legR:[-.26,0,-.09],legL:[.22,0,.09],
+  shinR:[.3,0,0],shinL:[.2,0,0],footR:[.22,0,0],footL:[.1,0,0],
+  shift:[0,-.015,0]};
  var momo=kind==="momo";
  return{
-  torso:[-.13,.16,0],head:[-.2,-.08,0],
+  pelvis:[-.05,-.12,0],torso:[-.13,.16,0],head:[-.2,-.08,0],
   /* Momo lève son clavier au-dessus et derrière la tête :
      visage dégagé, smash encore plus grand ensuite */
   armR:[momo?-2.75:-2.4,-.15,momo?-.25:-.52],
   armL:[momo?-2.65:-2.2,.15,momo?.25:.52],
-  legR:[-.3,0,-.07],legL:[.24,0,.07]};
+  foreR:[momo?-.2:-.55,0,-.08],foreL:[momo?-.2:-.45,0,.08],
+  legR:[-.3,0,-.07],legL:[.24,0,.07],
+  shinR:[.34,0,0],shinL:[.22,0,0],
+  footR:[.26,0,0],footL:[.12,0,0],shift:[0,.008,0]};
 }
 /* lancer après l'armé : le bras signature fouette vers
    l'ennemi, torse vrillé dans le geste (Momo : smash clavier) */
@@ -1218,17 +1394,37 @@ function throwPoseOf(kind){
  /* Thaï-Thaï : les 4 baguettes s'abattent sur les tambours,
     torse penché dans le coup de tonnerre */
  if(kind==="thai")return{
-  torso:[.34,0,0],head:[.1,0,0],
+  pelvis:[.12,.14,0],torso:[.34,0,0],head:[.1,0,0],
   armR:[.72,0,-.1],armL:[.72,0,.1],
-  legR:[-.4,0,-.1],legL:[.32,0,.1]};
+  foreR:[.3,0,0],foreL:[.3,0,0],
+  legR:[-.4,0,-.1],legL:[.32,0,.1],
+  shinR:[.42,0,0],shinL:[.16,0,0],
+  footR:[-.06,0,0],footL:[.42,0,0],shift:[0,-.04,.045]};
  if(kind==="momo")return{
-  torso:[.38,0,0],head:[.12,0,0],
+  pelvis:[.12,.16,0],torso:[.38,0,0],head:[.12,0,0],
   armR:[.75,0,-.06],armL:[.75,0,.06],
-  legR:[-.42,0,-.08],legL:[.34,0,.08]};
+  foreR:[.22,0,0],foreL:[.22,0,0],
+  legR:[-.42,0,-.08],legL:[.34,0,.08],
+  shinR:[.46,0,0],shinL:[.18,0,0],
+  footR:[-.06,0,0],footL:[.44,0,0],shift:[0,-.045,.05]};
  return{
-  torso:[.24,.42,.06],head:[.06,-.22,0],
+  pelvis:[.1,.3,.04],torso:[.24,.42,.06],head:[.06,-.22,0],
   armR:[.6,.65,-.12],armL:[.35,-.25,.55],
-  legR:[-.45,0,-.08],legL:[.36,0,.09]};
+  foreR:[.38,0,0],foreL:[-.62,0,.1],
+  legR:[-.45,0,-.08],legL:[.36,0,.09],
+  shinR:[.48,0,0],shinL:[.16,0,0],
+  footR:[-.08,0,0],footL:[.46,0,0],shift:[0,-.04,.055]};
+}
+/* ramassé : le héros se tasse sur ses appuis avant de se
+   déployer, comme un humain qui charge son geste */
+function gatherPoseOf(kind){
+ return{
+  pelvis:[.14,.08,0],torso:[.22,-.1,0],head:[-.06,.05,0],
+  armR:[.42,-.1,-.2],armL:[.36,.1,.2],
+  foreR:[-.35,0,0],foreL:[-.3,0,0],
+  legR:[-.34,0,-.08],legL:[.28,0,.08],
+  shinR:[.52,0,0],shinL:[.4,0,0],
+  footR:[.18,0,0],footL:[.3,0,0],shift:[0,-.055,-.015]};
 }
 var modelCache={},modelPending={},modelFailed={};
 function loadHeroModel(kind){
@@ -1349,7 +1545,7 @@ function buildModelRig(kind,side){
  rig.skinParams=SKIN_PARAMS[kind]||SKIN_PARAMS.s2f;
  rig.pose=neutralPose();
  rig.skinBones=[];
- for(var bi=0;bi<7;bi++)rig.skinBones.push(new THREE.Matrix4());
+ for(var bi=0;bi<13;bi++)rig.skinBones.push(new THREE.Matrix4());
  rig.skinUniform={value:rig.skinBones};
  updateSkin(rig);
  rig.modelHolder=grp(rig.body,0,0,0);
@@ -2347,17 +2543,24 @@ function walkUnitsIn(list,fromRight,dur){
   /* héros 3D : il entre en marchant de profil, bras et jambes
      en balancier, puis se retourne face à l'adversaire */
   var travelFace=fromRight?-Math.PI/2:Math.PI/2;
+  var gait=gaitTracker(u,i*2.1);
   setTimeout(function(){
    if(!alive(token))return;
-   tw(dur||.78,function(k){
+   tw(dur||.95,function(k){
     u.rig.root.position.x=startX+(u.home.x-startX)*k;
     u.rig.root.position.z=u.home.z;
-    u.rig.body.position.y=Math.abs(Math.sin(k*Math.PI*5+i))*.075*(1-k*.35);
-    u.rig.body.rotation.z=Math.sin(k*Math.PI*5+i)*.025;
     if(u.rig.model3d){
-     var settle=sstep(.7,1,k);
+     /* vrais pas : la phase avance avec la distance, le pied
+        d'appui reste planté ; amplitude qui démarre et se pose
+        en douceur comme une vraie marche qui s'arrête */
+     u.rig.body.position.y=0;u.rig.body.rotation.z=0;
+     var settle=sstep(.72,1,k);
      u.rig.root.rotation.y=travelFace+(u.faceY-travelFace)*settle;
-     setPose(u.rig,walkPose(u.kind,k*Math.PI*5+i,1-k*.3));
+     var amp=.25+.75*Math.pow(Math.sin(Math.PI*Math.min(1,k*1.06)),.6);
+     setPose(u.rig,walkPose(u.kind,gait.step(1),amp));
+    }else{
+     u.rig.body.position.y=Math.abs(Math.sin(k*Math.PI*5+i))*.075*(1-k*.35);
+     u.rig.body.rotation.z=Math.sin(k*Math.PI*5+i)*.025;
     }
    },easeIO).then(function(){
     u.rig.root.position.set(u.home.x,0,u.home.z);
@@ -2387,8 +2590,8 @@ function setup(heroes,foes,clickCb,theme,decor){
  camPos=d.pos.clone();camLook=d.look.clone();
  camPosGoal=d.pos.clone();camLookGoal=d.look.clone();
  camera.fov=d.fov;camera.updateProjectionMatrix();
- walkUnitsIn(heroes,false,.82);
- walkUnitsIn(foes,true,.82);
+ walkUnitsIn(heroes,false,.95);
+ walkUnitsIn(foes,true,.95);
 }
 function advanceWave(heroes,foes,clickCb,progress){
  var token=curToken;onTargetClick=clickCb;
@@ -2409,35 +2612,44 @@ function advanceWave(heroes,foes,clickCb,progress){
   return{x:u.rig.root.position.x,z:u.rig.root.position.z};
  });
  var backStartProgress=stageProgress;
+ var heroGaits=heroes.map(function(u,i){return gaitTracker(u,i*2.1)});
+ var foeGaits=foes.map(function(u,i){return gaitTracker(u,i*2.1+1)});
  var camStart=camPosGoal.clone(),lookStart=camLookGoal.clone();
  var home=defaultCam();
  heroes.forEach(function(u){u._posing=true});
- return tw(1.05,function(k){
+ return tw(1.18,function(k){
   var e=easeIO(k);
   heroes.forEach(function(u,i){
    if(!u.alive)return;
    var travel=Math.sin(Math.min(1,e)*Math.PI)*2.15;
    u.rig.root.position.x=heroStarts[i].x+(u.home.x-heroStarts[i].x)*e+travel;
    u.rig.root.position.z=heroStarts[i].z+(u.home.z-heroStarts[i].z)*e;
-   u.rig.body.position.y=Math.abs(Math.sin(k*Math.PI*6+i))*.085;
-   u.rig.body.rotation.z=Math.sin(k*Math.PI*6+i)*.028;
    if(u.rig.model3d){
-    /* course vers la vague suivante, de profil, bras/jambes
-       en balancier, retour face adversaire à l'arrivée */
-    var settleH=sstep(.78,1,k);
+    /* course vers la vague suivante, de profil, pas calés sur
+       la distance, retour face adversaire à l'arrivée */
+    u.rig.body.position.y=0;u.rig.body.rotation.z=0;
+    var settleH=sstep(.8,1,k);
     u.rig.root.rotation.y=Math.PI/2+(u.faceY-Math.PI/2)*settleH;
-    setPose(u.rig,walkPose(u.kind,k*Math.PI*6+i,1.15-k*.35));
+    var ampH=.3+.9*Math.pow(Math.sin(Math.PI*Math.min(1,k*1.05)),.6);
+    setPose(u.rig,walkPose(u.kind,heroGaits[i].step(1.2),ampH));
+   }else{
+    u.rig.body.position.y=Math.abs(Math.sin(k*Math.PI*6+i))*.085;
+    u.rig.body.rotation.z=Math.sin(k*Math.PI*6+i)*.028;
    }
   });
   foes.forEach(function(u,i){
    var fk=Math.max(0,Math.min(1,(k-.28)/.72));
    u.rig.root.position.x=u.home.x+4.6*(1-easeIO(fk));
    u.rig.root.position.z=u.home.z;
-   u.rig.body.position.y=Math.abs(Math.sin(fk*Math.PI*5+i))*.07*(1-fk*.3);
    if(u.rig.model3d){
-    var settleF=sstep(.72,1,fk);
+    u.rig.body.position.y=0;u.rig.body.rotation.z=0;
+    var settleF=sstep(.74,1,fk);
     u.rig.root.rotation.y=-Math.PI/2+(u.faceY+Math.PI/2)*settleF;
-    setPose(u.rig,walkPose(u.kind,fk*Math.PI*5+i,1-fk*.3));
+    var ampF=fk<=0?0:.25+.75*Math.pow(
+     Math.sin(Math.PI*Math.min(1,fk*1.06)),.6);
+    setPose(u.rig,walkPose(u.kind,foeGaits[i].step(1),ampF));
+   }else{
+    u.rig.body.position.y=Math.abs(Math.sin(fk*Math.PI*5+i))*.07*(1-fk*.3);
    }
   });
   stageProgress=backStartProgress+(progress-backStartProgress)*e;
@@ -2534,9 +2746,14 @@ function hitReact(u,crit){
   if(skinHit&&u.alive){
    var e=Math.sin(k*Math.PI);
    setPose(rig,{
+    pelvis:[-.16*e,.2*e,.06*e],
     torso:[-.24*e,.28*e,.08*e],head:[-.32*e,.22*e,0],
     armR:[-1.15*e,-.3*e,-.75*e],armL:[-.95*e,.25*e,.75*e],
-    legR:[.32*e,0,-.05*e],legL:[-.26*e,0,.05*e]});
+    foreR:[-.7*e,0,-.15*e],foreL:[-.55*e,0,.15*e],
+    legR:[.38*e,0,-.05*e],legL:[-.3*e,0,.05*e],
+    shinR:[.55*e,0,0],shinL:[.34*e,0,0],
+    footR:[.34*e,0,0],footL:[-.1*e,0,0],
+    shift:[0,-.038*e,-.05*e]});
   }
  }).then(function(){
   if(skinHit&&u.alive){setPose(rig,neutralPose());u._posing=false}
@@ -2548,9 +2765,14 @@ function hitReact(u,crit){
     rig.body.rotation.x=-k*1.45;
     rig.body.position.y=-k*.12;
     if(rig.model3d)setPose(rig,{
-     torso:[-.1*k,0,0],head:[-.25*k,0,.15*k],
+     pelvis:[-.08*k,.1*k,0],torso:[-.1*k,0,0],
+     head:[-.25*k,0,.15*k],
      armR:[-2.5*k,0,-.85*k],armL:[-2.3*k,0,.85*k],
-     legR:[.25*k,0,-.18*k],legL:[-.15*k,0,.18*k]});
+     foreR:[-.5*k,0,0],foreL:[-.45*k,0,0],
+     legR:[.25*k,0,-.18*k],legL:[-.15*k,0,.18*k],
+     shinR:[.6*k,0,0],shinL:[.35*k,0,0],
+     footR:[.4*k,0,0],footL:[.25*k,0,0],
+     shift:[0,-.03*k,-.02*k]});
    },easeIn).then(function(){
     rig.body.traverse(function(m){
      if(m.isMesh&&m.material){m.material.transparent=true;m.material.opacity=.5}
@@ -2565,28 +2787,44 @@ function victoryPose(winners){
   var y0=u.rig.root.position.y;
   u._posing=true;
   setTimeout(function(){
-   tw(1.05,function(k){
-    u.rig.root.position.y=y0+Math.abs(Math.sin(k*Math.PI*2.4))*.34*(1-k*.35);
-    u.rig.body.rotation.z=Math.sin(k*Math.PI*2.4)*.035;
+   tw(1.25,function(k){
+    var jumpFrac=(k*2.2)%1;
+    u.rig.root.position.y=y0+(u.rig.model3d
+     ?4*jumpFrac*(1-jumpFrac)*.3*(1-k*.3)
+     :Math.abs(Math.sin(k*Math.PI*2.4))*.34*(1-k*.35));
+    u.rig.body.rotation.z=u.rig.model3d?0
+     :Math.sin(k*Math.PI*2.4)*.035;
     /* victoire du héros 3D : sauts, bras en l'air qui saluent,
        jambes qui kickent en alternance, tête levée */
     if(u.rig.model3d){
-     var ph=k*Math.PI*2.4,wave=Math.sin(ph*2),up=sstep(0,.18,k);
+     var ph=k*Math.PI*2.2,wave=Math.sin(ph*2),up=sstep(0,.18,k);
+     var air=Math.sin(jumpFrac*Math.PI),
+      crouch=Math.pow(1-air,2);
      var momo=u.kind==="momo";
      /* Thaï-Thaï célèbre en roulement de tambours : ses bras
         déjà levés battent l'air en alternance */
      var thai=u.kind==="thai";
      setPose(u.rig,{
-      torso:[-.09*up,Math.sin(ph)*.14,Math.sin(ph)*.07],
+      pelvis:[.1*crouch,Math.sin(ph)*.1,Math.sin(ph)*.05],
+      torso:[-.09*up+.16*crouch,Math.sin(ph)*.14,
+       Math.sin(ph)*.07],
       head:[-.18*up,Math.sin(ph*1.4)*.12,0],
-      armR:[(thai?-.75+wave*.45:-2.8+wave*.3)*up,0,
+      armR:[(thai?-.75+wave*.45:-2.8+wave*.3)*up
+       +.5*crouch,0,
        (momo?-.2:thai?-.35:-.5)+Math.cos(ph*2)*.22*up],
-      armL:[(thai?-.75-wave*.45:-2.8-wave*.3)*up,0,
+      armL:[(thai?-.75-wave*.45:-2.8-wave*.3)*up
+       +.5*crouch,0,
        (momo?.2:thai?.35:.5)-Math.cos(ph*2)*.22*up],
-      legR:[-.55*Math.max(0,Math.sin(ph))*up,0,-.08],
-      legL:[-.55*Math.max(0,-Math.sin(ph))*up,0,.08]});
-     var vs=1+Math.abs(Math.sin(ph))*.04;
-     u.rig.body.scale.set(2-vs,vs,2-vs);
+      foreR:[-.45*up+wave*.25,0,-.1],
+      foreL:[-.45*up-wave*.25,0,.1],
+      legR:[-.5*air-.3*crouch,0,-.08],
+      legL:[-.35*air-.3*crouch,0,.08],
+      shinR:[.95*air+.55*crouch,0,0],
+      shinL:[.7*air+.55*crouch,0,0],
+      footR:[.5*air+.15*crouch,0,0],
+      footL:[.45*air+.15*crouch,0,0],
+      shift:[0,-.05*crouch,0]});
+     u.rig.body.scale.set(1,1,1);
     }
    },easeIO).then(function(){
     u.rig.root.position.y=y0;u.rig.body.rotation.z=0;
@@ -3010,13 +3248,17 @@ function castPose(u,token){
   /* compétence : les deux bras montent au ciel, torse cambré,
      jambes en garde, petit saut de charge */
   u._posing=true;
-  var from=clonePose(rig.pose),to=castPoseOf(u.kind);
-  return tw(.38,function(k){
-   lerpPose(rig,from,to,k);
-   rig.body.position.y=Math.sin(k*Math.PI)*.22;
+  var from=clonePose(rig.pose),gather=gatherPoseOf(u.kind),
+   to=castPoseOf(u.kind);
+  return tw(.44,function(k){
+   /* d'abord il se ramasse sur ses genoux, puis tout le corps
+      se déploie vers le ciel : jamais un saut de statue */
+   if(k<.36)lerpPose(rig,from,gather,easeOut(k/.36));
+   else lerpPose(rig,gather,to,easeOut((k-.36)/.64));
+   rig.body.position.y=0;
    rig.body.rotation.y=0;rig.body.rotation.x=0;
-   var s=1+.05*k;rig.body.scale.set(s,1+.03*k,s);
-  },easeOut);
+   var s=1+.02*k;rig.body.scale.set(s,1+.015*k,s);
+  });
  }
  if(rig.sprite){
   u._posing=true;
@@ -3045,7 +3287,7 @@ function resetPose(u){
    rig.body.rotation.y*=(1-k);
    rig.body.rotation.x*=(1-k);
    rig.body.rotation.z*=(1-k);
-   var s=1+.05*(1-k);rig.body.scale.set(s,1+.03*(1-k),s);
+   var s=1+.02*(1-k);rig.body.scale.set(s,1+.015*(1-k),s);
   }).then(function(){
    u._posing=false;rig.body.scale.set(1,1,1);
    rig.body.rotation.set(0,0,0);setPose(rig,neutralPose());
@@ -3072,9 +3314,9 @@ function throwPose(u){
  var rig=u.rig;
  if(!rig.model3d)return Promise.resolve();
  var from=clonePose(rig.pose),to=throwPoseOf(u.kind);
- return tw(.17,function(k){
+ return tw(.19,function(k){
   lerpPose(rig,from,to,k);
-  rig.body.position.y=Math.sin(k*Math.PI)*.1;
+  rig.body.position.y=0;
  },easeIn);
 }
 function meleeStrike(u,target,color,big,token,onImpact){
@@ -3085,15 +3327,19 @@ function meleeStrike(u,target,color,big,token,onImpact){
  faceToward(u,tp);
  var p0=rig.root.position.clone();
  u._posing=true;
- var windup={torso:[.3,-.5,0],head:[-.05,.35,0],
+ var windup={pelvis:[.16,-.34,0],torso:[.3,-.5,0],
+  head:[-.05,.35,0],
   armR:[.8,-.6,-.35],armL:[-.7,.2,.45],
-  legR:[.38,0,-.08],legL:[-.32,0,.08]};
+  foreR:[-1.05,0,-.1],foreL:[-.55,0,.1],
+  legR:[.42,0,-.08],legL:[-.36,0,.08],
+  shinR:[.62,0,0],shinL:[.5,0,0],
+  footR:[.42,0,0],footL:[-.08,0,0],shift:[0,-.055,-.03]};
  var anticipation=tw(big?.2:.13,function(k){
   if(rig.sprite&&!rig.model3d){applySpriteScale(rig,1-.14*k,1+.06*k);rig.body.rotation.z=dir*.1*k}
   /* héros 3D : accroupi, bras signature armé en arrière,
      torse vrillé, prêt à bondir */
   if(rig.model3d){
-   rig.body.scale.set(1+.05*k,1-.09*k,1+.05*k);
+   rig.body.scale.set(1+.02*k,1-.03*k,1+.02*k);
    lerpPose(rig,neutralPose(),windup,k);
   }
   rig.body.position.y=rig.model3d?0:-.16*k;
@@ -3102,11 +3348,13 @@ function meleeStrike(u,target,color,big,token,onImpact){
   rig.armL.rotation.x=.75*k;
   rig.root.position.x=p0.x-dir*.18*k;
  },easeOut);
+ var runGait=gaitTracker(u,0);
  var run=anticipation.then(function(){
   p0=rig.root.position.clone();
-  return tw(big?.34:.42,function(k){
+  return tw(big?.42:.5,function(k){
   rig.root.position.lerpVectors(p0,dest,k);
-  rig.root.position.y=Math.abs(Math.sin(k*Math.PI*3))*.22;
+  rig.root.position.y=rig.model3d?0
+   :Math.abs(Math.sin(k*Math.PI*3))*.22;
   rig.legL.rotation.x=Math.sin(k*Math.PI*6)*.85;
   rig.legR.rotation.x=-Math.sin(k*Math.PI*6)*.85;
   rig.armL.rotation.x=Math.sin(k*Math.PI*6)*.7;
@@ -3116,13 +3364,19 @@ function meleeStrike(u,target,color,big,token,onImpact){
   /* héros 3D : vraie course, jambes et bras gauche en
      balancier, bras signature toujours armé en arrière */
   if(rig.model3d){
-   var rp=walkPose(u.kind,k*Math.PI*6,1.25);
-   rp.armR=[.55+Math.sin(k*Math.PI*6)*.16,-.55,-.3];
-   rp.torso[0]=.2;
+   /* vraie course : pas calés sur la distance, phase de vol
+      brève entre deux appuis, bras signature armé en arrière
+      coude plié, autre bras qui pompe en opposition */
+   var ph=runGait.step(1.3);
+   var ramp=.35+.95*Math.pow(Math.sin(Math.PI*Math.min(1,k*1.08)),.55);
+   var rp=walkPose(u.kind,ph,ramp);
+   rp.armR[0]=.55+Math.sin(ph)*.14;rp.armR[1]=-.55;
+   rp.armR[2]=-.3;rp.foreR[0]=-1.0;rp.foreR[2]=-.08;
+   rp.torso[0]=.24;rp.head[0]=-.12;rp.head[1]=.18;
    setPose(rig,rp);
-   rig.body.rotation.set(0,0,0);
-   var rs=1+Math.abs(Math.sin(k*Math.PI*3))*.03;
-   rig.body.scale.set(2-rs,rs,2-rs);
+   rig.root.position.y=Math.max(0,Math.sin(ph*2))*.075*ramp;
+   rig.body.rotation.set(0,0,0);rig.body.position.y=0;
+   rig.body.scale.set(1,1,1);
   }
   if(big&&Math.random()<.7)haloFx(chestPos(u),color,2,.7,.35,.4);
   });
@@ -3133,9 +3387,13 @@ function meleeStrike(u,target,color,big,token,onImpact){
   slashArc(chestPos(target),color,big);
   setTimeout(function(){if(alive(token))slashArc(chestPos(target),0xffffff,big)},70);
   var strikeFrom=rig.model3d?clonePose(rig.pose):null;
-  var strikeTo={torso:[.4,.55,.08],head:[.08,-.3,0],
+  var strikeTo={pelvis:[.12,.38,.05],torso:[.4,.55,.08],
+   head:[.08,-.3,0],
    armR:[.45,.9,-.15],armL:[.7,-.35,.6],
-   legR:[-.62,0,-.1],legL:[.55,0,.12]};
+   foreR:[.42,0,0],foreL:[-.7,0,.12],
+   legR:[-.62,0,-.1],legL:[.55,0,.12],
+   shinR:[.55,0,0],shinL:[.14,0,0],
+   footR:[-.1,0,0],footL:[.5,0,0],shift:[0,-.045,.06]};
   return tw(.16,function(k){           /* frappe ! */
    if(rig.sprite&&!rig.model3d){rig.body.rotation.z=-dir*(.24+.2*k);
     applySpriteScale(rig,1,1)}
@@ -3143,8 +3401,8 @@ function meleeStrike(u,target,color,big,token,onImpact){
       torse vrillé dans le coup, fente avant */
    if(rig.model3d){
     lerpPose(rig,strikeFrom,strikeTo,k);
-    var ps=1+.06*k;rig.body.scale.set(ps,1-.02*k,ps);
-    rig.body.position.y=-.04*k;
+    rig.body.scale.set(1,1,1);
+    rig.body.position.y=0;
     rig.body.rotation.set(0,0,0);
    }else{
     rig.body.rotation.y=.55*k*(u.side==="hero"?1:-1);
@@ -3163,10 +3421,14 @@ function meleeStrike(u,target,color,big,token,onImpact){
   rig.body.rotation.y=0;rig.body.rotation.x=0;
   if(rig.sprite)rig.body.rotation.z=dir*.14;
   var p1=rig.root.position.clone();
-  resetFacing(u);
-  return tw(.44,function(k){           /* retour en place */
+  var strikePose=rig.model3d?clonePose(rig.pose):null;
+  var startFace=rig.root.rotation.y;
+  var backGait=gaitTracker(u,1.2);
+  var backDir=Math.atan2(home.x-p1.x,home.z-p1.z);
+  return tw(.58,function(k){           /* retour en place */
    rig.root.position.lerpVectors(p1,home,k);
-   rig.root.position.y=Math.abs(Math.sin(k*Math.PI*2))*.3;
+   rig.root.position.y=rig.model3d?0
+    :Math.abs(Math.sin(k*Math.PI*2))*.3;
    rig.legL.rotation.x=Math.sin(k*Math.PI*5)*.8;
    rig.legR.rotation.x=-Math.sin(k*Math.PI*5)*.8;
    rig.armR.rotation.x=-.15*k+ (rig.armR.rotation.x)*(1-k)*0;
@@ -3174,14 +3436,19 @@ function meleeStrike(u,target,color,big,token,onImpact){
    if(rig.sprite&&!rig.model3d){rig.body.rotation.z=dir*.14*(1-k);
     applySpriteScale(rig,1+Math.abs(Math.sin(k*Math.PI*2))*.05,1)}
    if(rig.model3d){
-    /* retour en marchant de profil, bras/jambes en balancier,
-       puis retournement face à l'adversaire */
-    var backFace=-dir*Math.PI/2,settleB=sstep(.62,1,k);
-    rig.root.rotation.y=backFace+(u.faceY-backFace)*settleB;
-    setPose(rig,walkPose(u.kind,k*Math.PI*5,1-k*.25));
-    rig.body.rotation.set(0,0,0);
-    var bs=1+Math.abs(Math.sin(k*Math.PI*2))*.03;
-    rig.body.scale.set(2-bs,bs,2-bs);
+    /* il se dégage de la fente, se retourne et rentre en
+       marchant dans la direction réelle du retour, pas calés
+       sur la distance, puis se remet face à l'adversaire */
+    var settleB=sstep(.68,1,k);
+    var turn=sstep(0,.38,k);
+    var faceNow=startFace+(backDir-startFace)*turn;
+    rig.root.rotation.y=faceNow+(u.faceY-faceNow)*settleB;
+    var ampB=.3+.7*Math.pow(Math.sin(Math.PI*Math.min(1,k*1.05)),.6);
+    var wp=walkPose(u.kind,backGait.step(1.05),ampB);
+    if(k<.25)lerpPose(rig,strikePose,wp,easeOut(k/.25));
+    else setPose(rig,wp);
+    rig.body.rotation.set(0,0,0);rig.body.position.y=0;
+    rig.body.scale.set(1,1,1);
    }
   });
  }).then(function(){
@@ -3204,12 +3471,15 @@ function rangedStrike(u,target,color,big,token,onImpact,icon){
  var dest=new THREE.Vector3(home.x+dx/len*step,0,home.z+dz/len*step);
  var p0=rig.root.position.clone();
  u._posing=true;
- var advance=tw(.34,function(k){
+ var advGait=gaitTracker(u,.6);
+ var advance=tw(.42,function(k){
   rig.root.position.lerpVectors(p0,dest,k);
-  rig.root.position.y=Math.abs(Math.sin(k*Math.PI*3))*.16;
+  rig.root.position.y=rig.model3d?0
+   :Math.abs(Math.sin(k*Math.PI*3))*.16;
   if(rig.model3d){
-   setPose(rig,walkPose(u.kind,k*Math.PI*5,1.1));
-   rig.body.rotation.set(0,0,0);
+   var ampA=.3+.85*Math.pow(Math.sin(Math.PI*Math.min(1,k*1.06)),.6);
+   setPose(rig,walkPose(u.kind,advGait.step(1.15),ampA));
+   rig.body.rotation.set(0,0,0);rig.body.position.y=0;
   }else if(rig.sprite){
    rig.body.rotation.z=(u.side==="hero"?-1:1)*.12*k;
   }
@@ -3235,23 +3505,35 @@ function rangedStrike(u,target,color,big,token,onImpact,icon){
   impactFx(target,color,big,false);
   if(onImpact)onImpact(target);
   var p1=rig.root.position.clone();
-  var backFace=(u.side==="hero"?-1:1)*Math.PI/2;
-  var retour=tw(.4,function(k){
+  var throwPoseSaved=rig.model3d?clonePose(rig.pose):null;
+  var startFaceR=rig.root.rotation.y;
+  var retGait=gaitTracker(u,2.4);
+  var backDirR=Math.atan2(home.x-p1.x,home.z-p1.z);
+  var retour=tw(.52,function(k){
    rig.root.position.lerpVectors(p1,home,k);
-   rig.root.position.y=Math.abs(Math.sin(k*Math.PI*2))*.2;
+   rig.root.position.y=rig.model3d?0
+    :Math.abs(Math.sin(k*Math.PI*2))*.2;
    if(rig.model3d){
-    var settle=sstep(.6,1,k);
-    rig.root.rotation.y=backFace+(u.faceY-backFace)*settle;
-    setPose(rig,walkPose(u.kind,k*Math.PI*5,1-k*.3));
-    rig.body.rotation.set(0,0,0);
+    var settle=sstep(.66,1,k),turn=sstep(0,.4,k);
+    var faceNow=startFaceR+(backDirR-startFaceR)*turn;
+    rig.root.rotation.y=faceNow+(u.faceY-faceNow)*settle;
+    var ampR=.3+.7*Math.pow(Math.sin(Math.PI*Math.min(1,k*1.05)),.6);
+    var wp=walkPose(u.kind,retGait.step(1.05),ampR);
+    if(k<.28)lerpPose(rig,throwPoseSaved,wp,easeOut(k/.28));
+    else setPose(rig,wp);
+    rig.body.rotation.set(0,0,0);rig.body.position.y=0;
+    rig.body.scale.set(1,1,1);
    }
    rig.legL.rotation.x=Math.sin(k*Math.PI*5)*.75;
    rig.legR.rotation.x=-Math.sin(k*Math.PI*5)*.75;
   });
-  return Promise.all([resetPose(u),retour]);
+  return retour;
  }).then(function(){
   rig.root.position.copy(home);rig.root.rotation.y=u.faceY;
   rig.legL.rotation.x=0;rig.legR.rotation.x=0;u._posing=false;
+  if(rig.model3d){rig.body.scale.set(1,1,1);
+   rig.body.rotation.set(0,0,0);rig.body.position.y=0;
+   setPose(rig,neutralPose())}
  });
 }
 /* soin : croix verte + halo de soin qui monte au-dessus du héros */
@@ -3576,8 +3858,11 @@ function updateUnits(dt){
       l'animation procédurale conduit le corps, pas l'idle */
    if(!u._posing){
     if(rig.floaty)rig.body.position.y=.22+Math.sin(t*1.3)*.14;
+    /* héros 3D : pieds plantés au sol, la vie vient du bassin,
+       des genoux et de la respiration — jamais un rebond */
+    else if(rig.model3d)rig.body.position.y=0;
     else if(Math.abs(rig.body.rotation.x)<.2)rig.body.position.y=Math.abs(Math.sin(t))*amp;
-    rig.body.rotation.z=Math.sin(t*.85)*.035;
+    rig.body.rotation.z=rig.model3d?0:Math.sin(t*.85)*.035;
     if(rig.model3d){
      /* idle vivant du héros 3D : bras qui balancent, torse qui
         respire et pivote, tête qui regarde, jambes en appui.
@@ -3592,14 +3877,20 @@ function updateUnits(dt){
        profondeur, rotation trois-quarts qui vit, et le heros
        actif avance d'un pas vers l'adversaire */
     var dirS=u.side==="hero"?1:-1;
-    var tx=u.home.x+dirS*(u.active?.4:0)+Math.sin(t*.5+u.phase)*.06;
-    var tz=u.home.z+(u.active?.24:0)+Math.cos(t*.42+u.phase)*.09;
-    var kk=Math.min(1,dt*4.5);
+    /* héros 3D : presque aucun déplacement au sol en idle
+       (sinon les pieds patinent), juste un pas de garde quand
+       il devient actif et un léger balancement d'orientation */
+    var drift=rig.model3d?.018:.06;
+    var tx=u.home.x+dirS*(u.active?(rig.model3d?.22:.4):0)
+     +Math.sin(t*.5+u.phase)*drift;
+    var tz=u.home.z+(u.active?(rig.model3d?.12:.24):0)
+     +Math.cos(t*.42+u.phase)*drift*1.4;
+    var kk=Math.min(1,dt*(rig.model3d?2.6:4.5));
     rig.root.position.x+=(tx-rig.root.position.x)*kk;
     rig.root.position.z+=(tz-rig.root.position.z)*kk;
     rig.root.position.y+=(0-rig.root.position.y)*kk;
     rig.root.rotation.y=u.faceY+Math.sin(t*.45+u.phase)
-     *(rig.model3d?.17:.07);
+     *(rig.model3d?.07:.07);
    }
    if(rig.glow)rig.glow.visible=false;
    if(rig.sprite&&!u._posing)applySpriteScale(rig,1,1);
