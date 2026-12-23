@@ -2806,7 +2806,7 @@ function musicTrack(){var mh=null;try{mh=mainHero()}catch(e){}
  return dark?{src:"assets/district-noir-dark-electro-rock.mp3",name:"District Tropical Dark Electro Rock"}
             :{src:"assets/island-morning.mp3",name:"Island Morning"}}
 function isDarkFaction(){try{return heroFaction(mainHero())==="noir"}catch(e){return false}}
-function worldBgSrc(){return isDarkFaction()?"assets/bg-monde-noir-tres-plat.webp":"assets/bg-monde-ville.webp"}
+function worldBgSrc(){return isDarkFaction()?"assets/bg-monde-noir-tres-plat.webp":"assets/bg-monde-ville.svg"}
 function cityBgSrc(){return isDarkFaction()?"assets/bg-ville-noir.webp":"assets/bg-ville-jeu.jpg"}
 function arenaBgSrc(){return isDarkFaction()?"assets/bg-arene-noir.webp":"assets/bg-arene.webp"}
 function mapBgSrc(){return isDarkFaction()?"assets/bg-monde-noir.webp":"assets/bg-carte.webp"}
@@ -2855,7 +2855,7 @@ function applyCityTheme(){
    t.style.backgroundImage="url("+worldBgSrc()+")";
   });
   var wmini=document.querySelector("#worldMini img");
-  var miniSrc=dark?"assets/bg-monde-noir-tres-plat.webp":"assets/bg-monde-ville.webp";
+  var miniSrc=dark?"assets/bg-monde-noir-tres-plat.webp":"assets/bg-monde-ville.svg";
   if(wmini&&wmini.getAttribute("src")!==miniSrc)wmini.setAttribute("src",miniSrc);
   var st=$(".home-stage");
   if(st)st.setAttribute("aria-label",dark

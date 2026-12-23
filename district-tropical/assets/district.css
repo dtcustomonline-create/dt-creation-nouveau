@@ -28517,9 +28517,9 @@ body.dt-nordic3d #worldMap .wmob.world-boss .mring{visibility:visible!important}
    jungle et palmiers, cristaux violets. Meme ile qu'avant (terre
    ferme inchangee), chateaux d'origine pierre/toits violets pour
    tous, poses sur une place pavee doree, dome verre dore/rose. */
-#world{background:#0a6d8c url(bg-monde-ville.webp) center/cover no-repeat}
-#worldViewport{background:#0a6d8c url(bg-monde-ville.webp) center/cover no-repeat}
-#worldGround .wg-base{background-image:url(bg-monde-ville.webp);
+#world{background:#0a6d8c url(bg-monde-ville.svg) center/cover no-repeat}
+#worldViewport{background:#0a6d8c url(bg-monde-ville.svg) center/cover no-repeat}
+#worldGround .wg-base{background-image:url(bg-monde-ville.svg);
  filter:saturate(1.08) contrast(1.04) brightness(1.02)}
 body.dark-city #world{background:#0d0620 url(bg-monde-noir.webp) center/cover no-repeat}
 body.dark-city #worldViewport{background:#0d0620}
