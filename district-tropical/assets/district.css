@@ -29633,3 +29633,113 @@ body:has(#jukebox.on) #cityChatMini{display:none!important}
  #questModal .qt-nav{bottom:-16px!important}
  #questGo,#questWorld{font-size:14px!important;padding:14px 6px!important}
 }
+
+/* ===== JUKEBOX PLAYLISTS + FAVORIS (2026-12-24, demande Johan) =====
+   Créer/nommer ses playlists, ＋ sur chaque titre, ❤️ favoris,
+   lecture enchaînée partout dans le jeu. Design moderne bleu nuit/or,
+   gros boutons tactiles. Le bouton et la fenêtre sont en fixed :
+   accessibles sur tous les écrans, pas seulement la ville. */
+#jukeBtn{position:fixed!important;z-index:120!important}
+#jukebox{position:fixed!important;z-index:121!important;width:min(340px,calc(100vw - 16px))!important;
+ background:linear-gradient(165deg,rgba(16,32,74,.97),rgba(6,14,36,.97) 60%,rgba(24,10,48,.97))!important;
+ border:1.5px solid rgba(255,203,92,.65)!important;border-radius:20px!important;
+ box-shadow:0 24px 60px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.14)!important}
+.juke-pls{margin:4px 10px 8px;padding:10px;border-radius:16px;
+ background:linear-gradient(160deg,rgba(30,58,120,.55),rgba(10,20,48,.65));
+ border:1.5px solid rgba(255,203,92,.45)}
+.juke-pls-head{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.juke-pls-head b{font-family:var(--disp);letter-spacing:.06em;text-transform:uppercase;color:#ffe9a8;font-size:15px}
+.juke-pls-head span{color:#9fb4d8;font-size:11px;font-weight:800}
+.juke-pl-create{display:flex;gap:7px}
+.juke-pl-create input{flex:1 1 auto;min-width:0;padding:11px 12px;border-radius:999px;
+ border:1.5px solid rgba(255,255,255,.28);background:rgba(4,10,28,.75);color:#fff;
+ font:inherit;font-weight:800;font-size:14px;outline:none}
+.juke-pl-create input:focus{border-color:#ffc93c;box-shadow:0 0 0 3px rgba(255,201,60,.25)}
+.juke-pl-create input::placeholder{color:#8fa8cf}
+#jukePlCreate{flex:0 0 auto;padding:11px 16px;border-radius:999px;cursor:pointer;
+ border:1.5px solid #fff0bd;color:#3a2403;font:inherit;font-weight:950;font-size:14px;
+ background:linear-gradient(180deg,#ffe9a8,#ffc63e 60%,#e8a51f);
+ box-shadow:0 6px 16px rgba(0,0,0,.5)}
+#jukePlCreate:active{transform:scale(.96)}
+.juke-pl-list{display:flex;flex-direction:column;gap:6px;margin-top:9px;max-height:168px;overflow-y:auto;padding-right:2px}
+.juke-pl-card{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 11px;border-radius:14px;cursor:pointer;
+ border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#eaf2ff}
+.juke-pl-card.on{border-color:#ffd95e;background:linear-gradient(120deg,rgba(255,201,60,.22),rgba(123,47,242,.20));
+ box-shadow:0 0 0 1px rgba(255,217,94,.35),0 8px 18px rgba(0,0,0,.4)}
+.juke-pl-card .jpl-ico{font-size:17px;flex:0 0 auto}
+.juke-pl-card .jpl-name{flex:1 1 auto;min-width:0;font-weight:900;font-size:14px;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.juke-pl-card .jpl-name small{display:block;color:#9fb4d8;font-size:11px;font-weight:800}
+.juke-pl-card button{flex:0 0 auto;min-width:38px;height:38px;padding:0 8px;border-radius:50%;cursor:pointer;
+ border:1.5px solid rgba(255,217,94,.6);background:rgba(8,18,44,.8);color:#ffe9a8;font-size:15px}
+.juke-pl-card button:active{transform:scale(.93)}
+.juke-pl-card .jpl-play{background:linear-gradient(180deg,#3fe08a,#159a55);border-color:#b6ffd6;color:#fff;font-size:16px}
+.juke-pl-card .jpl-del{border-color:rgba(255,150,140,.6);color:#ffb3ad}
+.juke-pl-card .jpl-del.sure{border-radius:999px;background:linear-gradient(180deg,#ff6b5e,#c62818);color:#fff;
+ font-weight:950;font-size:12.5px;border-color:#ffd2cc}
+.juke-pl-rename{flex:1 1 auto;min-width:0;padding:10px 12px;border-radius:999px;
+ border:1.5px solid #ffc93c;background:rgba(4,10,28,.85);color:#fff;font:inherit;font-weight:850;font-size:14px;outline:none}
+.juke-pl-empty{color:#b9cdec;font-size:12.5px;font-weight:750;line-height:1.4;padding:4px 2px}
+.juke-pl-current{margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.14)}
+.juke-pl-current[hidden]{display:none}
+.juke-pl-cur-head{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.juke-pl-cur-head b{flex:1 1 auto;min-width:0;color:#ffe9a8;font-size:14px;font-weight:950;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#jukePlPlay{flex:0 0 auto;padding:10px 14px;border-radius:999px;cursor:pointer;
+ border:1.5px solid #b6ffd6;color:#fff;font:inherit;font-weight:950;font-size:13.5px;
+ background:linear-gradient(180deg,#3fe08a,#159a55);box-shadow:0 6px 16px rgba(0,0,0,.5)}
+#jukePlPlay:active{transform:scale(.96)}
+.juke-pl-tracks{display:flex;flex-direction:column;gap:5px;max-height:150px;overflow-y:auto;padding-right:2px}
+.juke-pl-track{display:flex;align-items:center;gap:7px;padding:6px 7px 6px 10px;border-radius:12px;cursor:pointer;
+ border:1.5px solid rgba(255,255,255,.13);background:rgba(255,255,255,.05);color:#eaf2ff;font-weight:800;font-size:13px}
+.juke-pl-track.on{border-color:#ffd95e;background:rgba(255,201,60,.16);color:#ffe9a8}
+.juke-pl-track.missing{opacity:.65}
+.juke-pl-track .jpt-num{flex:0 0 auto;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+ background:rgba(255,201,60,.2);border:1px solid rgba(255,217,94,.55);color:#ffe9a8;font-size:11.5px;font-weight:950}
+.juke-pl-track .jt-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.juke-pl-track .jt-name small{color:#ffb3ad;font-size:11px}
+.juke-pl-track button{flex:0 0 auto;width:32px;height:32px;border-radius:50%;cursor:pointer;
+ border:1.5px solid rgba(255,255,255,.3);background:rgba(8,18,44,.8);color:#ffe9a8;font-size:14px}
+.juke-pl-track button:disabled{opacity:.3;cursor:default}
+.juke-pl-track .jpt-x{color:#ffb3ad;border-color:rgba(255,150,140,.5)}
+.juke-pl-hint{margin-top:8px;color:#b9cdec;font-size:11.5px;font-weight:750;line-height:1.4}
+.juke-pl-hint b{color:#ffe9a8}
+.juke-lib-head{padding:2px 12px 5px;color:#ffe9a8;font-weight:950;font-size:13.5px}
+.juke-lib-head span{color:#9fb4d8;font-size:11px;font-weight:800}
+.juke-track .jt-add,.juke-track .jt-fav{flex:0 0 auto;width:34px;height:34px;border-radius:50%;cursor:pointer;
+ border:1.5px solid rgba(255,217,94,.6);background:rgba(8,18,44,.8);color:#ffe9a8;font-size:16px;font-weight:950}
+.juke-track .jt-add.in{background:linear-gradient(180deg,#ffe9a8,#e8a51f);color:#3a2403;border-color:#fff0bd}
+.juke-track .jt-fav{font-size:14px;border-color:rgba(255,150,190,.55)}
+.juke-track .jt-fav.in{background:rgba(232,58,120,.3);border-color:#ff8fbf}
+.juke-track .jt-add:active,.juke-track .jt-fav:active{transform:scale(.92)}
+.juke-list{max-height:150px!important}
+@media (max-width:760px){
+ #jukebox{right:8px!important}
+ .juke-pl-list{max-height:140px}
+ .juke-pl-tracks{max-height:126px}
+}
+/* pas de jukebox sur l'affiche ni l'histoire : partout ailleurs dans le jeu */
+body.on-start #jukeBtn,body.on-story #jukeBtn{display:none!important}
+body.on-start #jukebox,body.on-story #jukebox{display:none!important}
+/* fenêtre jukebox déplacée au niveau body (partout dans le jeu) :
+   même grande fenêtre moderne qu'avant, hauteur bornée et défilante */
+body>#jukebox.on{position:fixed!important;z-index:121!important;
+ left:auto!important;right:14px!important;top:auto!important;
+ bottom:calc(86px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important;
+ width:min(560px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;
+ max-height:calc(100dvh - 104px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important;
+ display:flex!important;flex-direction:column!important;
+ overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;
+ border-radius:22px!important;padding:6px 6px 10px;
+ background:radial-gradient(700px 320px at 50% -6%,rgba(38,110,190,.55),transparent 65%),
+  linear-gradient(180deg,rgba(10,32,66,.97),rgba(5,18,40,.98))!important;
+ border:2px solid rgba(255,203,92,.92)!important;
+ box-shadow:0 0 0 1px rgba(90,55,5,.9),0 0 34px rgba(255,190,70,.35),0 24px 60px rgba(0,0,0,.65)!important}
+@media (max-width:760px){
+ body>#jukebox.on{left:8px!important;right:8px!important;width:auto!important;max-width:none!important;
+  bottom:calc(132px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important;
+  max-height:calc(100dvh - 146px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+}
+.juke-list .juke-track,.juke-pl-tracks .juke-pl-track,.juke-pl-list .juke-pl-card{flex:0 0 auto!important}
+/* la fenêtre défile en entier : aucun bloc écrasé (titres, playlists) */
+body>#jukebox.on>*{flex:0 0 auto!important}

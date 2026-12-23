@@ -19,9 +19,9 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="style" fetchpriority="low" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="stylesheet" href="assets/district.css?v=20261224z17">
+<link rel="stylesheet" href="assets/district.css?v=20261224z24">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#0b0618}.screen{display:none}.screen.on{display:block;position:fixed;inset:0;overflow:hidden}.start-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}</style>
-<script defer src="assets/district.js?v=20261224z18"></script>
+<script defer src="assets/district.js?v=20261224z24"></script>
 <script defer src="assets/district-part2.js?v=20261224z18"></script>
 </head>
 <body>
@@ -182,9 +182,24 @@
         <input type="range" id="jukeSfxVol" min="0" max="100" value="100" aria-label="Volume des bruitages du jeu">
         <output id="jukeSfxVolOut" for="jukeSfxVol">100%</output></div>
     </div>
+    <div class="juke-pls" aria-label="Mes playlists">
+      <div class="juke-pls-head"><b>🎶 Mes playlists</b><span id="jukePlCount"></span></div>
+      <div class="juke-pl-create">
+        <input type="text" id="jukePlName" maxlength="40" autocomplete="off" placeholder="Nom de ma playlist…" aria-label="Nom de la nouvelle playlist">
+        <button type="button" id="jukePlCreate">＋ Créer</button>
+      </div>
+      <div class="juke-pl-list" id="jukePlList"></div>
+      <div class="juke-pl-current" id="jukePlCurrent" hidden>
+        <div class="juke-pl-cur-head"><b id="jukePlCurName"></b>
+          <button type="button" id="jukePlPlay">▶ Lire enchaîné</button></div>
+        <div class="juke-pl-tracks" id="jukePlTracks"></div>
+      </div>
+      <div class="juke-pl-hint">Touche <b>＋</b> sur un titre ci-dessous pour l'ajouter à la playlist choisie, <b>❤️</b> pour tes favoris. Playlists et favoris sont sauvegardés sur cet appareil.</div>
+    </div>
     <label class="juke-import" for="jukeFile">📥 Importer mes sons (MP3…)</label>
     <input type="file" id="jukeFile" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac,.opus" multiple hidden>
-    <div class="juke-list" id="jukeList" aria-label="Playlist du jukebox"></div>
+    <div class="juke-lib-head">🎧 Tous mes titres <span>musiques du jeu + MP3 importés</span></div>
+    <div class="juke-list" id="jukeList" aria-label="Tous les titres du jukebox"></div>
     <div style="padding:0 10px 7px;display:flex;gap:7px;flex-wrap:wrap;align-items:center">
       <button type="button" class="btn ghost" id="jukeGameMusic" style="padding:8px 12px;font-size:13.5px">🎵 Musique du jeu</button>
       <span class="chat-note" style="padding:0;flex:1 1 130px">Tes sons importés sont enregistrés dans ce navigateur, retrouvés à la reconnexion. ✕ les efface.</span>

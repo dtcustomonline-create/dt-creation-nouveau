@@ -19296,7 +19296,7 @@ function renderChat(){
    var safePl=(typeof jukeSafePlaylist==="function")?jukeSafePlaylist(m.playlist):null;
    if(safePl&&safePl.tracks.length){
     var playable=safePl.tracks.some(function(t){return t.game});
-    pl='<span class="chat-playlist" data-no-i18n><b>🎧 Playlist de '+escHtml(safePl.from||m.from)
+    pl='<span class="chat-playlist" data-no-i18n><b>🎧 '+(safePl.plName?"« "+escHtml(safePl.plName)+" » · ":"")+'Playlist de '+escHtml(safePl.from||m.from)
      +' · '+safePl.tracks.length+' titre'+(safePl.tracks.length>1?"s":"")+'</b>'
      +'<span class="pl-tracks">'+safePl.tracks.map(function(t){
         return (t.game?"🎵 ":"🔒 ")+escHtml(t.name)+(t.game?"":" · titre seulement")}).join("<br>")+'</span>'
@@ -46399,7 +46399,8 @@ var JUKE={audio:null,tracks:[
   {name:"Island Morning",sub:"Musique du jeu · tropicale",src:"assets/island-morning.mp3",game:true,dur:null},
   {name:"District Tropical Hip Hop",sub:"Musique du jeu · thème de S2F",src:"assets/district-tropical-hip-hop.mp3",game:true,dur:null},
   {name:"District Noir Dark Electro Rock",sub:"Musique du jeu · District Noir",src:"assets/district-noir-dark-electro-rock.mp3",game:true,dur:null}
- ],idx:-1,shuffle:false,repeat:false,playing:false,started:false,savedLoaded:false,savedLoading:false,queue:null};
+ ],idx:-1,shuffle:false,repeat:false,playing:false,started:false,savedLoaded:false,savedLoading:false,queue:null,
+ playlists:[],selPl:null,favorites:[],renaming:null,confirmDel:null,plLoaded:false};
 function jukeFmt(sec){
  if(!isFinite(sec)||sec==null)return "–:––";
  sec=Math.max(0,Math.round(sec));
@@ -46467,9 +46468,13 @@ function jukeToggle(){
 }
 function jukeNext(auto){
  if(!JUKE.tracks.length)return;
- if(JUKE.queue&&JUKE.queue.length>1&&!JUKE.shuffle){
+ if(JUKE.queue&&JUKE.queue.length>=1){
   var pos=JUKE.queue.indexOf(JUKE.idx);
   if(pos>=0){
+   if(JUKE.shuffle&&JUKE.queue.length>1){
+    var rn;do{rn=JUKE.queue[Math.floor(Math.random()*JUKE.queue.length)]}while(rn===JUKE.idx);
+    jukePlay(rn);return;
+   }
    if(auto&&pos>=JUKE.queue.length-1&&!JUKE.repeat){JUKE.playing=false;jukeRender();return}
    jukePlay(JUKE.queue[(pos+1)%JUKE.queue.length]);return;
   }
@@ -46489,7 +46494,7 @@ function jukeNext(auto){
 function jukePrev(){
  var au=jukeAudio();
  if(JUKE.idx>=0&&au.currentTime>3){au.currentTime=0;return}
- if(JUKE.queue&&JUKE.queue.length>1){
+ if(JUKE.queue&&JUKE.queue.length>=1){
   var pos=JUKE.queue.indexOf(JUKE.idx);
   if(pos>=0){jukePlay(JUKE.queue[(pos-1+JUKE.queue.length)%JUKE.queue.length]);return}
  }
@@ -46527,12 +46532,14 @@ function jukeRender(){
    +'<span aria-hidden="true">'+(i===JUKE.idx&&JUKE.playing?"🔊":tr.game?"🎵":"🎧")+'</span>'
    +'<span class="jt-name">'+escHtml(tr.name)+'</span>'
    +'<span class="jt-dur">'+jukeFmt(tr.dur)+'</span>'
-   +(tr.game?"":'<button type="button" class="jt-del" data-juke-del="'+i+'" aria-label="Retirer '+escHtml(tr.name)+' de la playlist">✕</button>')
+   +'<button type="button" class="jt-add'+(jukeInSel(tr)?" in":"")+'" data-juke-add="'+i+'" aria-label="'+(jukeInSel(tr)?"Retirer ":"Ajouter ")+escHtml(tr.name)+' de la playlist choisie" title="Ajouter à la playlist choisie">'+(jukeInSel(tr)?"✓":"＋")+'</button>'
+   +'<button type="button" class="jt-fav'+(jukeIsFav(tr)?" in":"")+'" data-juke-fav="'+i+'" aria-label="'+(jukeIsFav(tr)?"Retirer ":"Ajouter ")+escHtml(tr.name)+' des favoris" title="Favori">'+(jukeIsFav(tr)?"❤️":"🤍")+'</button>'
+   +(tr.game?"":'<button type="button" class="jt-del" data-juke-del="'+i+'" aria-label="Effacer '+escHtml(tr.name)+' de cet appareil">✕</button>')
    +'</div>';
  }).join("");
  $$("#jukeList [data-juke-track]").forEach(function(el){
   var go2=function(){JUKE.queue=null;jukePlay(+el.getAttribute("data-juke-track"))};
-  el.onclick=function(e){if(e.target.closest("[data-juke-del]"))return;go2()};
+  el.onclick=function(e){if(e.target.closest("[data-juke-del],[data-juke-add],[data-juke-fav]"))return;go2()};
   el.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go2()}};
  });
  $$("#jukeList [data-juke-del]").forEach(function(b){
@@ -46544,11 +46551,19 @@ function jukeRender(){
    else if(i<JUKE.idx)JUKE.idx--;
    if(tr.url)URL.revokeObjectURL(tr.url);
    if(tr.dbId!=null)jukeDbDelete(tr.dbId);
+   jukeForgetTrack(tr);
    JUKE.tracks.splice(i,1);
    toast("🎧 "+tr.name+" retiré de la playlist.");
    jukeRender();
   };
  });
+ $$("#jukeList [data-juke-add]").forEach(function(b){
+  b.onclick=function(e){e.stopPropagation();jukeToggleInSel(JUKE.tracks[+b.getAttribute("data-juke-add")])};
+ });
+ $$("#jukeList [data-juke-fav]").forEach(function(b){
+  b.onclick=function(e){e.stopPropagation();jukeToggleFav(JUKE.tracks[+b.getAttribute("data-juke-fav")])};
+ });
+ jukeRenderPlaylists();
  jukeSyncProgress();
  /* volumes separes : musique (jukebox + jeu) / bruitages */
  var mv=Math.round(((typeof S!=="undefined"&&S.musicVol!=null)?S.musicVol:1)*100);
@@ -46568,17 +46583,22 @@ function jukeImport(files){
   if(!isAudio)return;
   var url=URL.createObjectURL(f);
   var name=String(f.name||"Mon son").replace(/\.[a-z0-9]{2,5}$/i,"").slice(0,60)||"Mon son";
-  var tr={name:name,sub:"Ton son importé · enregistré dans ce navigateur",src:url,url:url,game:false,dur:null,dbId:null};
+  var tr={name:name,sub:"Ton son importé · enregistré dans ce navigateur",src:url,url:url,game:false,dur:null,dbId:null,
+   uid:"u"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)};
   JUKE.tracks.push(tr);
-  jukeDbSave(f,name,function(id){tr.dbId=id});
+  if(JUKE.selPl&&!jukeInSel(tr))jukeSelItems().push({k:jukeTrackKey(tr),n:tr.name});
+  jukeDbSave(f,name,function(id){
+   var oldKey=jukeTrackKey(tr);tr.dbId=id;
+   if(id!=null)jukeMigrateKey(oldKey,jukeTrackKey(tr));
+  });
   if(firstNew<0)firstNew=JUKE.tracks.length-1;
   added++;
   var probe=new Audio();probe.preload="metadata";probe.src=url;
   probe.addEventListener("loadedmetadata",function(){tr.dur=probe.duration;jukeRender()});
  });
  if(!added){toast("🎧 Aucun fichier audio reconnu : choisis des MP3 ou autres sons.");return}
- toast("🎧 "+added+" son"+(added>1?"s":"")+" importé"+(added>1?"s":"")+" et enregistré"+(added>1?"s":"")+" dans ce navigateur : tu le"+(added>1?"s":"")+" retrouveras à la reconnexion !");
- jukeRender();
+ toast("🎧 "+added+" son"+(added>1?"s":"")+" importé"+(added>1?"s":"")+" et enregistré"+(added>1?"s":"")+" sur cet appareil"+(JUKE.selPl?" et ajouté"+(added>1?"s":"")+" à « "+jukeSelName()+" »":"")+" : tu le"+(added>1?"s":"")+" retrouveras à la reconnexion !");
+ jukePlSave();jukeRender();
  if(firstNew>=0)jukePlay(firstNew);
 }
 /* --- Sons importés enregistrés dans ce navigateur (IndexedDB) ---
@@ -46590,10 +46610,11 @@ function jukeDbOpen(cb){
  if(JUKE_DB){cb(JUKE_DB);return}
  if(!window.indexedDB){cb(null);return}
  try{
-  var rq=indexedDB.open("district-tropical-jukebox",1);
+  var rq=indexedDB.open("district-tropical-jukebox",2);
   rq.onupgradeneeded=function(){
    var db=rq.result;
    if(!db.objectStoreNames.contains("tracks"))db.createObjectStore("tracks",{keyPath:"id",autoIncrement:true});
+   if(!db.objectStoreNames.contains("playlists"))db.createObjectStore("playlists",{keyPath:"id"});
   };
   rq.onsuccess=function(){JUKE_DB=rq.result;cb(JUKE_DB)};
   rq.onerror=function(){cb(null)};
@@ -46643,6 +46664,266 @@ function jukeLoadSaved(){
   }catch(e){JUKE.savedLoading=false;JUKE.savedLoaded=true}
  });
 }
+
+/* --- MES PLAYLISTS + FAVORIS (demande de Johan) ---
+   Créer/nommer ses playlists, y ajouter les musiques du jeu et ses
+   MP3 importés (＋ sur chaque titre), lecture enchaînée dans
+   l'ordre (↑↓ pour réordonner), renommer, supprimer, favoris ❤️.
+   Tout est sauvegardé sur CET appareil (IndexedDB, même base que
+   les MP3 importés) : retrouvé à la reconnexion, rien n'est envoyé
+   sur un serveur. Le partage reste titres seulement (voir plus bas). */
+function jukeTrackKey(tr){
+ if(!tr)return "";
+ if(tr.game)return "game:"+tr.src;
+ if(tr.dbId!=null)return "db:"+tr.dbId;
+ return "uid:"+(tr.uid||tr.name);
+}
+function jukeTrackIdxByKey(k){
+ for(var i=0;i<JUKE.tracks.length;i++)if(jukeTrackKey(JUKE.tracks[i])===k)return i;
+ return -1;
+}
+function jukeSelPlaylist(){
+ if(!JUKE.selPl||JUKE.selPl==="__fav__")return null;
+ for(var i=0;i<JUKE.playlists.length;i++)if(JUKE.playlists[i].id===JUKE.selPl)return JUKE.playlists[i];
+ return null;
+}
+function jukeSelItems(){
+ if(JUKE.selPl==="__fav__")return JUKE.favorites;
+ var pl=jukeSelPlaylist();return pl?pl.items:null;
+}
+function jukeSelName(){
+ if(JUKE.selPl==="__fav__")return "Mes favoris";
+ var pl=jukeSelPlaylist();return pl?pl.name:"";
+}
+function jukeInSel(tr){
+ var items=jukeSelItems();if(!items||!tr)return false;
+ var k=jukeTrackKey(tr);
+ return items.some(function(it){return it.k===k});
+}
+function jukeIsFav(tr){
+ if(!tr)return false;var k=jukeTrackKey(tr);
+ return JUKE.favorites.some(function(it){return it.k===k});
+}
+function jukePlSave(){
+ if(!JUKE.plLoaded)return; /* ne jamais écraser avant le chargement */
+ jukeDbOpen(function(db){
+  if(!db||!db.objectStoreNames.contains("playlists"))return;
+  try{db.transaction("playlists","readwrite").objectStore("playlists").put(
+   {id:"all",playlists:JUKE.playlists,selPl:JUKE.selPl,favorites:JUKE.favorites,savedAt:Date.now()})}catch(e){}
+ });
+}
+function jukePlLoad(){
+ if(JUKE.plLoaded||JUKE.plLoading)return;
+ JUKE.plLoading=true;
+ jukeDbOpen(function(db){
+  if(!db||!db.objectStoreNames.contains("playlists")){JUKE.plLoaded=true;jukeRender();return}
+  try{
+   var rq=db.transaction("playlists","readonly").objectStore("playlists").get("all");
+   rq.onsuccess=function(){
+    var r=rq.result||{};
+    var cleanItems=function(arr){
+     return (Array.isArray(arr)?arr:[]).slice(0,200).filter(function(it){
+      return it&&typeof it.k==="string"&&it.k.length<200;
+     }).map(function(it){return{k:it.k,n:String(it.n||"Titre").slice(0,60)}});
+    };
+    JUKE.playlists=(Array.isArray(r.playlists)?r.playlists:[]).slice(0,30)
+     .filter(function(pl){return pl&&pl.id&&pl.name})
+     .map(function(pl){return{id:String(pl.id),name:String(pl.name).slice(0,40),items:cleanItems(pl.items)}});
+    JUKE.favorites=cleanItems(r.favorites);
+    JUKE.selPl=(r.selPl==="__fav__"||JUKE.playlists.some(function(pl){return pl.id===r.selPl}))?r.selPl:null;
+    JUKE.plLoaded=true;jukeRender();
+   };
+   rq.onerror=function(){JUKE.plLoaded=true;jukeRender()};
+  }catch(e){JUKE.plLoaded=true;jukeRender()}
+ });
+}
+function jukeCreatePlaylist(name){
+ name=String(name||"").replace(/[\u0000-\u001f\u007f]/g,"").trim().slice(0,40);
+ if(!name){
+  var n=JUKE.playlists.length+1;
+  while(JUKE.playlists.some(function(pl){return pl.name==="Ma playlist "+n}))n++;
+  name="Ma playlist "+n;
+ }
+ if(JUKE.playlists.length>=30){toast("🎶 30 playlists maximum sur cet appareil.");return null}
+ var pl={id:"pl"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:name,items:[]};
+ JUKE.playlists.push(pl);JUKE.selPl=pl.id;
+ jukePlSave();jukeRender();
+ toast("🎶 Playlist « "+name+" » créée ! Touche ＋ sur tes titres pour la remplir.");
+ return pl;
+}
+function jukeToggleInSel(tr){
+ if(!tr)return;
+ if(!JUKE.selPl)jukeCreatePlaylist("");
+ var items=jukeSelItems();if(!items)return;
+ var k=jukeTrackKey(tr),pos=-1;
+ items.forEach(function(it,i){if(it.k===k)pos=i});
+ if(pos>=0){items.splice(pos,1);toast("🎶 "+tr.name+" retiré de « "+jukeSelName()+" ».")}
+ else{
+  if(items.length>=200){toast("🎶 Playlist pleine (200 titres).");return}
+  items.push({k:k,n:tr.name});
+  toast("🎶 "+tr.name+" ajouté à « "+jukeSelName()+" » ("+items.length+" titre"+(items.length>1?"s":"")+").");
+ }
+ jukePlSave();jukeRender();
+}
+function jukeToggleFav(tr){
+ if(!tr)return;
+ var k=jukeTrackKey(tr),pos=-1;
+ JUKE.favorites.forEach(function(it,i){if(it.k===k)pos=i});
+ if(pos>=0){JUKE.favorites.splice(pos,1);toast("🤍 "+tr.name+" retiré de tes favoris.")}
+ else{JUKE.favorites.push({k:k,n:tr.name});toast("❤️ "+tr.name+" ajouté à tes favoris !")}
+ jukePlSave();jukeRender();
+}
+function jukeForgetTrack(tr){
+ var k=jukeTrackKey(tr);
+ JUKE.playlists.forEach(function(pl){pl.items=pl.items.filter(function(it){return it.k!==k})});
+ JUKE.favorites=JUKE.favorites.filter(function(it){return it.k!==k});
+ jukePlSave();
+}
+function jukeMigrateKey(oldKey,newKey){
+ if(oldKey===newKey)return;
+ var fix=function(items){items.forEach(function(it){if(it.k===oldKey)it.k=newKey})};
+ JUKE.playlists.forEach(function(pl){fix(pl.items)});fix(JUKE.favorites);
+ jukePlSave();
+}
+function jukePlayPlaylist(fromPos){
+ var items=jukeSelItems();
+ if(!items||!items.length){toast("🎶 « "+jukeSelName()+" » est vide : touche ＋ sur tes titres pour la remplir.");return}
+ var indices=[];
+ items.forEach(function(it){var i=jukeTrackIdxByKey(it.k);if(i>=0)indices.push(i)});
+ if(!indices.length){toast("🎶 Aucun titre de « "+jukeSelName()+" » n'est sur cet appareil.");return}
+ JUKE.queue=indices.slice();
+ var start=0;
+ if(fromPos!=null&&fromPos>=0){
+  var want=jukeTrackIdxByKey(items[fromPos].k),p=indices.indexOf(want);
+  if(p>=0)start=p;
+ }
+ if(typeof stopRadioDtGlobal==="function")stopRadioDtGlobal(true);
+ jukePlay(indices[start]);
+ toast("▶ « "+jukeSelName()+" » : lecture enchaînée de "+indices.length+" titre"+(indices.length>1?"s":"")+", partout dans le jeu !");
+}
+function jukeRenderPlaylists(){
+ var list=$("#jukePlList");if(!list)return;
+ var cnt=$("#jukePlCount");
+ if(cnt)cnt.textContent=JUKE.playlists.length?JUKE.playlists.length+" playlist"+(JUKE.playlists.length>1?"s":"")+" · sauvegardées sur cet appareil":"";
+ var card=function(id,name,count,isFav){
+  var sel=JUKE.selPl===id;
+  if(JUKE.renaming===id){
+   return '<div class="juke-pl-card on"><input type="text" class="juke-pl-rename" maxlength="40" value="'+escHtml(name)+'" aria-label="Nouveau nom de la playlist">'
+    +'<button type="button" class="jpl-ok" data-pl-rename-ok="'+id+'" aria-label="Valider le nouveau nom">✔</button>'
+    +'<button type="button" class="jpl-x" data-pl-rename-no="1" aria-label="Annuler">✕</button></div>';
+  }
+  return '<div class="juke-pl-card'+(sel?" on":"")+'" data-pl-sel="'+id+'" role="button" tabindex="0" aria-label="Choisir la playlist '+escHtml(name)+'">'
+   +'<span class="jpl-ico" aria-hidden="true">'+(isFav?"❤️":"🎶")+'</span>'
+   +'<span class="jpl-name">'+escHtml(name)+'<small>'+count+' titre'+(count>1?"s":"")+'</small></span>'
+   +'<button type="button" class="jpl-play" data-pl-play="'+id+'" aria-label="Lire '+escHtml(name)+' en enchaîné">▶</button>'
+   +(isFav?"":'<button type="button" class="jpl-ren" data-pl-rename="'+id+'" aria-label="Renommer '+escHtml(name)+'">✏️</button>'
+    +'<button type="button" class="jpl-del'+(JUKE.confirmDel===id?" sure":"")+'" data-pl-del="'+id+'" aria-label="Supprimer '+escHtml(name)+'">'+(JUKE.confirmDel===id?"Sûr ?":"🗑")+'</button>')
+   +'</div>';
+ };
+ list.innerHTML=card("__fav__","Mes favoris",JUKE.favorites.length,true)
+  +JUKE.playlists.map(function(pl){return card(pl.id,pl.name,pl.items.length,false)}).join("")
+  +(JUKE.playlists.length?"":'<div class="juke-pl-empty">Aucune playlist pour l\'instant : écris un nom ci-dessus et touche <b>＋ Créer</b> !</div>');
+ var cur=$("#jukePlCurrent"),items=jukeSelItems();
+ if(cur){
+  cur.hidden=!items;
+  if(items){
+   $("#jukePlCurName").textContent=(JUKE.selPl==="__fav__"?"❤️ ":"🎶 ")+jukeSelName()+" · "+items.length+" titre"+(items.length>1?"s":"");
+   $("#jukePlTracks").innerHTML=items.length?items.map(function(it,pos){
+    var ti=jukeTrackIdxByKey(it.k),tr=ti>=0?JUKE.tracks[ti]:null;
+    return '<div class="juke-pl-track'+(ti>=0&&ti===JUKE.idx?" on":"")+(tr?"":" missing")+'" data-pl-track="'+pos+'" role="button" tabindex="0" aria-label="Lire '+escHtml(it.n)+' depuis cette playlist">'
+     +'<span class="jpt-num">'+(pos+1)+'</span>'
+     +'<span class="jt-name">'+escHtml(tr?tr.name:it.n)+(tr?"":' <small>· pas sur cet appareil</small>')+'</span>'
+     +'<button type="button" class="jpt-move" data-pl-up="'+pos+'" aria-label="Monter '+escHtml(it.n)+'" '+(pos===0?"disabled":"")+'>↑</button>'
+     +'<button type="button" class="jpt-move" data-pl-down="'+pos+'" aria-label="Descendre '+escHtml(it.n)+'" '+(pos===items.length-1?"disabled":"")+'>↓</button>'
+     +'<button type="button" class="jpt-x" data-pl-remove="'+pos+'" aria-label="Retirer '+escHtml(it.n)+' de cette playlist">✕</button>'
+     +'</div>';
+   }).join(""):'<div class="juke-pl-empty">Playlist vide : touche <b>＋</b> sur tes titres ci-dessous (musiques du jeu ou MP3 importés).</div>';
+  }
+ }
+ var plCreate=$("#jukePlCreate"),plNameInp=$("#jukePlName");
+ if(plCreate)plCreate.onclick=function(){
+  jukeCreatePlaylist(plNameInp?plNameInp.value:"");
+  if(plNameInp)plNameInp.value="";
+  sfx("ui");
+ };
+ if(plNameInp)plNameInp.onkeydown=function(e){
+  if(e.key==="Enter"){e.preventDefault();if(plCreate)plCreate.click()}
+ };
+ var plPlay=$("#jukePlPlay");
+ if(plPlay)plPlay.onclick=function(){if(typeof stopRadioDtGlobal==="function")stopRadioDtGlobal(true);jukePlayPlaylist(0)};
+ var shareBtn=$("#jukeShareBtn");
+ if(shareBtn)shareBtn.textContent=items&&items.length
+  ?"📤 Partager « "+jukeSelName()+" » (titres seulement)"
+  :"📤 Partager ma playlist";
+ /* clics des cartes playlist */
+ $$("#jukePlList [data-pl-sel]").forEach(function(el){
+  var go=function(){JUKE.selPl=el.getAttribute("data-pl-sel");JUKE.confirmDel=null;jukePlSave();jukeRender();sfx("ui")};
+  el.onclick=function(e){if(e.target.closest("button,input"))return;go()};
+  el.onkeydown=function(e){if((e.key==="Enter"||e.key===" ")&&!e.target.closest("button,input")){e.preventDefault();go()}};
+ });
+ $$("#jukePlList [data-pl-play]").forEach(function(b){
+  b.onclick=function(e){e.stopPropagation();JUKE.selPl=b.getAttribute("data-pl-play");jukePlSave();jukePlayPlaylist(0)};
+ });
+ $$("#jukePlList [data-pl-rename]").forEach(function(b){
+  b.onclick=function(e){e.stopPropagation();JUKE.renaming=b.getAttribute("data-pl-rename");JUKE.confirmDel=null;jukeRender();
+   var inp=$("#jukePlList .juke-pl-rename");if(inp){inp.focus();inp.select()}};
+ });
+ $$("#jukePlList [data-pl-rename-ok]").forEach(function(b){
+  b.onclick=function(e){
+   e.stopPropagation();
+   var pl=null;JUKE.playlists.forEach(function(p){if(p.id===b.getAttribute("data-pl-rename-ok"))pl=p});
+   var inp=$("#jukePlList .juke-pl-rename");
+   var name=inp?String(inp.value||"").trim().slice(0,40):"";
+   if(pl&&name){pl.name=name;toast("✏️ Playlist renommée « "+name+" ».")}
+   JUKE.renaming=null;jukePlSave();jukeRender();
+  };
+ });
+ $$("#jukePlList [data-pl-rename-no]").forEach(function(b){
+  b.onclick=function(e){e.stopPropagation();JUKE.renaming=null;jukeRender()};
+ });
+ var renInp=$("#jukePlList .juke-pl-rename");
+ if(renInp)renInp.onkeydown=function(e){
+  if(e.key==="Enter"){var ok=$("#jukePlList [data-pl-rename-ok]");if(ok)ok.click()}
+  if(e.key==="Escape"){JUKE.renaming=null;jukeRender()}
+ };
+ $$("#jukePlList [data-pl-del]").forEach(function(b){
+  b.onclick=function(e){
+   e.stopPropagation();
+   var id=b.getAttribute("data-pl-del");
+   if(JUKE.confirmDel!==id){JUKE.confirmDel=id;jukeRender();
+    toast("🗑 Retouche « Sûr ? » pour supprimer cette playlist (tes MP3 restent).");return}
+   var pl=null;JUKE.playlists.forEach(function(p){if(p.id===id)pl=p});
+   JUKE.playlists=JUKE.playlists.filter(function(p){return p.id!==id});
+   if(JUKE.selPl===id)JUKE.selPl=JUKE.playlists.length?JUKE.playlists[0].id:null;
+   JUKE.confirmDel=null;jukePlSave();jukeRender();
+   toast("🗑 Playlist « "+(pl?pl.name:"")+" » supprimée. Tes titres restent dans le jukebox.");
+  };
+ });
+ /* clics des titres de la playlist choisie */
+ $$("#jukePlTracks [data-pl-track]").forEach(function(el){
+  var go=function(){jukePlayPlaylist(+el.getAttribute("data-pl-track"))};
+  el.onclick=function(e){if(e.target.closest("button"))return;go()};
+  el.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}};
+ });
+ var move=function(pos,dir){
+  var its=jukeSelItems();if(!its)return;
+  var npos=pos+dir;if(npos<0||npos>=its.length)return;
+  var tmp=its[pos];its[pos]=its[npos];its[npos]=tmp;
+  jukePlSave();jukeRender();
+ };
+ $$("#jukePlTracks [data-pl-up]").forEach(function(b){
+  b.onclick=function(e){e.stopPropagation();move(+b.getAttribute("data-pl-up"),-1)}});
+ $$("#jukePlTracks [data-pl-down]").forEach(function(b){
+  b.onclick=function(e){e.stopPropagation();move(+b.getAttribute("data-pl-down"),1)}});
+ $$("#jukePlTracks [data-pl-remove]").forEach(function(b){
+  b.onclick=function(e){
+   e.stopPropagation();
+   var its=jukeSelItems();if(!its)return;
+   var gone=its.splice(+b.getAttribute("data-pl-remove"),1)[0];
+   jukePlSave();jukeRender();
+   if(gone)toast("🎶 "+gone.n+" retiré de « "+jukeSelName()+" » (le titre reste dans ton jukebox).");
+  }});
+}
 /* --- Partage de playlist SÉCURISÉ, sans import ---
    Pour la sécurité (demande de Johan) : le partage ne transporte
    JAMAIS de fichier, ni MP3 joint, ni fichier playlist à importer.
@@ -46671,22 +46952,33 @@ function jukeSafePlaylist(payload){
  if(!tracks.length)return null;
  return {app:"district-tropical-playlist",v:2,
   from:String(payload.from||"un joueur").replace(/[\u0000-\u001f\u007f]/g,"").trim().slice(0,30)||"un joueur",
+  plName:String(payload.plName||"").replace(/[\u0000-\u001f\u007f]/g,"").trim().slice(0,40),
   tracks:tracks};
 }
 function jukePlaylistPayload(){
- /* titres seulement : aucun fichier audio, aucun lien externe */
- return jukeSafePlaylist({app:"district-tropical-playlist",
-  from:S.pseudo||"DT Création",
-  tracks:JUKE.tracks.map(function(t){
+ /* titres seulement : aucun fichier audio, aucun lien externe.
+    On partage la playlist choisie (ou tous les titres si aucune). */
+ var items=jukeSelItems(),srcTracks;
+ if(items&&items.length){
+  srcTracks=items.map(function(it){
+   var i=jukeTrackIdxByKey(it.k),t=i>=0?JUKE.tracks[i]:null;
+   return t?(t.game?{name:t.name,game:true,src:t.src}:{name:t.name,game:false,src:null})
+           :{name:it.n,game:false,src:null};
+  });
+ }else{
+  srcTracks=JUKE.tracks.map(function(t){
    return t.game?{name:t.name,game:true,src:t.src}:{name:t.name,game:false,src:null};
-  })});
+  });
+ }
+ return jukeSafePlaylist({app:"district-tropical-playlist",
+  from:S.pseudo||"DT Création",plName:jukeSelName(),tracks:srcTracks});
 }
 function jukeShareToChat(chan){
  var payload=jukePlaylistPayload();
  if(!payload){toast("🎧 Aucun titre à partager pour l'instant.");return}
  if(typeof W!=="undefined"&&W.chat&&!W.chat.length&&typeof seedChat==="function")seedChat();
  pushChat(chan,S.pseudo||"DT Création","DT",
-  "🎧 Je partage ma playlist ("+payload.tracks.length+" titres), en toute sécurité : touchez Écouter, aucun fichier à importer !",
+  "🎧 Je partage ma playlist"+(payload.plName?" « "+payload.plName+" »":"")+" ("+payload.tracks.length+" titres), en toute sécurité : touchez Écouter, aucun fichier à importer !",
   false,S.lang,payload);
  $("#jukebox").classList.remove("on");
  if(typeof openCityChat==="function")openCityChat(chan);
@@ -46730,6 +47022,13 @@ function jukeListenPlaylist(payload){
 }
 function bindJukebox(){
  jukeLoadSaved(); /* tes MP3 enregistrés reviennent tout seuls */
+ jukePlLoad(); /* tes playlists + favoris reviennent tout seuls */
+ /* lecture PARTOUT dans le jeu : le bouton et la fenêtre du jukebox
+    sortent de l'écran ville et restent accessibles sur tous les
+    écrans (campagne, monde, bar pub…), la musique continue. */
+ var _jb=$("#jukebox"),_jbtn=$("#jukeBtn");
+ if(_jb&&_jb.parentNode!==document.body)document.body.appendChild(_jb);
+ if(_jbtn&&_jbtn.parentNode!==document.body)document.body.appendChild(_jbtn);
  var btn=$("#jukeBtn");if(!btn||btn._bound)return;btn._bound=true;
  btn.onclick=function(){
   var panel=$("#jukebox");
@@ -46800,6 +47099,7 @@ function bindJukebox(){
 
  /* Radio DT-Création (application radio de Johan) dans le jukebox :
     lecteur intégré, musique du jeu et jukebox en pause pendant la radio. */
+ window.stopRadioDtGlobal=function(silent){return stopRadioDt(silent)};
  var RADIO_DT_URL="https://stirring-kitten-03b93c.netlify.app/";
  function stopRadioDt(silent){
   var box=$("#jukeRadioBox"),frame=$("#jukeRadioFrame"),btn=$("#jukeRadioBtn");
