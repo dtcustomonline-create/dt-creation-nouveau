@@ -32,7 +32,7 @@ function updateBackdropTransform(){
  var step=Math.min(76,w*.062);
  var pan=Math.round((-stageProgress*step-cx*7)*2)/2;
  var panY=Math.round((3.85-cy)*7*2)/2;
- var sc=campaignMode?1.18:1.12;
+ var sc=campaignMode?1.1:1.08; /* moins d'etirement du fond HD */
  if(backImgEl._pan===pan&&backImgEl._panY===panY
   &&backImgEl._sc===sc)return;
  backImgEl._pan=pan;backImgEl._panY=panY;backImgEl._sc=sc;
@@ -76,6 +76,23 @@ function setBackdrop(url){
     les octets arrivent, le degrade tropical couvre l'attente */
  backEl.style.backgroundImage="url("+url+")";
  backImgEl.src=url;
+ /* fond HD : sur GitHub les images binaires ne passent pas,
+    la version haute definition voyage en .b64 a cote (comme
+    les modeles 3D) ; si elle existe, elle remplace le fond */
+ if(/decors\/battle-[a-z]+\.webp/.test(url)){
+  var b64url=url.split("?")[0]+".b64?v=20261223t";
+  if(!backTexCache[b64url]){
+   backTexCache[b64url]=fetch(b64url).then(function(r){
+    if(!r.ok)throw 0;return r.text()}).then(function(txt){
+    var bin=atob(txt.replace(/\s/g,"")),bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([bytes],{type:"image/webp"}));
+   }).catch(function(){return null});
+  }
+  backTexCache[b64url].then(function(blobUrl){
+   if(blobUrl&&backUrlCur===url)backImgEl.src=blobUrl;
+  });
+ }
  backEl.classList.add("on");
  updateBackdropTransform();
 }
@@ -85,9 +102,9 @@ function setBackdrop(url){
 var backPreloadStarted=false;
 function preloadBackdrops(){
  if(backPreloadStarted)return;backPreloadStarted=true;
- [factionBackUrl(),"assets/decors/jungle.webp",
-  "assets/decors/plage.webp","assets/decors/marche.webp",
-  "assets/decors/temple.webp","assets/bg-arene-noir.webp"]
+ [factionBackUrl(),"assets/decors/jungle.webp?v=20261223t",
+  "assets/decors/plage.webp?v=20261223t","assets/decors/marche.webp?v=20261223t",
+  "assets/decors/temple.webp?v=20261223t","assets/bg-arene-noir.webp"]
  .forEach(function(u,i){setTimeout(function(){var im=new Image();im.src=u},i*300)});
 }
 function setFactionDark(d){
@@ -163,7 +180,7 @@ function alive(token){return token===curToken}
 var _paintTex=null;
 function paintTex(){
  if(_paintTex)return _paintTex;
- var t=canvasTex(256,256,function(g){
+ var t=canvasTex(512,512,function(g){g.scale(2,2);
   var gr=g.createLinearGradient(0,0,0,256);
   gr.addColorStop(0,"#ffffff");gr.addColorStop(.55,"#f0f0f0");gr.addColorStop(1,"#cfcfcf");
   g.fillStyle=gr;g.fillRect(0,0,256,256);
@@ -293,7 +310,7 @@ function mic(arm,c){
 }
 
 function textBadge(parent,text,w,h,x,y,z,bg,fg,tilt){
- var tex=canvasTex(256,96,function(g){
+ var tex=canvasTex(512,192,function(g){g.scale(2,2);
   g.fillStyle=bg||"rgba(10,8,6,0)";g.fillRect(0,0,256,96);
   g.font="900 "+(text.length>6?50:68)+"px Trebuchet MS, sans-serif";
   g.textAlign="center";g.textBaseline="middle";
@@ -940,7 +957,7 @@ function loadSpriteTex(kind){
   function(){delete texCache[kind];
    setTimeout(function(){loadSpriteTex(kind)},900)});
  t.colorSpace=THREE.SRGBColorSpace;
- t.anisotropy=renderer?Math.min(8,renderer.capabilities.getMaxAnisotropy()):4;
+ t.anisotropy=renderer?Math.min(16,renderer.capabilities.getMaxAnisotropy()):4;
  t.userData.shared=true;texCache[kind]=t;return t;
 }
 var spritePreloadStarted=false;
@@ -1542,7 +1559,7 @@ function loadHeroModel(kind){
        "emissiveMap","aoMap"].forEach(function(k){
        if(mat[k]){mat[k].userData.shared=true;
         mat[k].anisotropy=renderer
-         ?Math.min(8,renderer.capabilities.getMaxAnisotropy()):4}
+         ?Math.min(16,renderer.capabilities.getMaxAnisotropy()):4}
       });
      });
     }
@@ -1700,7 +1717,11 @@ function buildModelRig(kind,side){
 function canvasTex(w,h,draw){
  var c=document.createElement("canvas");c.width=w;c.height=h;
  draw(c.getContext("2d"),w,h);
- var t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+ var t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+ t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;
+ t.magFilter=THREE.LinearFilter;
+ t.anisotropy=renderer?Math.min(16,renderer.capabilities.getMaxAnisotropy()):8;
+ return t;
 }
 function softSprite(){
  return canvasTex(64,64,function(g){
@@ -1950,7 +1971,7 @@ function campaignPathTex(kind){
  var seed=1234567;
  function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}
  function centerY(x){return 256+Math.sin(x/1024*Math.PI*2)*30}
- var tex=canvasTex(1024,512,function(g){
+ var tex=canvasTex(2048,1024,function(g){g.scale(2,2);
   g.fillStyle=P.base;g.fillRect(0,0,1024,512);
   for(var i=0;i<260;i++){ /* grandes taches du sol naturel */
    g.fillStyle=i%2?P.base2:P.base;g.globalAlpha=.25+rnd()*.3;
@@ -2036,6 +2057,20 @@ function campaignPathTex(kind){
     g.lineTo(cx2-5,cy2+6);g.closePath();g.fill();
    }
   }
+  /* grain fin haute definition : le sol reste lisse et detaille
+     meme plein ecran sur PC, plus aucun gros pixel de sable */
+  for(var fg=0;fg<9000;fg++){
+   var fx=rnd()*1024,fy=rnd()*512;
+   g.fillStyle=fg%2?"rgba(70,48,24,.10)":"rgba(255,246,220,.11)";
+   g.fillRect(fx,fy,.7+rnd()*.9,.7+rnd()*.9);
+  }
+  for(var fb=0;fb<260;fb++){ /* taches douces, bords fondus */
+   var bx2=rnd()*1024,by2=rnd()*512,br=10+rnd()*30;
+   var rg=g.createRadialGradient(bx2,by2,0,bx2,by2,br);
+   rg.addColorStop(0,fb%2?"rgba(60,40,18,.10)":"rgba(255,240,205,.10)");
+   rg.addColorStop(1,"rgba(0,0,0,0)");
+   g.fillStyle=rg;g.beginPath();g.arc(bx2,by2,br,0,7);g.fill();
+  }
   /* bords fondus dans le décor peint : aucun rectangle visible */
   g.globalCompositeOperation="destination-out";
   var fadeT=g.createLinearGradient(0,0,0,104);
@@ -2047,7 +2082,7 @@ function campaignPathTex(kind){
   g.globalCompositeOperation="source-over";
  });
  tex.wrapS=THREE.RepeatWrapping;tex.repeat.set(10,1);
- tex.anisotropy=renderer?Math.min(8,renderer.capabilities.getMaxAnisotropy()):4;
+ tex.anisotropy=renderer?Math.min(16,renderer.capabilities.getMaxAnisotropy()):4;
  tex.userData.shared=true;pathTexCache[kind]=tex;return tex;
 }
 function buildCampaignPath(arena){
@@ -2077,7 +2112,7 @@ function buildArena(){
  /* fond de secours peint (ciel du District, jungle, brume
     dorée) affiché dès la création : le panneau du fond n'est
     jamais blanc en attendant la texture du lieu */
- var backFallback=canvasTex(512,256,function(g){
+ var backFallback=canvasTex(1024,512,function(g){g.scale(2,2);
   var sky=g.createLinearGradient(0,0,0,256);
   sky.addColorStop(0,"#2a1450");sky.addColorStop(.45,"#4a2a6e");
   sky.addColorStop(.72,"#7a4a3a");sky.addColorStop(1,"#2b2019");
@@ -2103,7 +2138,7 @@ function buildArena(){
  back.position.set(0,7.6,-24);arena.add(back);
  arena.userData.backMesh=back;
  /* sol lointain */
- var groundTex=canvasTex(512,512,function(g){
+ var groundTex=canvasTex(1024,1024,function(g){g.scale(2,2);
   var gr=g.createRadialGradient(256,256,30,256,256,360);
   gr.addColorStop(0,"#3a2b22");gr.addColorStop(.58,"#2b2019");
   gr.addColorStop(1,"#17110d");g.fillStyle=gr;g.fillRect(0,0,512,512);
@@ -2121,7 +2156,7 @@ function buildArena(){
  ground.rotation.x=-Math.PI/2;ground.position.y=-.52;ground.receiveShadow=true;arena.add(ground);
  arena.userData.groundMesh=ground;
  /* plateforme de combat en pierre */
- var topTex=canvasTex(1024,1024,function(g){
+ var topTex=canvasTex(2048,2048,function(g){g.scale(2,2);
   var cx=512,cy=512;
   var gr=g.createRadialGradient(cx,cy,40,cx,cy,512);
   gr.addColorStop(0,"#7a6248");gr.addColorStop(.48,"#5d4834");
@@ -4214,38 +4249,46 @@ function loop(){
  try{loopFrame()}catch(e){if(!loop._err){loop._err=1;console.error("Battle3D frame",e)}}
 }
 var frameEma=16,frameCount=0,qualityStage=0,renderTick=0;
+var adaptWarm=0,goodFrames=0;
+/* LISSE (23 dec., Johan : "encore pas mal pixelise, plus lisse
+   du mieux que tu puisse faire") : rendu en supersampling.
+   PC ecran 1x : on rend a 1.5x puis le navigateur reduit,
+   bords des heros et textures fondus, plus d'escaliers.
+   Mobile : jusqu'a 2x le DPR reel au lieu de 1.1x flou.
+   Si l'appareil rame VRAIMENT (moins de ~30 i/s soutenues),
+   on redescend par paliers doux, jamais sous 1x sur PC, et
+   on remonte tout seul quand ca redevient fluide. Avant, un
+   simple pic faisait tomber le rendu a 0.65x pour toujours :
+   c'etait ca, le pixelise sur son PC. */
+function qualityPixelRatio(stage){
+ var dpr=window.devicePixelRatio||1;
+ var small=Math.min(window.innerWidth,window.innerHeight)<760;
+ if(lowPowerFlag)return [1,.92,.85,.78][stage]||.78;
+ if(small)return [Math.min(dpr,2),1.65,1.4,1.15][stage]||1.15;
+ return [Math.min(Math.max(dpr,1.5),2),1.35,1.18,1][stage]||1;
+}
+function applyQualityStage(){
+ if(!renderer)return;
+ renderer.setPixelRatio(qualityPixelRatio(qualityStage));resize();
+ if(qualityStage>=2&&renderer.shadowMap.enabled){
+  renderer.shadowMap.enabled=false;
+  scene.traverse(function(o){
+   if(o.material)o.material.needsUpdate=true});
+ }
+}
 function adaptQuality(rawMs){
- frameEma=frameEma*.8+rawMs*.2;
- if(++frameCount<4||qualityStage>=3)return;
+ frameEma=frameEma*.85+rawMs*.15;
+ if(adaptWarm<100){adaptWarm++;return} /* pics de chargement ignores */
+ if(++frameCount<30)return;
  frameCount=0;
- if(frameEma<21)return;
- /* tres lent : on saute directement au palier minimal,
-    pas 90 images de gel avant d'alleger */
- qualityStage=frameEma>70?3:qualityStage+1;
- /* FLUIDITE : si l'appareil ne suit pas, on allege par paliers
-    (bloom, ombres, resolution, particules) au lieu de ramer.
-    Sur une bonne machine, rien ne change. */
- if(qualityStage===1){
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1));resize();
- }
- else if(qualityStage===2){
-  if(renderer.shadowMap.enabled){
-   renderer.shadowMap.enabled=false;
-   scene.traverse(function(o){
-    if(o.material)o.material.needsUpdate=true});
+ if(frameEma>34&&qualityStage<3){
+  qualityStage=frameEma>85?3:qualityStage+1;
+  applyQualityStage();goodFrames=0;frameEma=26;
+ }else if(frameEma<18.5&&qualityStage>0){
+  if(++goodFrames>=8){ /* ~4 s fluides : on remonte d'un palier */
+   qualityStage--;goodFrames=0;applyQualityStage();
   }
-  renderer.setPixelRatio(.85);resize();
- }else{
-  composer=null;
-  if(renderer.shadowMap.enabled){
-   renderer.shadowMap.enabled=false;
-   scene.traverse(function(o){
-    if(o.material)o.material.needsUpdate=true});
-  }
-  renderer.setPixelRatio(lowPowerFlag?.5:.65);
-  resize();
- }
- frameEma=20; /* si ca rame encore, le palier suivant vient vite */
+ }else goodFrames=0;
 }
 function loopFrame(){
  var now=performance.now();var rawMs=now-lastT;
@@ -4335,7 +4378,7 @@ function initSteps(cont,labels,splash){
  var lowPower0=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||
   (navigator.deviceMemory&&navigator.deviceMemory<=4);
  try{
-  renderer=new THREE.WebGLRenderer({antialias:!lowPower0,alpha:true,powerPreference:"high-performance"});
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:"high-performance"});
  }catch(e){
   container.innerHTML='<div style="display:grid;place-items:center;height:100%;font-weight:900;padding:20px;text-align:center">⚠️ WebGL indisponible sur cet appareil.</div>';
   return false;
@@ -4350,10 +4393,10 @@ function initSteps(cont,labels,splash){
   if(/swiftshader|llvmpipe|software|angle \(google/i.test(rname)
      &&/swiftshader|llvmpipe|software/i.test(rname))lowPower=true;
  }catch(e){}
- lowPowerFlag=lowPower;
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPower?.6:(smallScreen?1.1:1.25))); /* FLUIDITE : plafond DPR resserre, image toujours nette */
+ lowPowerFlag=lowPower;qualityStage=0;adaptWarm=0;
+ renderer.setPixelRatio(qualityPixelRatio(0)); /* supersampling lisse, voir qualityPixelRatio */
  renderer.shadowMap.enabled=!lowPower;
- renderer.shadowMap.type=THREE.PCFShadowMap;
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.shadowMap.autoUpdate=false; /* ombres 1 image sur 2 */
  renderer.shadowMap.needsUpdate=true;
  renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -4380,7 +4423,7 @@ function initSteps(cont,labels,splash){
  var hemi=new THREE.HemisphereLight(0xd8e8ff,0x6a4a2c,1.18);scene.add(hemi);
  var sun=new THREE.DirectionalLight(0xffe3b8,3.1);
  sun.position.set(-9,15,9);sun.castShadow=!lowPower;
- var shadowSize=(Math.min(window.innerWidth,window.innerHeight)<760)?512:768;
+ var shadowSize=(Math.min(window.innerWidth,window.innerHeight)<760)?1024:1536;
  sun.shadow.mapSize.set(shadowSize,shadowSize);
  sun.shadow.camera.left=-13;sun.shadow.camera.right=13;
  sun.shadow.camera.top=13;sun.shadow.camera.bottom=-13;
