@@ -19,9 +19,9 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="style" fetchpriority="low" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="stylesheet" href="assets/district.css?v=20261223z12">
+<link rel="stylesheet" href="assets/district.css?v=20261223z13">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#0b0618}.screen{display:none}.screen.on{display:block;position:fixed;inset:0;overflow:hidden}.start-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}</style>
-<script defer src="assets/district.js?v=20261223z12"></script>
+<script defer src="assets/district.js?v=20261223z13"></script>
 <script defer src="assets/district-part2.js?v=20261223z9"></script>
 </head>
 <body>
@@ -84,15 +84,15 @@
       <span id="homeShieldBadge"></span>
       <span class="lvl-badge" id="cityCastleBadge">Château niv. 1</span>
     </div>
-    <button type="button" class="resource-zone" id="zoneGarden" data-resource="garden" style="left:36.5%;top:72%;width:11.5%" aria-label="Jardin : planter des légumes en formule 1 heure, 8 heures ou 24 heures, puis récolter de la nourriture">
+    <button type="button" class="resource-zone" id="zoneGarden" data-resource="garden" style="left:60.5%;top:34%;width:9.5%;z-index:10" aria-label="Jardin : planter des légumes en formule 1 heure, 8 heures ou 24 heures, puis récolter de la nourriture">
       <img loading="lazy" decoding="async" class="zone-art" src="assets/buildings/jardin.webp" alt=""><span class="crop-row" id="gardenCropRow"></span>
-      <span class="zone-badge" id="gardenBadge">Jardin</span><span class="zone-progress"><i id="gardenProgress"></i></span>
+      <span class="zone-badge" id="gardenBadge">Jardin · Planter</span><span class="zone-progress"><i id="gardenProgress"></i></span>
     </button>
-    <button type="button" class="resource-zone" id="zoneForest" data-resource="forest" style="left:63.5%;top:72%;width:11.5%" aria-label="Petite forêt : envoyer les villageois couper du bois en formule 1 heure, 8 heures ou 24 heures">
+    <button type="button" class="resource-zone" id="zoneForest" data-resource="forest" style="left:88%;top:84.5%;width:9%;z-index:8" aria-label="Petite forêt : envoyer les villageois couper du bois en formule 1 heure, 8 heures ou 24 heures">
       <img loading="lazy" decoding="async" class="zone-art" src="assets/buildings/foret.webp" alt="">
-      <span class="zone-badge" id="forestBadge">Forêt</span><span class="zone-progress"><i id="forestProgress"></i></span>
+      <span class="zone-badge" id="forestBadge">Forêt · Bois</span><span class="zone-progress"><i id="forestProgress"></i></span>
     </button>
-    <button type="button" class="resource-zone" id="zoneMine" data-resource="mine" style="left:90.5%;top:81%;width:9%" aria-label="Mine d'or : envoyer les villageois miner de l'or en formule 1 heure, 8 heures ou 24 heures">
+    <button type="button" class="resource-zone" id="zoneMine" data-resource="mine" style="left:71.5%;top:84.5%;width:9.5%;z-index:8" aria-label="Mine d'or : envoyer les villageois miner de l'or en formule 1 heure, 8 heures ou 24 heures">
       <img loading="lazy" decoding="async" class="zone-art" src="assets/buildings/mine-or.webp" alt="">
       <span class="zone-badge" id="mineBadge">Mine d'or</span><span class="zone-progress"><i id="mineProgress"></i></span>
     </button>
@@ -115,7 +115,7 @@
     <button class="decor-hotspot" data-decor="maisons" style="left:14.5%;top:58.5%;width:14.5%;height:24.5%" aria-label="Maisons des villageois : améliorer le village pour avoir plus de villageois, récolter les taxes"><span class="hot-label" id="villageLabel">Maisons · Villageois</span><span class="marker"><img loading="lazy" decoding="async" src="assets/icons/troupes.png" alt=""></span></button>
     <button class="decor-hotspot" data-decor="fontaine" style="left:52.5%;top:33%;width:13%;height:18%" aria-label="Fontaine : boutique de décors"><span class="hot-label">Fontaine · Décors</span><span class="marker"><img loading="lazy" decoding="async" src="assets/icons/boutique.png" alt=""></span></button>
     <button class="decor-hotspot" data-decor="chateau" style="left:63%;top:2%;width:20%;height:36%" aria-label="Château : améliorer ton château"><span class="hot-label">Château</span><span class="marker"><img loading="lazy" decoding="async" src="assets/icons/chateau.png" alt=""></span></button>
-    <button class="decor-hotspot locked" id="forgeHotspot" data-decor="forge" style="left:69%;top:60%;width:11%;height:17%" aria-label="Forge : bloquée, se débloque au niveau 16 du château"><img loading="lazy" decoding="async" class="hot-building" src="assets/buildings/forge.webp" alt="" aria-hidden="true"><span class="hot-glow" aria-hidden="true"></span><span class="hot-label" id="forgeLabel">🔒 Forge · Château niv. 16</span><span class="marker" id="forgeMarker">🔒</span><span class="lock-badge" id="forgeLockBadge">🔒 Château niv. 16</span></button>
+    <button class="decor-hotspot locked" id="forgeHotspot" data-decor="forge" style="left:31.5%;top:56.5%;width:10%;height:15.5%;z-index:8" aria-label="Forge : bloquée, se débloque au niveau 16 du château"><img loading="lazy" decoding="async" class="hot-building" src="assets/buildings/forge.webp" alt="" aria-hidden="true"><span class="hot-glow" aria-hidden="true"></span><span class="hot-label" id="forgeLabel">🔒 Forge · Château niv. 16</span><span class="marker" id="forgeMarker">🔒</span><span class="lock-badge" id="forgeLockBadge">🔒 Forge · Château niv. 16</span></button>
     <button class="decor-hotspot locked" id="rechercheHotspot" data-decor="recherche" style="left:20.5%;top:39%;width:10.5%;height:18%" aria-label="Centre de recherche : bloqué, se débloque au niveau 20 du château"><img loading="lazy" decoding="async" class="hot-building" src="assets/buildings/recherche.webp" alt="" aria-hidden="true"><span class="hot-glow" aria-hidden="true"></span><span class="hot-label" id="rechercheLabel">🔒 Recherche · Château niv. 20</span><span class="marker" id="rechercheMarker">🔒</span><span class="lock-badge" id="rechercheLockBadge">🔒 Château niv. 20</span></button>
     <button class="decor-hotspot" id="ecurieHotspot" data-decor="ecurie" style="left:32.5%;top:78.5%;width:8%;height:11%;z-index:9" aria-label="Écurie des Montures : acheter des montures pour tes héros, bonus de vitesse et de stats, niveaux et évolutions"><img loading="lazy" decoding="async" class="hot-building" src="assets/buildings/ecurie.webp" alt="" aria-hidden="true"><span class="hot-glow" aria-hidden="true"></span><span class="hot-label" id="ecurieLabel">Écurie · Montures</span><span class="marker" aria-hidden="true">🐴</span><span class="lock-badge" id="ecurieBadge">🐴 Écurie niv. 1</span></button>
     <button class="decor-hotspot" data-decor="marche" style="left:81%;top:34%;width:14%;height:24%" aria-label="Marché : échanges et récompenses"><span class="hot-label">Marché</span><span class="marker"><img loading="lazy" decoding="async" src="assets/icons/or.png" alt=""></span></button>

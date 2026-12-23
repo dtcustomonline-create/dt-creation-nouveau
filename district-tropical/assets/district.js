@@ -2272,9 +2272,9 @@ var CROPS=[
  {id:"ananas",ic:"🍍",img:"assets/icons/crop-ananas.webp",n:"Ananas dorés",plan:"24 h",time:86400,cost:7000,food:5200,gems:25,d:"La formule 24 heures : le trésor du jardin tropical, avec des gemmes."}
 ];
 var RESOURCE_ZONES={
- garden:{x:36.5,y:68,tool:"🧺",label:"Jardin"},
- forest:{x:63.5,y:68,tool:"🪓",label:"Forêt"},
- mine:{x:90.5,y:77,tool:"⛏️",label:"Mine d'or"},
+ garden:{x:60.5,y:30,tool:"🧺",label:"Jardin"},
+ forest:{x:88,y:80.5,tool:"🪓",label:"Forêt"},
+ mine:{x:71.5,y:80.5,tool:"⛏️",label:"Mine d'or"},
  port:{x:11,y:42,tool:"🎣",label:"Port"}
 };
 var HARVEST_BASE={

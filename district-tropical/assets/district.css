@@ -29390,3 +29390,19 @@ body:has(#jukebox.on) #cityChatMini{display:none!important}
  visibility:visible!important;pointer-events:none}
 #home #zoneMine{z-index:8}
 #home #halleHotspot{z-index:9}
+
+/* ===== REORGANISATION VILLE VALIDEE (Johan 2026-12-23) =====
+   Jardin avec sa hutte en haut, a gauche du chateau (60,5% / 34%),
+   libelle "Jardin - Planter" toujours visible, clic = plantation.
+   Forge a l'ancien emplacement du jardin (centre 36,5%, bas 72%).
+   Mine d'or en bas degagee (71,5% / 84,5%), Foret-Bois a droite
+   sur la foret du fond (88% / 84,5%), Halle seule au-dessus.
+   Zones de clic sans recouvrement entre ces cinq batiments. */
+#home #zoneGarden{z-index:10}
+#home #zoneGarden .zone-badge,#home #zoneForest .zone-badge,
+#home #zoneMine .zone-badge{opacity:1!important;visibility:visible!important}
+#home #forgeHotspot{z-index:8}
+#home #forgeHotspot .lock-badge{left:50%;bottom:-8px;z-index:20;
+ opacity:1!important;visibility:visible!important}
+#home #zoneForest,#home #zoneMine{z-index:8}
+#home #zoneGarden .zone-badge{bottom:2px;transform:translate(-50%,0)}
