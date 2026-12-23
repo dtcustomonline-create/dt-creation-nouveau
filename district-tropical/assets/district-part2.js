@@ -70894,6 +70894,18 @@ function poolEndTurn(){
  pool.shotActive=false;
  var left=pool.balls.filter(function(b){return !b.cue&&!b.out}).length;
  var anyShots=pool.players.some(function(p){return p.shots>0});
+ /* DERNIERE BILLE (Johan) : la queue reste visible et visee
+    meme si les coups sont epuises ; on accorde le coup de la
+    derniere bille, la partie ne finit qu'apres empochage ou
+    rate de ce coup-la. */
+ if(left===1&&!anyShots&&!pool.lastBallShot){
+  pool.lastBallShot=true;poolCur().shots=1;pool.pocketed=0;
+  pool.msg="🎱 Dernière bille ! "+poolCur().name
+   +" : la queue est à toi, vise et finis la partie !";
+  poolHud();drawPool();
+  if(pool.mode==="duel"&&!poolCur().me&&!pool.done)schedulePoolAi();
+  return;
+ }
  if(left===0||!anyShots){finishPool();return}
  if(pool.pocketed===0&&pool.mode==="duel"){
   pool.turn=pool.turn===0?1:0;
