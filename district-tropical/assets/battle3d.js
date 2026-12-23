@@ -873,8 +873,8 @@ var BUILDERS={s2f:buildS2F,koko:buildKoko,fifi:buildFifi,momo:buildMomo,thai:bui
  jelly:buildJelly,tiger:buildTiger,kraken:buildKraken,panther:buildPanther,golem:buildGolem};
 
 /* ---------- personnages peints (sprites haute qualité animés en 3D) ---------- */
-var SPRITE_H={s2f:2.55,koko:2.5,fifi:2.6,momo:2.45,thai:2.85,djindy:2.55,alybaby:2.95,
- chipi:2.15,riri:2.2,pirate:2.85,koro:2.6,lola:2.65,milo:2.6,crab:1.95,octopus:2.3,parrot:2.35,boar:2.0,scorpion:2.0,
+var SPRITE_H={s2f:2.55,koko:2.5,fifi:2.6,momo:2.45,thai:2.9,djindy:2.55,alybaby:2.95,
+ chipi:2.45,riri:2.45,pirate:2.85,koro:2.6,lola:2.65,milo:2.6,crab:1.95,octopus:2.3,parrot:2.35,boar:2.0,scorpion:2.0,
  spider:2.05,snake:2.5,shark:2.6,gorilla:2.85,croc:2.55,jelly:2.5,tiger:2.55,kraken:2.9,
  panther:2.55,golem:2.9,axelvolt:2.65,nyxascratch:2.6,vespera:2.65,rustyriff:2.7,kobalt:2.55,morgana:2.65,grimreverb:2.65,zylo:2.65,pixelvenom:2.5,
  tami:2.6,safira:2.65,vulkane:2.85,aurelia:2.7};
@@ -943,7 +943,8 @@ function resetFacing(u){
 }
 
 /* ---------- héros 3D texturés validés par Johan ----------
-   S2F, Alybaby, DJ INDY RÄ et Momo : vrais modèles GLB texturés
+   S2F, Alybaby, DJ INDY RÄ, Momo, Thaï-Thaï, Chipi et Riri :
+   vrais modèles GLB texturés
    (design d'origine, ~1,2-1,6 Mo, hauteur 1, pieds y=0, face +Z,
    sans squelette dans le fichier). Squelette procédural ajouté
    ici : poids de peau calculés par zones (bras gauche/droit,
@@ -962,7 +963,10 @@ function resetFacing(u){
 var HERO_MODELS={s2f:"assets/models/hero-s2f.glb",
  alybaby:"assets/models/hero-alybaby.glb",
  djindy:"assets/models/hero-djindy.glb",
- momo:"assets/models/hero-momo.glb"};
+ momo:"assets/models/hero-momo.glb",
+ thai:"assets/models/hero-thai.glb",
+ chipi:"assets/models/hero-chipi.glb",
+ riri:"assets/models/hero-riri.glb"};
 /* proportions mesurées sur chaque modèle (hauteur 1, face +Z,
    bras droit du héros côté -X : S2F pointe, Alybaby tient son
    micro, DJ INDY son vinyle, Momo son clavier à deux mains) */
@@ -978,7 +982,23 @@ var SKIN_PARAMS={
   fwdCenter:.04,fwdMaxY:.81,walkArm:.45},
  momo:{hip:.36,hipX:.11,waist:.42,shoulderY:.63,shoulderX:.20,
   neck:.71,headHalf:.185,torsoHalf:.235,armMinY:.37,legTop:.37,
-  fwdCenter:-.05,fwdMaxY:.52,walkArm:.26}};
+  fwdCenter:-.05,fwdMaxY:.52,walkArm:.26},
+ /* Thaï-Thaï : éléphant massif à 4 bras, baguettes levées
+    jusqu'en haut du modèle (armTop), tambours bas sur les
+    côtés qui restent au bassin (voir computeSkinWeights) */
+ thai:{hip:.32,hipX:.12,waist:.40,shoulderY:.60,shoulderX:.26,
+  neck:.68,headHalf:.27,torsoHalf:.24,armMinY:.30,legTop:.30,
+  fwdCenter:.16,fwdMaxY:.62,walkArm:.24,armTop:.98},
+ /* Chipi : chat au chapeau, baguettes aux mains, queue derrière
+    (backZ : la queue suit le bassin, jamais une jambe) */
+ chipi:{hip:.46,hipX:.10,waist:.52,shoulderY:.66,shoulderX:.185,
+  neck:.70,headHalf:.16,torsoHalf:.17,armMinY:.34,legTop:.47,
+  fwdCenter:.10,fwdMaxY:.66,walkArm:.42,backZ:-.16},
+ /* Riri : hérisson en costume, carapace de piquants derrière
+    (backZ : les piquants suivent le torse, jamais les bras) */
+ riri:{hip:.44,hipX:.10,waist:.50,shoulderY:.66,shoulderX:.17,
+  neck:.70,headHalf:.17,torsoHalf:.16,armMinY:.40,legTop:.45,
+  fwdCenter:.12,fwdMaxY:.64,walkArm:.40,backZ:-.04}};
 function sstep(a,b,x){
  var k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k);
 }
@@ -1008,12 +1028,20 @@ function computeSkinWeights(kind,mesh){
    var fwd=sstep(.06,.14,z)*sstep(P.fwdCenter,P.fwdCenter+.05,sx)
     *(1-sstep(P.fwdMaxY,P.fwdMaxY+.06,y));
    return Math.max(lat,fwd)
-    *(1-sstep(P.shoulderY+.17,P.shoulderY+.26,y))
+    *(1-sstep(P.armTop||P.shoulderY+.17,
+      (P.armTop||P.shoulderY+.17)+.09,y))
     *sstep(P.armMinY-.045,P.armMinY+.02,y)*(1-head);
   };
   var armR=arm(-1),armL=arm(1);
+  /* dos protégé : queue de Chipi, piquants de Riri — ils
+     suivent bassin/torse, ni bras ni jambes */
+  var back=P.backZ!==undefined&&z<P.backZ;
+  if(back){armR=0;armL=0}
   var legTot=(1-sstep(P.legTop-.06,P.legTop+.02,y))
-   *Math.max(0,1-armR-armL)*(1-head);
+   *Math.max(0,1-armR-armL)*(1-head)*(back?0:1);
+  /* tambours de Thaï-Thaï : bas et sur les côtés, ils restent
+     posés au bassin pendant que ses 4 bras jouent dessus */
+  if(kind==="thai"&&y<.30&&ax>.20){armR=0;armL=0;legTot=0}
   var legL=legTot*sstep(-.035,.035,x),legR=legTot-legL;
   var rem=Math.max(0,1-head-armR-armL-legR-legL);
   var torso=rem*sstep(P.waist-.07,P.waist+.09,y);
@@ -1145,6 +1173,12 @@ function idlePose(kind,t,active){
 /* compétence / soin / zone : les deux bras levés au ciel,
    torse cambré, jambes en garde */
 function castPoseOf(kind){
+ /* Thaï-Thaï a déjà ses 4 bras levés, baguettes en l'air :
+    il se cambre et arme le grand roulement sur ses tambours */
+ if(kind==="thai")return{
+  torso:[-.14,.12,0],head:[-.18,-.06,0],
+  armR:[-.62,-.12,-.34],armL:[-.5,.12,.34],
+  legR:[-.26,0,-.09],legL:[.22,0,.09]};
  var momo=kind==="momo";
  return{
   torso:[-.13,.16,0],head:[-.2,-.08,0],
@@ -1157,6 +1191,12 @@ function castPoseOf(kind){
 /* lancer après l'armé : le bras signature fouette vers
    l'ennemi, torse vrillé dans le geste (Momo : smash clavier) */
 function throwPoseOf(kind){
+ /* Thaï-Thaï : les 4 baguettes s'abattent sur les tambours,
+    torse penché dans le coup de tonnerre */
+ if(kind==="thai")return{
+  torso:[.34,0,0],head:[.1,0,0],
+  armR:[.72,0,-.1],armL:[.72,0,.1],
+  legR:[-.4,0,-.1],legL:[.32,0,.1]};
  if(kind==="momo")return{
   torso:[.38,0,0],head:[.12,0,0],
   armR:[.75,0,-.06],armL:[.75,0,.06],
@@ -1227,7 +1267,7 @@ function loadHeroModel(kind){
  });
  return modelPending[kind];
 }
-/* préchauffage léger : les 4 modèles un par un, en temps mort,
+/* préchauffage léger : les modèles un par un, en temps mort,
    après le moteur de combat — jamais en parallèle sur mobile */
 var heroPreloadStarted=false;
 function preloadHeroModels(){
@@ -2193,7 +2233,7 @@ function clearGroup(group){
 }
 function createBattleUnit(u){
  var isSprite=!!SPRITE_H[u.kind];
- /* les 4 héros validés entrent en vraie 3D texturée, en
+ /* les héros validés entrent en vraie 3D texturée, en
     campagne, donjon et arène (même écran de combat) */
  u.rig=HERO_MODELS[u.kind]?buildModelRig(u.kind,u.side)
   :(isSprite?buildSpriteRig(u.kind,u.side)
@@ -2465,11 +2505,16 @@ function victoryPose(winners){
     if(u.rig.model3d){
      var ph=k*Math.PI*2.4,wave=Math.sin(ph*2),up=sstep(0,.18,k);
      var momo=u.kind==="momo";
+     /* Thaï-Thaï célèbre en roulement de tambours : ses bras
+        déjà levés battent l'air en alternance */
+     var thai=u.kind==="thai";
      setPose(u.rig,{
       torso:[-.09*up,Math.sin(ph)*.14,Math.sin(ph)*.07],
       head:[-.18*up,Math.sin(ph*1.4)*.12,0],
-      armR:[(-2.8+wave*.3)*up,0,(momo?-.2:-.5)+Math.cos(ph*2)*.22*up],
-      armL:[(-2.8-wave*.3)*up,0,(momo?.2:.5)-Math.cos(ph*2)*.22*up],
+      armR:[(thai?-.75+wave*.45:-2.8+wave*.3)*up,0,
+       (momo?-.2:thai?-.35:-.5)+Math.cos(ph*2)*.22*up],
+      armL:[(thai?-.75-wave*.45:-2.8-wave*.3)*up,0,
+       (momo?.2:thai?.35:.5)-Math.cos(ph*2)*.22*up],
       legR:[-.55*Math.max(0,Math.sin(ph))*up,0,-.08],
       legL:[-.55*Math.max(0,-Math.sin(ph))*up,0,.08]});
      var vs=1+Math.abs(Math.sin(ph))*.04;
