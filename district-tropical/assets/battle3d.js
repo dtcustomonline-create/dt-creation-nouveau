@@ -23,17 +23,45 @@ function ensureBackdrop(){
 function updateBackdropTransform(){
  if(!backImgEl)return;
  /* parallaxe : le decor peint glisse a contre-sens de la camera
-    (orbite + zooms), les heros 3D bougent devant, en profondeur */
- var cx=camera?camera.position.x:(camPos?camPos.x:0);
+    (orbite + zooms), les heros 3D bougent devant, en profondeur.
+    En campagne, chaque etape parcourue fait defiler le fond du
+    lieu vers la gauche : on avance vraiment dans le decor. */
+ var cx=(camera?camera.position.x:(camPos?camPos.x:0))-stageProgress*STAGE_SEG;
  var cy=camera?camera.position.y:3.85;
- var pan=Math.round((-stageProgress*26-cx*7)*2)/2;
+ var w=container?container.clientWidth:800;
+ var step=Math.min(76,w*.062);
+ var pan=Math.round((-stageProgress*step-cx*7)*2)/2;
  var panY=Math.round((3.85-cy)*7*2)/2;
- if(backImgEl._pan===pan&&backImgEl._panY===panY)return;
- backImgEl._pan=pan;backImgEl._panY=panY;
+ var sc=campaignMode?1.34:1.15;
+ if(backImgEl._pan===pan&&backImgEl._panY===panY
+  &&backImgEl._sc===sc)return;
+ backImgEl._pan=pan;backImgEl._panY=panY;backImgEl._sc=sc;
  backImgEl.style.transform="translate3d("+pan+"px,"
-  +panY+"px,0) scale(1.15)";
+  +panY+"px,0) scale("+sc+")";
 }
 var stageProgress=0; /* progression campagne : parallaxe entre vagues */
+/* CAMPAGNE EN AVANCE (23 dec., Johan : pas de sol d'arene, on
+   avance dans les 3 etapes) : aucun disque ni plateforme. Un
+   chemin naturel continu traverse le lieu, l'equipe marche vers
+   la droite d'etape en etape (Vague 1 -> Vague 2 -> Boss), la
+   camera suit, les ennemis suivants arrivent devant elle.
+   L'arene et le donjon gardent leur sol de plateforme adapte. */
+var campaignMode=false;
+var stageX=0; /* abscisse de l'etape courante sur le chemin */
+var STAGE_SEG=14; /* distance parcourue entre deux etapes */
+function moveStageLights(x){
+ if(!scene||!scene.userData.arena)return;
+ var u=scene.userData.arena.userData;
+ if(u.shadowCatcher)u.shadowCatcher.position.x=x;
+ var L=scene.userData.lights;
+ if(L){
+  L.sun.position.x=-9+x;
+  L.sun.target.position.set(x,0,0);
+  L.sun.target.updateMatrixWorld();
+  L.rim.position.x=8+x;L.fill.position.x=x;
+ }
+}
+function setStageX(x){stageX=x;moveStageLights(x)}
 var backTexCache={};
 function factionBackUrl(){return darkFaction?"assets/bg-arene-noir.webp":"assets/bg-arene.webp"}
 /* Fond de l'arène = fond du LIEU : plage -> fond plage, marché -> fond
@@ -54,9 +82,9 @@ function setBackdrop(url){
 var backPreloadStarted=false;
 function preloadBackdrops(){
  if(backPreloadStarted)return;backPreloadStarted=true;
- [factionBackUrl(),"assets/decors/battle-jungle.webp",
-  "assets/decors/battle-plage.webp","assets/decors/battle-marche.webp",
-  "assets/decors/battle-palais.webp","assets/bg-arene-noir.webp"]
+ [factionBackUrl(),"assets/decors/jungle.webp",
+  "assets/decors/plage.webp","assets/decors/marche.webp",
+  "assets/decors/temple.webp","assets/bg-arene-noir.webp"]
  .forEach(function(u,i){setTimeout(function(){var im=new Image();im.src=u},i*300)});
 }
 function setFactionDark(d){
@@ -80,13 +108,24 @@ function applyDecor(decor){
   u.dungeonGroup].forEach(function(m){if(m)m.visible=false});
  [u.groundMesh,u.backMesh].forEach(function(m){
   if(m)m.visible=false});
- /* VRAIE PROFONDEUR (23 dec., Johan : impression 2D) : la
-    plateforme de pierre et ses anneaux dores restent visibles
-    sous les heros, en perspective, fondus dans le decor peint.
-    C'est ce sol qui ancre les personnages dans l'espace, avec
-    leurs ombres reelles dessus. */
+ /* CAMPAGNE : jamais de plateforme ni de disque d'arene. Le sol
+    est le chemin naturel continu du lieu (herbe/sable/pierre
+    selon le decor), qui traverse les 3 etapes. ARENE et DONJON :
+    la plateforme de pierre et ses anneaux dores restent, c'est
+    leur sol adapte, en perspective sous les heros. */
+ campaignMode=!!(curDecor&&curDecor.key==="campaign");
  [u.plat,u.rimMesh,u.emblem].forEach(function(m){
-  if(m)m.visible=true});
+  if(m)m.visible=!campaignMode});
+ if(u.pathGroup){
+  u.pathGroup.visible=campaignMode;
+  if(campaignMode&&u.pathMat){
+   var tex=campaignPathTex(curDecor.ground||"jungle");
+   if(u.pathMat.map!==tex){
+    u.pathMat.map=tex;u.pathMat.emissiveMap=tex;
+    u.pathMat.needsUpdate=true;
+   }
+  }
+ }
  if(u.shadowCatcher)u.shadowCatcher.visible=true;
 }
 var RANGED={koko:1,momo:1,alybaby:1,djindy:1,chipi:1,riri:1,koro:1,lola:1,jelly:1,octopus:1,parrot:1,scorpion:1,kraken:1,golem:1};
@@ -1864,6 +1903,241 @@ function buildDungeon(arena){
  return g;
 }
 
+/* ---------- chemin naturel de campagne ---------- */
+var pathTexCache={};
+function campaignPathTex(kind){
+ if(pathTexCache[kind])return pathTexCache[kind];
+ var P={
+  jungle:{base:"#2f6b35",base2:"#24552b",path:"#b18a58",path2:"#c49e68",
+   edge:"#8a8378",tuft:"#3f9e4d",flower:["#ff6bb5","#ffd95e","#ff8a3a"]},
+  sand:{base:"#e9cd96",base2:"#dcbd82",path:"#d3af72",path2:"#e2c288",
+   edge:"#a89880",tuft:"#86a860",flower:["#ff6bb5","#ffffff","#ff8a3a"]},
+  dirt:{base:"#8a6c48",base2:"#77592f",path:"#bd9a66",path2:"#cdae7c",
+   edge:"#7d7468",tuft:"#6a9e4a",flower:["#ff5340","#ffd95e","#ff6bb5"]},
+  stone:{base:"#5d7350",base2:"#4c6242",path:"#a39474",path2:"#b3a484",
+   edge:"#6e6a5e",tuft:"#4a8e52",flower:["#c44aff","#ffd95e","#ffffff"]},
+  dark:{base:"#26382a",base2:"#1c2b26",path:"#6e5a42",path2:"#7d6850",
+   edge:"#55506a",tuft:"#2e7a5e",flower:["#c44aff","#37e0ff","#ff6bb5"]}
+ }[kind]||null;
+ if(!P)P={base:"#2f6b35",base2:"#24552b",path:"#b18a58",path2:"#c49e68",
+  edge:"#8a8378",tuft:"#3f9e4d",flower:["#ff6bb5","#ffd95e","#ff8a3a"]};
+ var seed=1234567;
+ function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}
+ function centerY(x){return 256+Math.sin(x/1024*Math.PI*2)*30}
+ var tex=canvasTex(1024,512,function(g){
+  g.fillStyle=P.base;g.fillRect(0,0,1024,512);
+  for(var i=0;i<260;i++){ /* grandes taches du sol naturel */
+   g.fillStyle=i%2?P.base2:P.base;g.globalAlpha=.25+rnd()*.3;
+   g.beginPath();g.ellipse(rnd()*1024,rnd()*512,26+rnd()*80,
+    12+rnd()*34,rnd()*3,0,7);g.fill();
+  }
+  g.globalAlpha=1;
+  /* le chemin : bande de terre sinueuse continue, jamais un disque */
+  function band(half,col){
+   g.fillStyle=col;g.beginPath();
+   for(var x=0;x<=1024;x+=16){
+    var y=centerY(x)-half-Math.sin(x/1024*Math.PI*4)*8;
+    if(x===0)g.moveTo(x,y);else g.lineTo(x,y);
+   }
+   for(var x2=1024;x2>=0;x2-=16)
+    g.lineTo(x2,centerY(x2)+half+Math.sin(x2/1024*Math.PI*4)*8);
+   g.closePath();g.fill();
+  }
+  band(146,P.edge);band(138,P.path);band(104,P.path2);
+  /* traces de pas et cailloux sur le chemin */
+  for(var s=0;s<900;s++){
+   var px=rnd()*1024,py=centerY(px)+(rnd()*2-1)*118;
+   g.fillStyle=s%3?"rgba(60,40,20,.16)":"rgba(255,240,210,.18)";
+   g.beginPath();g.ellipse(px,py,2+rnd()*6,1.5+rnd()*3,rnd()*3,0,7);g.fill();
+  }
+  if(kind==="stone"||kind==="dirt"){ /* dalles / pavés du chemin */
+   g.strokeStyle="rgba(50,38,24,.4)";g.lineWidth=4;
+   for(var dx=0;dx<=1024;dx+=86){
+    g.beginPath();g.moveTo(dx,centerY(dx)-128);
+    g.lineTo(dx+22,centerY(dx)+128);g.stroke();
+   }
+   g.lineWidth=3;
+   [-64,0,64].forEach(function(off){
+    g.beginPath();
+    for(var x3=0;x3<=1024;x3+=32){
+     var y3=centerY(x3)+off+Math.sin(x3/1024*Math.PI*2)*6;
+     if(x3===0)g.moveTo(x3,y3);else g.lineTo(x3,y3);
+    }
+    g.stroke();
+   });
+  }
+  if(kind==="sand"){ /* coquillages sur le sable */
+   for(var sh=0;sh<70;sh++){
+    var sx=rnd()*1024,sy=rnd()*512;
+    g.fillStyle=sh%2?"#fff3e0":"#ffb8c8";
+    g.beginPath();g.ellipse(sx,sy,5+rnd()*5,3+rnd()*3,rnd()*3,0,7);g.fill();
+   }
+  }
+  /* pierres qui bordent le chemin des deux côtés */
+  for(var bx=8;bx<1024;bx+=34+rnd()*26){
+   [-1,1].forEach(function(sd){
+    var by=centerY(bx)+sd*(142+rnd()*14);
+    g.fillStyle=P.edge;
+    g.beginPath();g.ellipse(bx,by,9+rnd()*9,6+rnd()*5,rnd()*3,0,7);g.fill();
+    g.fillStyle="rgba(255,255,255,.22)";
+    g.beginPath();g.ellipse(bx-3,by-3,4+rnd()*4,2.5+rnd()*2,0,0,7);g.fill();
+   });
+  }
+  /* herbes et fleurs hors du chemin */
+  for(var t2=0;t2<520;t2++){
+   var tx=rnd()*1024,side=rnd()<.5?-1:1;
+   var ty=centerY(tx)+side*(152+rnd()*92);
+   if(ty<6||ty>506)continue;
+   g.strokeStyle=P.tuft;g.lineWidth=2.4;
+   g.globalAlpha=kind==="sand"?.42:.85;
+   for(var bl=0;bl<4;bl++){
+    g.beginPath();g.moveTo(tx,ty);
+    g.quadraticCurveTo(tx+(bl-1.5)*4,ty-9-rnd()*8,
+     tx+(bl-1.5)*8,ty-14-rnd()*10);g.stroke();
+   }
+   g.globalAlpha=1;
+   if(t2%7===0){
+    g.fillStyle=P.flower[t2%3];
+    g.beginPath();g.arc(tx+6,ty-8,3.4,0,7);g.fill();
+   }
+  }
+  if(kind==="dark"){ /* cristaux luisants dans la jungle sombre */
+   for(var cr=0;cr<46;cr++){
+    var cx2=rnd()*1024,cy2=rnd()*512;
+    if(Math.abs(cy2-centerY(cx2))<150)continue;
+    g.fillStyle=cr%2?"rgba(196,74,255,.85)":"rgba(55,224,255,.85)";
+    g.beginPath();g.moveTo(cx2,cy2-9);g.lineTo(cx2+5,cy2+6);
+    g.lineTo(cx2-5,cy2+6);g.closePath();g.fill();
+   }
+  }
+  /* bords fondus dans le décor peint : aucun rectangle visible */
+  g.globalCompositeOperation="destination-out";
+  var fadeT=g.createLinearGradient(0,0,0,104);
+  fadeT.addColorStop(0,"rgba(0,0,0,1)");fadeT.addColorStop(1,"rgba(0,0,0,0)");
+  g.fillStyle=fadeT;g.fillRect(0,0,1024,104);
+  var fadeB=g.createLinearGradient(0,408,0,512);
+  fadeB.addColorStop(0,"rgba(0,0,0,0)");fadeB.addColorStop(1,"rgba(0,0,0,1)");
+  g.fillStyle=fadeB;g.fillRect(0,408,1024,104);
+  g.globalCompositeOperation="source-over";
+ });
+ tex.wrapS=THREE.RepeatWrapping;tex.repeat.set(10,1);
+ tex.anisotropy=renderer?Math.min(8,renderer.capabilities.getMaxAnisotropy()):4;
+ tex.userData.shared=true;pathTexCache[kind]=tex;return tex;
+}
+function buildCampaignPath(arena){
+ var g=grp(arena,0,0,0);g.visible=false;
+ var u=arena.userData;u.pathGroup=g;
+ var tex=campaignPathTex("jungle");
+ var mat=new THREE.MeshStandardMaterial({map:tex,transparent:true,
+  roughness:1,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.34});
+ u.pathMat=mat;
+ var ground=new THREE.Mesh(new THREE.PlaneGeometry(118,16),mat);
+ ground.rotation.x=-Math.PI/2;ground.position.set(19,-.03,0);
+ ground.receiveShadow=true;ground.renderOrder=1;g.add(ground);
+ /* décor de bord de chemin, tout le long des 3 étapes : on voit
+    les palmiers, rochers et buissons défiler quand on avance */
+ function palm(x,z,s,lean){
+  var p=grp(g,x,0,z);p.rotation.z=lean;
+  var trunk=cyl(p,.13*s,.2*s,3.6*s,0x8a6a44,0,1.8*s,0,{roughness:.9});
+  trunk.rotation.z=lean*.6;
+  for(var i=0;i<9;i++){
+   var a=i/9*Math.PI*2,layer=i%2;
+   var fr=sph(p,.5*s,layer?0x2f7a3e:0x3c9950,
+    Math.cos(a)*(.95-layer*.25)*s,(3.8-layer*.22)*s,
+    Math.sin(a)*(.95-layer*.25)*s,2.35-layer*.5,.075,.3);
+   fr.rotation.y=-a;fr.rotation.z=Math.cos(a)*-.58;
+   fr.rotation.x=Math.sin(a)*.58;fr.castShadow=false;
+  }
+  sph(p,.17*s,0x6e4a2a,.22*s,3.45*s,.1*s);
+  sph(p,.15*s,0x6e4a2a,-.2*s,3.5*s,-.12*s);
+ }
+ function rock(x,z,s){
+  var r=sph(g,.55*s,0x8a8378,x,.24*s,z,1.25,.62,1,{roughness:.95});
+  r.rotation.y=x*1.7;
+  sph(g,.34*s,0x9a938a,x+.5*s,.16*s,z+.3*s,1.1,.55,.9,{roughness:.95});
+ }
+ function bush(x,z,s){
+  [[0,.4,0,.58],[.52,.3,.16,.42],[-.5,.28,-.08,.38],[.12,.62,-.18,.4],
+   [-.24,.52,.24,.34],[.38,.5,-.26,.32]]
+  .forEach(function(b,i){
+   var m=sph(g,b[3]*s,[0x27663a,0x2f7a44,0x357f47][i%3],
+    x+b[0]*s,b[1]*s,z+b[2]*s,1.15,.8,1,{roughness:.95});
+   m.castShadow=false;
+  });
+  for(var i=0;i<6;i++){
+   var f=sph(g,.048*s,[0xff6bb5,0xffd95e,0xff8a3a][i%3],
+    x+(i%3-1)*.44*s,(.5+(i%2)*.32)*s,z+.4*s);
+   f.castShadow=false;
+  }
+ }
+ function torch(x,z){
+  cyl(g,.06,.09,1.5,0x5e4026,x,.75,z,{roughness:.9});
+  cyl(g,.2,.13,.3,0x8a6a44,x,1.62,z,{roughness:.8});
+  var fl=cone(g,.17,.55,0xff8a2a,x,2.02,z,
+   {emissive:0xff6a00,emissiveIntensity:1.4,noMap:true});
+  fl.castShadow=false;u.flames.push(fl);
+ }
+ var step=lowPowerFlag?5.2:3.4,idx=0;
+ for(var x=-19;x<56;x+=step,idx++){
+  var back=idx%2===0;
+  var z=back?-(5.9+((idx*37)%10)/7):(6.1+((idx*53)%10)/8);
+  var kind=idx%4;
+  if(back&&kind===0)palm(x,z,1+((idx*29)%10)/22,(idx%3-1)*.07);
+  else if(kind===1)rock(x,z,.9+((idx*31)%10)/16);
+  else bush(x,z,back?1.15:.8);
+  if(back&&idx%3===1)palm(x+1.7,z-1.1,.82,-.06);
+ }
+ /* portiques entre les étapes : l'équipe passe dessous en
+    avançant, repère visible de la progression */
+ function gate(x,bossGate){
+  var h=bossGate?6.1:5.5,zz=bossGate?6.5:6.3;
+  [-1,1].forEach(function(sd){
+   box(g,.58,h,.58,bossGate?0x7a6a8a:0x9a8a72,x,h/2,sd*zz,{roughness:.92});
+   box(g,.86,.34,.86,0xffc93c,x,h+.1,sd*zz,
+    {metalness:.7,roughness:.35,emissive:0x8a5f00,emissiveIntensity:.3});
+   box(g,.8,.5,.8,bossGate?0x6a5a7a:0x8a7a62,x,.25,sd*zz,{roughness:.95});
+   var ban=box(g,.07,1.8,.72,bossGate?0x7a1c8a:0x6d28b8,
+    x-.36,h-1.2,sd*zz,{roughness:.85});
+   ban.castShadow=false;u.bannerCloths.push(ban);
+   torch(x-.85,sd*(zz-.95));
+  });
+  box(g,.52,.46,zz*2+.9,bossGate?0x7a6a8a:0xa89478,x,h+.5,0,{roughness:.9});
+  if(bossGate){
+   var crown=torus(g,.62,.13,0xffc93c,x,h+1.35,0,
+    {metalness:.85,roughness:.25,emissive:0xb8860b,emissiveIntensity:.5});
+   crown.rotation.y=Math.PI/2;
+   [-1,1].forEach(function(sd){
+    var cry=cone(g,.34,1.6,0xc44aff,x-.75,.8,sd*(zz-1.15),
+     {emissive:0x8a2ffc,emissiveIntensity:.8,flatShading:true,noMap:true});
+    cry.rotation.z=.18;cry.castShadow=false;u.crystals.push(cry);
+   });
+  }
+ }
+ gate(STAGE_SEG/2,false);          /* entre Vague 1 et Vague 2 */
+ gate(STAGE_SEG*1.5,false);        /* entre Vague 2 et le Boss */
+ gate(STAGE_SEG*2+7.6,true);       /* porte du Boss, derrière lui */
+ /* panneaux d'étape le long du chemin */
+ function sign(x,txt,bossSign){
+  cyl(g,.07,.09,1.9,0x6e4a2a,x,.95,-5.7,{roughness:.9});
+  var boardTex=canvasTex(256,128,function(c){
+   c.fillStyle=bossSign?"#4a1450":"#6e4a2a";c.fillRect(0,0,256,128);
+   c.strokeStyle="#ffc93c";c.lineWidth=7;c.strokeRect(6,6,244,116);
+   c.fillStyle="#ffe9a8";c.font="900 44px Trebuchet MS";
+   c.textAlign="center";c.textBaseline="middle";
+   c.fillText(txt,128,66);
+  });
+  var board=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.95),
+   new THREE.MeshStandardMaterial({map:boardTex,roughness:.85,
+    side:THREE.DoubleSide,emissive:0xffffff,emissiveMap:boardTex,
+    emissiveIntensity:.3}));
+  board.position.set(x,1.95,-5.7);board.rotation.y=.42;
+  board.castShadow=true;g.add(board);
+ }
+ sign(-5.4,"ÉTAPE 1",false);
+ sign(STAGE_SEG/2+1.8,"ÉTAPE 2",false);
+ sign(STAGE_SEG*1.5+1.8,"BOSS",true);
+ return g;
+}
 function buildArena(){
  var arena=new THREE.Group();scene.add(arena);
  arena.userData.flames=[];arena.userData.crystals=[];arena.userData.banners=[];
@@ -1959,10 +2233,13 @@ function buildArena(){
  back.visible=false;ground.visible=false;plat.visible=false;
  rim.visible=false;emblem.visible=false;
  var catcher=new THREE.Mesh(new THREE.CircleGeometry(11,40),
-  new THREE.ShadowMaterial({opacity:.44}));
+  new THREE.ShadowMaterial({opacity:.44,depthWrite:false}));
+ catcher.renderOrder=2;
  catcher.rotation.x=-Math.PI/2;catcher.position.y=.01;
  catcher.receiveShadow=true;arena.add(catcher);
  arena.userData.shadowCatcher=catcher;
+ /* chemin naturel continu de la campagne (masqué en arène/donjon) */
+ buildCampaignPath(arena);
  /* Aucun anneau d eau ni rune flottante : le fond peint porte le decor. */
  arena.userData.shafts=[];
  ["flowerGroup","palmGroup","wildGroup","torchGroup","bannerGroup",
@@ -2318,12 +2595,14 @@ function defaultCam(){
     perspective et l'ecart de profondeur entre les rangs.
     De face, meme un vrai modele 3D avait l'air plat. */
  var mode=layoutMode();
- if(mode==="portrait")return{pos:new THREE.Vector3(-2.7,4.9,18.2),
-  look:new THREE.Vector3(.2,1.3,-.4),fov:52};
- if(mode==="square")return{pos:new THREE.Vector3(-3.0,4.4,13.9),
-  look:new THREE.Vector3(.25,1.45,-.5),fov:47};
- return{pos:new THREE.Vector3(-3.6,4.7,14.8),
-  look:new THREE.Vector3(.3,1.45,-.55),fov:44};
+ /* en campagne la caméra est posée sur l'étape courante du
+    chemin : elle a suivi l'équipe vers la droite */
+ if(mode==="portrait")return{pos:new THREE.Vector3(stageX-2.7,4.9,18.2),
+  look:new THREE.Vector3(stageX+.2,1.3,-.4),fov:52};
+ if(mode==="square")return{pos:new THREE.Vector3(stageX-3.0,4.4,13.9),
+  look:new THREE.Vector3(stageX+.25,1.45,-.5),fov:47};
+ return{pos:new THREE.Vector3(stageX-3.6,4.7,14.8),
+  look:new THREE.Vector3(stageX+.3,1.45,-.55),fov:44};
 }
 function setCam(pos,look,dur){
  var p0=camPosGoal.clone(),l0=camLookGoal.clone();
@@ -2336,12 +2615,13 @@ function camHome(dur){var d=defaultCam();camera.fov=d.fov;camera.updateProjectio
 function camClose(u,dur){
  var p=u.rig.root.position;
  var side=u.side==="hero"?1:-1;
+ var rel=p.x-stageX; /* position dans l'étape, pas sur tout le chemin */
  if(layoutMode()==="portrait"){
-  return setCam(new THREE.Vector3(p.x*.42+side*.55-1.2,3.2,11.6),
-   new THREE.Vector3(p.x*.82,1.6,p.z),dur||.6);
+  return setCam(new THREE.Vector3(stageX+rel*.42+side*.55-1.2,3.2,11.6),
+   new THREE.Vector3(stageX+rel*.82,1.6,p.z),dur||.6);
  }
- return setCam(new THREE.Vector3(p.x*.4+side*.9-1.5,3.2,8.9),
-  new THREE.Vector3(p.x*.82,1.68,p.z),dur||.6);
+ return setCam(new THREE.Vector3(stageX+rel*.4+side*.9-1.5,3.2,8.9),
+  new THREE.Vector3(stageX+rel*.82,1.68,p.z),dur||.6);
 }
 
 /* ---------- unités ---------- */
@@ -2385,7 +2665,7 @@ function layoutUnits(snap){
   var slots=formationSlots(team.length&&team[0].side,team.length,mode);
   team.forEach(function(u,i){
    var slot=slots[Math.min(i,slots.length-1)]||[0,0];
-   u.home=new THREE.Vector3(slot[0],0,slot[1]);
+   u.home=new THREE.Vector3(slot[0]+stageX,0,slot[1]);
    var base=u.rig.baseScale||1;
    var sc=unitScale(u,mode)*(1+slot[1]*.05); /* echelle perspective : devant plus grand, derriere plus petit */
    var maxW=mode==="portrait"?2.35:3.1;
@@ -2577,9 +2857,9 @@ function setup(heroes,foes,clickCb,theme,decor){
     sans texture est invisible, il passe avant le préchargement */
  heroes.concat(foes).forEach(function(u){
   if(SPRITE_H[u.kind])loadSpriteTex(u.kind)});
- onTargetClick=clickCb;stageProgress=0;updateBackdropTransform();
+ onTargetClick=clickCb;stageProgress=0;setStageX(0);
  if(darkFaction&&(!theme||theme==="vibe")&&!decor)theme="noir";
- applyDecor(decor||null);
+ applyDecor(decor||null);updateBackdropTransform();
  applyTheme(theme||"vibe");
  units=[];clearGroup(unitGroup);clearGroup(fxGroup);
  rings=[];pillars=[];projectiles=[];
@@ -2594,8 +2874,18 @@ function setup(heroes,foes,clickCb,theme,decor){
  walkUnitsIn(foes,true,.95);
 }
 function advanceWave(heroes,foes,clickCb,progress){
+ /* AVANCE DANS LE STAGE : l'equipe court vers la droite le long
+    du chemin naturel jusqu'a l'etape suivante (14 unites plus
+    loin, sous le portique), la camera la suit, le decor defile,
+    et les ennemis de la vague suivante arrivent devant elle.
+    Vague 1 -> Vague 2 -> Boss : trois endroits du meme lieu. */
  var token=curToken;onTargetClick=clickCb;
- stageProgress=Math.max(0,Math.min(2,progress||0));
+ progress=Math.max(0,Math.min(2,progress||0));
+ var backStartProgress=stageProgress;
+ var oldStageX=stageX;
+ var heroStarts=heroes.map(function(u){
+  return{x:u.rig.root.position.x,z:u.rig.root.position.z};
+ });
  var oldFoes=units.filter(function(u){return u.side!=="hero"});
  oldFoes.forEach(function(u){
   if(u.label&&u.label.parentNode)u.label.parentNode.removeChild(u.label);
@@ -2603,61 +2893,66 @@ function advanceWave(heroes,foes,clickCb,progress){
  });
  units=heroes.slice();
  foes.forEach(createBattleUnit);
- layoutUnits(true);
+ setStageX(progress*STAGE_SEG);
+ layoutUnits(false); /* nouvelles positions d'etape, sans teleporter */
  foes.forEach(function(u){
-  u._posing=true;u.rig.root.position.x=u.home.x+4.6;
+  u._posing=true;u.rig.root.position.x=u.home.x+6.5;
   u.rig.root.position.z=u.home.z;
  });
- var heroStarts=heroes.map(function(u){
-  return{x:u.rig.root.position.x,z:u.rig.root.position.z};
- });
- var backStartProgress=stageProgress;
  var heroGaits=heroes.map(function(u,i){return gaitTracker(u,i*2.1)});
  var foeGaits=foes.map(function(u,i){return gaitTracker(u,i*2.1+1)});
  var camStart=camPosGoal.clone(),lookStart=camLookGoal.clone();
  var home=defaultCam();
  heroes.forEach(function(u){u._posing=true});
- return tw(1.18,function(k){
+ return tw(2.35,function(k){
   var e=easeIO(k);
   heroes.forEach(function(u,i){
    if(!u.alive)return;
-   var travel=Math.sin(Math.min(1,e)*Math.PI)*2.15;
-   u.rig.root.position.x=heroStarts[i].x+(u.home.x-heroStarts[i].x)*e+travel;
+   u.rig.root.position.x=heroStarts[i].x+(u.home.x-heroStarts[i].x)*e;
    u.rig.root.position.z=heroStarts[i].z+(u.home.z-heroStarts[i].z)*e;
    if(u.rig.model3d){
-    /* course vers la vague suivante, de profil, pas calés sur
-       la distance, retour face adversaire à l'arrivée */
+    /* course humanoide de profil vers la droite, pas cales sur
+       la distance parcourue, retour face a l'ennemi a l'arrivee */
     u.rig.body.position.y=0;u.rig.body.rotation.z=0;
-    var settleH=sstep(.8,1,k);
+    var settleH=sstep(.86,1,k);
     u.rig.root.rotation.y=Math.PI/2+(u.faceY-Math.PI/2)*settleH;
-    var ampH=.3+.9*Math.pow(Math.sin(Math.PI*Math.min(1,k*1.05)),.6);
-    setPose(u.rig,walkPose(u.kind,heroGaits[i].step(1.2),ampH));
+    var ampH=.35+.9*Math.pow(Math.sin(Math.PI*Math.min(1,k*1.04)),.55);
+    setPose(u.rig,walkPose(u.kind,heroGaits[i].step(1.22),ampH));
    }else{
-    u.rig.body.position.y=Math.abs(Math.sin(k*Math.PI*6+i))*.085;
-    u.rig.body.rotation.z=Math.sin(k*Math.PI*6+i)*.028;
+    u.rig.body.position.y=Math.abs(Math.sin(k*Math.PI*9+i))*.09*(1-k*.3);
+    u.rig.body.rotation.z=Math.sin(k*Math.PI*9+i)*.03;
    }
   });
   foes.forEach(function(u,i){
-   var fk=Math.max(0,Math.min(1,(k-.28)/.72));
-   u.rig.root.position.x=u.home.x+4.6*(1-easeIO(fk));
+   /* les ennemis suivants apparaissent DEVANT, au bout du
+      chemin, et marchent a la rencontre de l'equipe */
+   var fk=Math.max(0,Math.min(1,(k-.42)/.58));
+   u.rig.root.position.x=u.home.x+6.5*(1-easeIO(fk));
    u.rig.root.position.z=u.home.z;
    if(u.rig.model3d){
     u.rig.body.position.y=0;u.rig.body.rotation.z=0;
-    var settleF=sstep(.74,1,fk);
+    var settleF=sstep(.78,1,fk);
     u.rig.root.rotation.y=-Math.PI/2+(u.faceY+Math.PI/2)*settleF;
-    var ampF=fk<=0?0:.25+.75*Math.pow(
-     Math.sin(Math.PI*Math.min(1,fk*1.06)),.6);
-    setPose(u.rig,walkPose(u.kind,foeGaits[i].step(1),ampF));
+    var ampF=fk<=0?0:.3+.8*Math.pow(
+     Math.sin(Math.PI*Math.min(1,fk*1.05)),.6);
+    setPose(u.rig,walkPose(u.kind,foeGaits[i].step(1.1),ampF));
    }else{
-    u.rig.body.position.y=Math.abs(Math.sin(fk*Math.PI*5+i))*.07*(1-fk*.3);
+    u.rig.body.position.y=fk<=0?0:
+     Math.abs(Math.sin(fk*Math.PI*7+i))*.08*(1-fk*.3);
+    u.rig.body.rotation.z=fk<=0?0:Math.sin(fk*Math.PI*7+i)*.028;
    }
   });
   stageProgress=backStartProgress+(progress-backStartProgress)*e;
   updateBackdropTransform();
-  camPosGoal.set(camStart.x+(home.pos.x-camStart.x)*e+Math.sin(e*Math.PI)*.85,
-   camStart.y+(home.pos.y-camStart.y)*e,
-   camStart.z+(home.pos.z-camStart.z)*e);
-  camLookGoal.set(lookStart.x+(home.look.x-lookStart.x)*e+Math.sin(e*Math.PI)*.55,
+  /* ombres et lumieres suivent l'equipe le long du chemin */
+  moveStageLights(oldStageX+(stageX-oldStageX)*e);
+  /* camera qui suit : elle voyage avec l'equipe, recule un peu
+     pour montrer le chemin parcouru, vise devant vers l'ennemi */
+  var pull=Math.sin(e*Math.PI);
+  camPosGoal.set(camStart.x+(home.pos.x-camStart.x)*e,
+   camStart.y+(home.pos.y-camStart.y)*e+pull*.55,
+   camStart.z+(home.pos.z-camStart.z)*e+pull*1.7);
+  camLookGoal.set(lookStart.x+(home.look.x-lookStart.x)*e+pull*1.3,
    lookStart.y+(home.look.y-lookStart.y)*e,
    lookStart.z+(home.look.z-lookStart.z)*e);
  },easeIO).then(function(){
@@ -2668,6 +2963,8 @@ function advanceWave(heroes,foes,clickCb,progress){
    u.rig.body.rotation.y=0;u._posing=false;
    if(u.rig.model3d){setPose(u.rig,neutralPose());resetFacing(u)}
   });
+  stageProgress=progress;moveStageLights(stageX);
+  updateBackdropTransform();
   camPosGoal.copy(home.pos);camLookGoal.copy(home.look);
   return true;
  });
@@ -4126,6 +4423,7 @@ function initSteps(cont,labels,splash){
  sun.shadow.camera.left=-13;sun.shadow.camera.right=13;
  sun.shadow.camera.top=13;sun.shadow.camera.bottom=-13;
  sun.shadow.camera.far=45;sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sun.shadow.radius=4;
+ scene.add(sun.target); /* la cible suit l'équipe sur le chemin campagne */
  scene.add(sun);
  var rim=new THREE.DirectionalLight(0xb06be8,1.35);
  rim.position.set(8,7,-11);scene.add(rim);

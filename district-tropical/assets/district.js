@@ -44714,19 +44714,22 @@ function makeCampaignWaves(cfg,earlyFactor){
 }
 function battleDecor(cfg){
  if(cfg.kind==="campaign"){
-  var key=stageDecorKey(cfg.chap,cfg.stage),img;
-  if(key==="plage"||key==="phare"||key==="jungle-lagon")
-   img="assets/decors/battle-plage.webp";
-  else if(key==="marche"||key==="festival")
-   img="assets/decors/battle-marche.webp";
-  else if(key==="temple"||key==="jungle-ville"||key==="jungle-arene")
-   img="assets/decors/battle-palais.webp";
+  /* CAMPAGNE (Johan : pas de sol d'arene, on avance dans les
+     3 etapes) : fond = le LIEU lui-meme, sans disque peint, et
+     sol = chemin naturel continu accorde au lieu (sable a la
+     plage, terre en jungle, dalles au temple, sombre la nuit).
+     L'equipe marche vers la droite Vague 1 -> Vague 2 -> Boss. */
+  var key=stageDecorKey(cfg.chap,cfg.stage);
+  var img=stageDecor(cfg.chap,cfg.stage).img,ground="jungle";
+  if(key==="jungle-arene")img="assets/decors/jungle.webp";
+  if(key==="plage"||key==="phare"||key==="jungle-lagon"||
+     key==="jungle-pirate"||key==="jungle-crepuscule")ground="sand";
+  else if(key==="marche"||key==="festival")ground="dirt";
+  else if(key==="temple"||key==="jungle-ville")ground="stone";
   else if(key==="jungle-cristal"||key==="jungle-volcan"||
-          key==="jungle-nuit"||key==="jungle-minuit")
-   img="assets/bg-arene-noir.webp";
-  else if(key==="jungle-pirate")img="assets/affiche-pirate.jpg";
-  else img="assets/decors/battle-jungle.webp";
-  return{key:"campaign",img:img,n:stageDecor(cfg.chap,cfg.stage).n};
+          key==="jungle-nuit"||key==="jungle-minuit")ground="dark";
+  return{key:"campaign",img:img,ground:ground,
+   n:stageDecor(cfg.chap,cfg.stage).n};
  }
  if(cfg.kind==="dungeon"){
   var theme=(cfg.item&&cfg.item.theme)||"jungle";
@@ -44746,13 +44749,15 @@ function battleDecor(cfg){
   return{key:"boss",img:"assets/affiche-pirate.jpg",n:"Crique Pirate"};
  return null;
 }
-function updateWaveChip(){
+function updateWaveChip(forceWave){
  var chip=$("#waveChip");if(!chip)return;
  if(!B||B.cfg.kind!=="campaign"||!B.campaignWaves){
   chip.classList.remove("on");chip.innerHTML="";return;
  }
- var total=B.campaignWaves.length,cur=Math.min(total,(B.wave||0)+1);
- var label=cur>=total?"Boss":("Vague "+cur+"/"+total);
+ var total=B.campaignWaves.length;
+ var cur=Math.min(total,(forceWave==null?(B.wave||0):forceWave)+1);
+ var label="Étape "+cur+"/"+total+" · "
+  +(cur>=total?"Boss":("Vague "+cur));
  chip.innerHTML='<span class="wave-label">'+label+'</span>'
   +'<span class="wave-track" aria-hidden="true">'
   +B.campaignWaves.map(function(_,i){
@@ -45330,7 +45335,7 @@ function checkEnd(){
   btutoShow("wave",nextWave>=B.campaignWaves.length-1
    ?"👑 Dernière étape : le Boss arrive !"
    :"➡️ Ton équipe avance : vague "+(nextWave+1)+"/"+B.campaignWaves.length+" !");
-  sfx("select");
+  sfx("select");updateWaveChip(nextWave);
   Battle3D.advanceWave(B.heroes,nextFoes,function(u){
    if(!B||B.over||B.busy||B.armed===null)return;
    if(u.side!=="foe"||!u.alive)return;
