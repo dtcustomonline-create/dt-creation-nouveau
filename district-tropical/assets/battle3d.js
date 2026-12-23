@@ -943,7 +943,8 @@ function resetFacing(u){
 }
 
 /* ---------- héros 3D texturés validés par Johan ----------
-   S2F, Alybaby, DJ INDY RÄ, Momo, Thaï-Thaï, Chipi et Riri :
+   S2F, Alybaby, DJ INDY RÄ, Momo, Thaï-Thaï, Chipi, Riri,
+   Fifi et Koko — les 9 héros tropicaux :
    vrais modèles GLB texturés
    (design d'origine, ~1,2-1,6 Mo, hauteur 1, pieds y=0, face +Z,
    sans squelette dans le fichier). Squelette procédural ajouté
@@ -957,16 +958,18 @@ function resetFacing(u){
    textures partagées entre combats, chargement en file
    séquentielle pendant le préchauffage, sprite peint affiché en
    attendant l'arrivée du modèle (jamais de héros invisible), et
-   repli définitif sur le sprite si le GLB échoue. Les autres
-   héros et les ennemis restent en sprites peints en attendant
-   leurs modèles. */
+   repli définitif sur le sprite si le GLB échoue. Les 9 héros
+   tropicaux sont en 3D ; les ennemis restent en sprites peints
+   en attendant leurs modèles. */
 var HERO_MODELS={s2f:"assets/models/hero-s2f.glb",
  alybaby:"assets/models/hero-alybaby.glb",
  djindy:"assets/models/hero-djindy.glb",
  momo:"assets/models/hero-momo.glb",
  thai:"assets/models/hero-thai.glb",
  chipi:"assets/models/hero-chipi.glb",
- riri:"assets/models/hero-riri.glb"};
+ riri:"assets/models/hero-riri.glb",
+ fifi:"assets/models/hero-fifi.glb",
+ koko:"assets/models/hero-koko.glb"};
 /* proportions mesurées sur chaque modèle (hauteur 1, face +Z,
    bras droit du héros côté -X : S2F pointe, Alybaby tient son
    micro, DJ INDY son vinyle, Momo son clavier à deux mains) */
@@ -998,7 +1001,17 @@ var SKIN_PARAMS={
     (backZ : les piquants suivent le torse, jamais les bras) */
  riri:{hip:.44,hipX:.10,waist:.50,shoulderY:.66,shoulderX:.17,
   neck:.70,headHalf:.17,torsoHalf:.16,armMinY:.40,legTop:.45,
-  fwdCenter:.12,fwdMaxY:.64,walkArm:.40,backZ:-.04}};
+  fwdCenter:.12,fwdMaxY:.64,walkArm:.40,backZ:-.04},
+ /* Fifi : croco massif, main droite levée en V, museau devant,
+    queue derrière (backZ : la queue suit le bassin) */
+ fifi:{hip:.40,hipX:.11,waist:.47,shoulderY:.68,shoulderX:.23,
+  neck:.74,headHalf:.16,torsoHalf:.21,armMinY:.32,legTop:.40,
+  fwdCenter:.14,fwdMaxY:.72,walkArm:.34,backZ:-.18},
+ /* Koko : singe rappeur, main droite qui pointe, micro dans la
+    gauche devant le torse, veste camouflage derrière (backZ) */
+ koko:{hip:.42,hipX:.10,waist:.48,shoulderY:.66,shoulderX:.20,
+  neck:.72,headHalf:.17,torsoHalf:.19,armMinY:.38,legTop:.42,
+  fwdCenter:.08,fwdMaxY:.74,walkArm:.40,backZ:-.20}};
 function sstep(a,b,x){
  var k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k);
 }
