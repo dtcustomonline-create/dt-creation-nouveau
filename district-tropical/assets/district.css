@@ -28705,3 +28705,22 @@ body.dark-city #worldGround .wg-base{
  padding:5px 14px;border-radius:999px;color:#eaf6ff!important;
  background:rgba(14,10,36,.8);border:1px solid rgba(255,217,94,.5);
  box-shadow:0 8px 22px rgba(0,0,0,.4);text-shadow:none;animation:none}
+
+/* ===== DECORS CAMPAGNE MAGNIFIQUES (23 dec. soir, Johan) =====
+   Personnages bonne qualite, decor moche/flou/sable vide/bandes
+   noires : fonds larges HD detailles premier plan/milieu/fond
+   (lagon, temple, ville, nuit + plage/jungle/marche/palais)
+   plein ecran bord a bord, aucune bande noire cinema, voile
+   allege pour laisser le premier plan peint respirer. */
+#battle .cinema,#campCine .cc-bar{display:none!important;height:0!important}
+#battle.cine .cinema{height:0!important}
+#battle .battle-backdrop{inset:0!important}
+#battle .battle-backdrop img{object-fit:cover!important;
+ object-position:center 54%!important;
+ filter:saturate(1.07) contrast(1.03)}
+#battle .bshade{background:
+ radial-gradient(ellipse 92% 66% at 50% 44%,transparent 62%,rgba(10,5,26,.26) 100%),
+ linear-gradient(180deg,rgba(10,5,26,.30),transparent 15%,transparent 80%,rgba(10,5,26,.30))!important}
+#battle .battle-backdrop::after{background:
+ radial-gradient(ellipse 60% 42% at 50% 16%,rgba(255,217,140,.20),rgba(255,217,140,0) 70%),
+ linear-gradient(180deg,rgba(255,190,110,.06),transparent 34%,transparent 78%,rgba(20,40,30,.10))!important}
