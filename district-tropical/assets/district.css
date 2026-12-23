@@ -28724,3 +28724,491 @@ body.dark-city #worldGround .wg-base{
 #battle .battle-backdrop::after{background:
  radial-gradient(ellipse 60% 42% at 50% 16%,rgba(255,217,140,.20),rgba(255,217,140,0) 70%),
  linear-gradient(180deg,rgba(255,190,110,.06),transparent 34%,transparent 78%,rgba(20,40,30,.10))!important}
+
+/* ===== DESIGN MODERNE PREMIUM (23 dec. soir, reference Johan) =====
+   Ecran Campagne comme son image : ile tropicale magnifique
+   visible tout autour, titre dore, ressources en pilules,
+   chapitres en pilules, chemin dore lumineux avec noeuds-lieux,
+   panneau verre bleu nuit a bord dore (jamais un gros panneau
+   opaque qui cache tout), difficultes en cartes, gros bouton
+   dore JOUER, equipe en 4 cartes heros. Meme langage visuel
+   sur Modes / Donjon / Arene / Boss / Heros. */
+#campaign .bg,#modes .bg,#heroes .bg,#heroDetail .bg,#listScreen .bg{
+ filter:saturate(1.12) contrast(1.04) brightness(1.02)}
+#campaign .shade2,#modes .shade2,#heroes .shade2,#heroDetail .shade2,#listScreen .shade2{
+ background:linear-gradient(180deg,rgba(4,16,34,.55),transparent 20%,transparent 74%,rgba(4,16,34,.45))!important}
+/* --- en-tete : retour pilule, titre dore, ressources pilules --- */
+#campaign .head,#modes .head,#heroes .head,#heroDetail .head,#listScreen .head{
+ padding:12px 16px;gap:14px;align-items:center}
+#campaign .back,#modes .back,#heroes .back,#heroDetail .back,#listScreen .back{
+ border:1.5px solid rgba(255,217,94,.75);border-radius:999px;
+ background:linear-gradient(165deg,rgba(10,26,52,.88),rgba(5,13,30,.88));
+ color:#ffe9a8;font-family:var(--disp);font-size:19px;font-weight:700;
+ letter-spacing:.08em;text-transform:uppercase;padding:9px 20px;
+ box-shadow:0 8px 22px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18);
+ backdrop-filter:blur(10px)}
+#campaign .head h2,#modes .head h2,#heroes .head h2,#heroDetail .head h2,#listScreen .head h2{
+ font-family:var(--disp);font-weight:700;text-transform:uppercase;
+ letter-spacing:.06em;font-size:clamp(26px,3.4vw,40px);line-height:1;
+ color:#ffd95e;text-shadow:0 2px 0 rgba(90,50,0,.85),0 4px 18px rgba(0,0,0,.75)}
+#campaign .res,#modes .res,#heroes .res,#heroDetail .res,#listScreen .res{
+ border:1.5px solid rgba(255,217,94,.65);border-radius:999px;
+ background:linear-gradient(165deg,rgba(10,26,52,.86),rgba(5,13,30,.86));
+ color:#fff;font-size:16px;padding:7px 15px 7px 10px;gap:7px;
+ box-shadow:0 8px 20px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.16);
+ backdrop-filter:blur(10px)}
+#campaign .res .resic,#modes .res .resic,#heroes .res .resic,#listScreen .res .resic{
+ width:22px;height:22px;object-fit:contain}
+#campaign .res-energy,#modes .res-energy,#heroes .res-energy,#listScreen .res-energy{
+ border-color:rgba(255,140,40,.9);color:#ffd9a8}
+/* --- chapitres en pilules --- */
+#campaign .tabs{top:76px!important;gap:10px;padding:0 12px;flex-wrap:nowrap;z-index:26}
+#campaign .tab{
+ border:1.5px solid rgba(140,180,255,.45);border-radius:999px;
+ background:linear-gradient(165deg,rgba(12,30,64,.92),rgba(6,16,38,.92));
+ color:#dbe9ff;font-family:var(--disp);font-size:19px;font-weight:700;
+ letter-spacing:.07em;text-transform:uppercase;padding:9px 24px;
+ box-shadow:0 8px 20px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.16);
+ backdrop-filter:blur(10px);display:inline-flex;align-items:center;gap:7px}
+#campaign .tab .lockic{width:15px;height:15px;opacity:.85}
+#campaign .tab.on{
+ background:linear-gradient(180deg,#ffe27a,#f7b733);color:#4a2c00;
+ border-color:#fff0b8;box-shadow:0 8px 24px rgba(247,183,51,.45),inset 0 1px 0 #fff}
+/* --- chemin dore lumineux + noeuds-lieux --- */
+#campaign .map-path{filter:drop-shadow(0 0 6px rgba(255,190,40,.9))}
+#campaign .node{
+ width:62px;height:62px;border:3px solid #ffe9a8;
+ background:radial-gradient(circle at 35% 28%,#fff3c4,#ffd95e 45%,#e8860b 100%);
+ color:#5a3400;font-family:var(--disp);font-size:28px;font-weight:700;
+ box-shadow:0 0 0 3px rgba(120,70,0,.55),0 0 22px rgba(255,201,60,.75),0 12px 26px rgba(0,0,0,.6),
+  inset 0 2px 6px rgba(255,255,255,.8)}
+#campaign .node small{
+ bottom:-24px;background:rgba(5,13,30,.88);border:1px solid rgba(255,217,94,.6);
+ border-radius:999px;padding:2px 11px;font-family:var(--disp);font-size:14px;
+ font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ffe9a8}
+#campaign .node .nstars{top:-21px;color:#ffd95e;font-size:15px;
+ text-shadow:0 1px 4px #000,0 0 8px rgba(255,201,60,.8)}
+#campaign .node.locked{
+ background:radial-gradient(circle at 35% 28%,#cfe0f4,#7d93b5 55%,#43597a 100%);
+ border-color:#dbe9ff;color:#eaf2ff;
+ box-shadow:0 0 0 3px rgba(30,50,90,.6),0 10px 22px rgba(0,0,0,.55),inset 0 2px 6px rgba(255,255,255,.7)}
+#campaign .node.locked svg{width:24px;height:24px}
+#campaign .node.selected{
+ box-shadow:0 0 0 4px #fff,0 0 34px rgba(255,217,94,.95),0 12px 26px rgba(0,0,0,.6)}
+#campaign .node.bossnode{
+ width:92px;height:92px;border:4px solid #ff8a5c;overflow:visible;
+ background:radial-gradient(circle at 50% 40%,#ff5c39,#8f1400 78%);color:#fff;
+ box-shadow:0 0 0 3px rgba(140,30,0,.65),0 0 30px rgba(255,92,57,.8),0 14px 30px rgba(0,0,0,.65)}
+#campaign .node.bossnode .nodeimg{
+ width:100%;height:100%;object-fit:cover;object-position:top;border-radius:50%}
+#campaign .node .nodehero{
+ position:absolute;top:-14px;right:-14px;width:34px;height:34px;border-radius:50%;
+ object-fit:cover;object-position:top;border:2.5px solid #ffd95e;
+ box-shadow:0 4px 12px rgba(0,0,0,.6)}
+/* --- panneau verre bleu nuit a bord dore --- */
+#stageBox{
+ width:min(1040px,72vw);padding:18px 22px 16px;border-radius:24px;
+ max-height:calc(100dvh - 158px);overflow-y:auto;
+ background:linear-gradient(165deg,rgba(10,28,54,.90),rgba(5,14,32,.93));
+ border:1.5px solid rgba(255,201,60,.8);
+ box-shadow:0 24px 60px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.16),
+  inset 0 0 60px rgba(20,80,160,.18);
+ backdrop-filter:blur(14px) saturate(1.25)}
+#stageBox .campdiff-title{
+ font-size:17px;color:#ffe9a8;letter-spacing:.09em;margin-bottom:10px}
+#stageBox .campdiffs{gap:10px;margin-bottom:14px}
+#stageBox .campdiff{
+ border:1.5px solid rgba(140,180,255,.35);border-radius:16px;padding:10px 12px;
+ background:linear-gradient(165deg,rgba(16,38,72,.85),rgba(8,20,44,.85));
+ min-height:74px;gap:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+#stageBox .campdiff img{width:48px;height:48px;border-width:2.5px}
+#stageBox .campdiff b{font-size:19px;color:#fff}
+#stageBox .campdiff .cdhero{color:#ffd95e;font-size:12.5px}
+#stageBox .campdiff .cdprog{color:#bcd7ea;font-size:12px}
+#stageBox .campdiff.on{
+ border-color:var(--dc);background:linear-gradient(160deg,rgba(14,84,52,.92),rgba(6,40,34,.92));
+ box-shadow:0 0 0 1.5px var(--dc),0 0 26px rgba(63,224,138,.4),inset 0 1px 0 rgba(255,255,255,.2)}
+#stageBox .campdiff.locked{opacity:.82}
+#stageBox h3{
+ font-family:var(--disp);font-size:clamp(24px,2.8vw,33px);font-weight:700;
+ letter-spacing:.05em;text-transform:uppercase;color:#fff;margin:2px 0 10px;
+ text-shadow:0 2px 10px rgba(0,0,0,.6)}
+#stageBox h3 .diff-tag{
+ display:inline-block;vertical-align:middle;margin-left:10px;
+ font-size:14px;letter-spacing:.08em;padding:3px 14px;border-radius:999px;
+ border:1.5px solid #3fe08a;color:#7cfc9b;background:rgba(10,60,36,.7)}
+#stageBox .cp-chips{display:flex;gap:10px;flex-wrap:nowrap;margin:0 0 14px}
+#stageBox .cp-chip{
+ flex:1 1 0;display:block;text-align:center;border-radius:999px;
+ padding:10px 12px;font-weight:900;font-size:14.5px;line-height:1.25;
+ box-shadow:0 8px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.45)}
+#stageBox .cp-energy{background:linear-gradient(180deg,#ffe27a,#f7b733);color:#4a2c00}
+#stageBox .cp-prog{background:linear-gradient(180deg,#b06be8,#7b2fbf);color:#fff}
+#stageBox .cp-team{background:linear-gradient(180deg,#2ee6a8,#0f9b6c);color:#fff}
+#stageBox .cp-chip.cp-warn{background:linear-gradient(180deg,#ff8a5c,#e83a1e);color:#fff}
+#stageBox .cp-launch{margin:0 0 12px!important}
+#stageBox #launchBtn{
+ width:100%;min-height:68px;border-radius:18px;border:2px solid #fff0b8;
+ background:linear-gradient(180deg,#ffe98a,#ffc93c 55%,#f5a623);
+ color:#4a2c00;font-family:var(--disp);font-size:31px!important;font-weight:700;
+ letter-spacing:.07em;text-transform:uppercase;padding:14px 24px!important;
+ box-shadow:0 6px 0 #9a5b00,0 14px 34px rgba(245,166,35,.45),inset 0 1px 0 #fff}
+#stageBox #launchBtn:active{transform:translateY(3px);box-shadow:0 3px 0 #9a5b00}
+#stageBox #launchBtn:disabled{filter:grayscale(.7);opacity:.65}
+#stageBox>p{font-size:14.5px;color:#eaf2ff;font-weight:700;margin:0 0 10px}
+#stageBox .cp-next{
+ display:block;width:100%;margin:0 0 12px;border-radius:999px;padding:9px 16px;
+ border:1.5px solid rgba(255,217,94,.7);background:rgba(10,26,52,.85);
+ color:#ffe9a8;font-weight:900;font-size:14px;cursor:pointer}
+/* equipe : 4 cartes heros */
+#stageBox .dg-team-head{margin-top:4px}
+#stageBox .dg-team-title{font-size:24px;letter-spacing:.06em;color:#fff}
+#stageBox .dg-team-pow{color:#ffe9a8;font-size:15px}
+#stageBox .dg-slots{gap:12px;margin:10px 0 12px}
+#stageBox .dg-slot{
+ border:1.5px solid rgba(255,217,94,.45);border-radius:16px;padding:12px 6px 10px;
+ background:linear-gradient(165deg,rgba(16,38,72,.85),rgba(8,20,44,.85));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 24px rgba(0,0,0,.4)}
+#stageBox .dg-slot img{
+ width:64px;height:64px;border:3px solid #ffd95e;
+ box-shadow:0 0 18px rgba(255,201,60,.55)}
+#stageBox .dg-slot b{font-family:var(--disp);font-size:17px;letter-spacing:.06em;
+ text-transform:uppercase;margin-top:2px}
+#stageBox .dg-slot.dg-empty{border-style:dashed;border-color:rgba(188,215,234,.5)}
+#stageBox .dg-team-btns{gap:12px}
+#stageBox .dg-small{
+ min-height:50px;border:1.5px solid rgba(255,217,94,.65);border-radius:999px;
+ background:linear-gradient(165deg,rgba(12,30,64,.92),rgba(6,16,38,.92));
+ color:#fff;font-size:16px;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+#stageBox .dg-picks{gap:8px}
+#stageBox details.cp-fold{margin-top:10px}
+#stageBox details.cp-fold>summary{
+ border:1.5px solid rgba(140,180,255,.4);border-radius:999px;padding:9px 16px;
+ background:rgba(10,26,52,.85);color:#dbe9ff;font-weight:900;cursor:pointer}
+/* --- Modes : cartes verre sur l'ile --- */
+#modes .scroll{padding-top:92px}
+#modes .modes-intro{
+ max-width:1040px;margin:0 auto 16px;padding:12px 18px;border-radius:999px;
+ background:linear-gradient(165deg,rgba(10,28,54,.88),rgba(5,14,32,.9));
+ border:1.5px solid rgba(255,201,60,.7);backdrop-filter:blur(12px);
+ display:flex;gap:10px;flex-wrap:wrap;justify-content:center;
+ box-shadow:0 16px 40px rgba(0,0,0,.55)}
+#modes .md-chip{font-weight:900;font-size:14.5px;color:#eaf2ff}
+#modes .modes-page{max-width:1040px;gap:16px}
+#modes .mode{
+ border:1.5px solid rgba(255,201,60,.75);border-radius:22px;min-height:150px;
+ backdrop-filter:blur(12px) saturate(1.2);
+ box-shadow:0 20px 48px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.18)}
+#modes .mode.camp{background:linear-gradient(130deg,rgba(8,84,64,.88),rgba(6,32,54,.9))}
+#modes .mode.donj{background:linear-gradient(130deg,rgba(74,24,120,.88),rgba(10,20,54,.9))}
+#modes .mode.aren{background:linear-gradient(130deg,rgba(140,26,34,.88),rgba(40,10,40,.9))}
+#modes .mode.boss{background:linear-gradient(130deg,rgba(160,84,0,.9),rgba(54,24,4,.92))}
+#modes .mode b{font-family:var(--disp);font-size:clamp(28px,3.6vw,40px);
+ letter-spacing:.05em;text-transform:uppercase;color:#fff}
+#modes .mode small{color:#ffe9a8;font-size:15px}
+#modes .mode .badge{background:linear-gradient(180deg,#ff5340,#c21807);
+ border-radius:0 0 10px 10px;letter-spacing:.12em}
+#modes .md-bar{background:rgba(255,255,255,.18)}
+#modes .md-fill{background:linear-gradient(90deg,#2ee6a8,#ffd95e)}
+/* --- Donjon / Arene / Boss : meme verre bleu nuit + dore --- */
+#listScreen .scroll{padding-top:92px}
+#listTeam,#listCards .shopcard{
+ background:linear-gradient(165deg,rgba(10,28,54,.90),rgba(5,14,32,.93))!important;
+ border:1.5px solid rgba(255,201,60,.7)!important;border-radius:20px!important;
+ backdrop-filter:blur(12px);box-shadow:0 18px 44px rgba(0,0,0,.55)}
+#listTeam{max-width:1040px}
+#listCards{max-width:1040px}
+#listCards .shopcard h3{font-family:var(--disp);letter-spacing:.05em;
+ text-transform:uppercase;color:#fff}
+#listScreen .dg-launch{
+ background:linear-gradient(135deg,rgba(70,44,0,.88),rgba(10,28,54,.9));
+ border:1.5px solid rgba(255,217,94,.8);border-radius:20px;backdrop-filter:blur(12px)}
+#listScreen .dg-launch-btn,#listCards .btn.gold{
+ background:linear-gradient(180deg,#ffe98a,#ffc93c 55%,#f5a623)!important;
+ color:#4a2c00!important;border:2px solid #fff0b8!important;border-radius:16px!important;
+ font-family:var(--disp);letter-spacing:.06em;text-transform:uppercase;
+ box-shadow:0 5px 0 #9a5b00,0 12px 28px rgba(245,166,35,.4)}
+#listScreen .dg-slot{border:1.5px solid rgba(255,217,94,.45);border-radius:16px;
+ background:linear-gradient(165deg,rgba(16,38,72,.85),rgba(8,20,44,.85))}
+#listScreen .dg-slot img{border:3px solid #ffd95e;box-shadow:0 0 16px rgba(255,201,60,.5)}
+#listScreen .dg-small{border:1.5px solid rgba(255,217,94,.65);
+ background:linear-gradient(165deg,rgba(12,30,64,.92),rgba(6,16,38,.92));color:#fff}
+#listScreen .dg-node{border:2px solid rgba(255,217,94,.65);
+ background:radial-gradient(circle at 35% 28%,#fff3c4,#ffd95e 50%,#e8860b);
+ color:#5a3400;font-family:var(--disp);font-weight:700}
+#listScreen .dg-node.locked{background:radial-gradient(circle at 35% 28%,#cfe0f4,#7d93b5 60%,#43597a);
+ border-color:#dbe9ff;color:#eaf2ff}
+#listScreen .dg-node.cur{box-shadow:0 0 0 3px #fff,0 0 22px rgba(255,217,94,.9)}
+/* --- Heros : pilules + cartes verre --- */
+#heroes .scroll{padding-top:92px}
+#heroes .tab,#heroDetail .tab{
+ border:1.5px solid rgba(140,180,255,.45);border-radius:999px;
+ background:linear-gradient(165deg,rgba(12,30,64,.9),rgba(6,16,38,.9));
+ color:#dbe9ff;font-family:var(--disp);font-size:17px;font-weight:700;
+ letter-spacing:.06em;text-transform:uppercase;padding:8px 20px;backdrop-filter:blur(10px)}
+#heroes .tab.on{background:linear-gradient(180deg,#ffe27a,#f7b733);color:#4a2c00;border-color:#fff0b8}
+#heroes .hcard{border:2px solid rgba(255,201,60,.65);border-radius:18px;
+ box-shadow:0 16px 40px rgba(0,0,0,.6)}
+#heroes .hero-head-compact{
+ background:linear-gradient(165deg,rgba(10,28,54,.9),rgba(5,14,32,.92));
+ border:1.5px solid rgba(255,201,60,.7);border-radius:18px;backdrop-filter:blur(12px)}
+#heroDetail .detail{
+ background:linear-gradient(165deg,rgba(10,28,54,.9),rgba(5,14,32,.93));
+ border:1.5px solid rgba(255,201,60,.75);border-radius:22px;backdrop-filter:blur(12px)}
+body.dt-perf-lite #stageBox,body.dt-perf-lite #modes .mode,
+body.dt-perf-lite #listTeam,body.dt-perf-lite #listCards .shopcard{backdrop-filter:none}
+/* --- mobile : ile visible en haut, panneau lisible en bas --- */
+@media (max-width:760px){
+ #campaign .head,#modes .head,#heroes .head,#listScreen .head{padding:8px 10px;gap:8px}
+ #campaign .back,#modes .back,#heroes .back,#listScreen .back{
+  font-size:14px;padding:7px 13px}
+ #campaign .head h2{font-size:21px}
+ #modes .head h2,#heroes .head h2,#listScreen .head h2{font-size:20px}
+ #campaign .res,#modes .res,#heroes .res,#listScreen .res{
+  font-size:12.5px;padding:5px 10px 5px 7px;gap:5px}
+ #campaign .res .resic,#modes .res .resic,#heroes .res .resic,#listScreen .res .resic{
+  width:17px;height:17px}
+ #campaign .reswrap .res:nth-child(2),#campaign .reswrap .res:nth-child(3),
+ #campaign .reswrap .res:nth-child(4),#campaign .reswrap .res:nth-child(5),
+ #modes .reswrap .res:nth-child(2),#modes .reswrap .res:nth-child(3),
+ #modes .reswrap .res:nth-child(4),#modes .reswrap .res:nth-child(5),
+ #heroes .reswrap .res:nth-child(2),#heroes .reswrap .res:nth-child(3),
+ #heroes .reswrap .res:nth-child(4),#heroes .reswrap .res:nth-child(5),
+ #listScreen .reswrap .res:nth-child(2),#listScreen .reswrap .res:nth-child(3),
+ #listScreen .reswrap .res:nth-child(4),#listScreen .reswrap .res:nth-child(5){display:none}
+ #campaign .tabs{top:56px!important;gap:5px;padding:0 6px}
+ #campaign .tab{flex:1 1 0;min-width:0;justify-content:center;
+  font-size:13.5px;padding:7px 2px;letter-spacing:.03em;white-space:nowrap}
+ #campaign .mapwrap{top:104px;bottom:54dvh}
+ #campaign .node{width:46px;height:46px;font-size:20px;border-width:2.5px}
+ #campaign .node.bossnode{width:64px;height:64px}
+ #campaign .node small{display:none}
+ #campaign .node.selected small{display:block;bottom:-21px;font-size:11.5px;padding:1px 8px}
+ #stageBox{width:calc(100vw - 14px);max-height:54dvh;padding:12px 13px 11px;border-radius:20px}
+ #stageBox .campdiff-title{display:block;font-size:13px;margin-bottom:7px}
+ #stageBox .campdiffs{gap:6px;margin-bottom:10px}
+ #stageBox .campdiff{flex-direction:column;align-items:center;text-align:center;
+  padding:8px 3px 7px;gap:3px;min-height:0;border-radius:14px}
+ #stageBox .campdiff img{width:36px;height:36px}
+ #stageBox .campdiff b{font-size:14px}
+ #stageBox .campdiff .cdhero{display:block;font-size:10px;line-height:1.15}
+ #stageBox .campdiff .cdprog{display:none}
+ #stageBox h3{font-size:21px;margin-bottom:8px}
+ #stageBox h3 .diff-tag{font-size:11.5px;padding:2px 10px;margin-left:6px}
+ #stageBox .cp-chips{gap:6px;margin-bottom:10px}
+ #stageBox .cp-chip{font-size:11px;padding:8px 6px;line-height:1.2}
+ #stageBox #launchBtn{min-height:56px;font-size:23px!important;padding:11px 14px!important}
+ #stageBox>p{font-size:12.5px}
+ #stageBox .dg-team-title{font-size:19px}
+ #stageBox .dg-team-pow{font-size:12.5px}
+ #stageBox .dg-slots{gap:7px}
+ #stageBox .dg-slot{padding:9px 3px 8px;border-radius:14px}
+ #stageBox .dg-slot img{width:46px;height:46px;border-width:2.5px}
+ #stageBox .dg-slot b{font-size:13.5px}
+ #stageBox .dg-small{min-height:44px;font-size:14px}
+ #modes .scroll,#heroes .scroll{padding-top:66px}
+ #modes .modes-intro{border-radius:18px;padding:9px 12px;margin-bottom:11px}
+ #modes .md-chip{font-size:12.5px}
+ #modes .mode{min-height:118px;border-radius:18px}
+ #modes .mode b{font-size:24px}
+ #listScreen .scroll{padding-top:66px}
+ #heroes .tab{font-size:14px;padding:7px 13px}
+}
+
+/* combat : jamais de fond uni, le degrade peint couvre l'attente du HD */
+#battle .battle-backdrop{background-color:#2e7d6b;
+ background-image:linear-gradient(180deg,#f7b267 0%,#7fd4c9 45%,#2e7d6b 72%,#e9cd96 100%)}
+@media (max-width:760px){
+ /* campagne mobile : chemin + noeuds visibles au-dessus du panneau */
+ #campaign .mapwrap{top:100px;bottom:calc(66dvh + 10px)}
+ #campaign .node{width:42px;height:42px;font-size:18px}
+ #campaign .node.bossnode{width:58px;height:58px}
+ #stageBox{max-height:66dvh!important}
+ #stageBox .campdiff-title{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #stageBox .campdiff b{font-size:13px;white-space:nowrap}
+ #stageBox .campdiff .cdhero{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ #stageBox .campdiff img{width:32px;height:32px}
+ #stageBox .dg-slot img{width:42px;height:42px}
+}
+
+/* campagne desktop : titre entier, chapitres sur une ligne, panneau large */
+#campaign .head h2{font-size:clamp(24px,2.6vw,36px)}
+#campaign .res{font-size:14.5px;padding:6px 12px 6px 9px}
+#campaign .tab{white-space:nowrap;padding:9px 20px;font-size:18px}
+#stageBox{width:min(860px,64vw)!important}
+@media (max-width:760px){
+ #stageBox{width:calc(100vw - 14px)!important}
+ #campaign .head h2{font-size:19px}
+ #campaign .tab{font-size:12.5px;padding:7px 2px}
+}
+
+/* ===== FENETRES MODERNES GAMING (23 dec. soir, reference Johan) =====
+   Toutes les fenetres du jeu : verre bleu nuit, bord dore
+   lumineux, coins ornes, croix rouge ronde a bord dore,
+   cartes internes a icones dorees, textes nets, taille
+   raisonnable pour laisser le fond visible. */
+.panel,.world-panel,.garden-panel,.decor-panel,.quest-box,.profile-box,
+.help-box,.story-box,.tuto-card,.result,.toast,.cine-box{
+ background:
+  radial-gradient(ellipse 70% 46% at 18% 0%,rgba(90,170,255,.22),rgba(90,170,255,0) 70%),
+  linear-gradient(165deg,rgba(10,34,72,.93),rgba(4,14,34,.95))!important;
+ border:2px solid #f2c14e!important;border-radius:18px!important;
+ color:#f4f8ff!important;
+ box-shadow:0 0 0 1px rgba(255,233,168,.35),0 0 26px rgba(242,193,78,.35),
+  0 24px 60px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.22),
+  inset 0 0 44px rgba(20,90,180,.20)!important;
+ backdrop-filter:blur(12px) saturate(1.25);-webkit-backdrop-filter:blur(12px) saturate(1.25)}
+/* coins ornes dores */
+.quest-box::before,.garden-panel::before,.world-panel::before,
+.profile-box::before,.help-box::before,.decor-panel::before{
+ content:"";position:absolute;top:5px;left:5px;width:26px;height:26px;
+ border-top:2.5px solid #ffe9a8;border-left:2.5px solid #ffe9a8;
+ border-top-left-radius:14px;pointer-events:none;z-index:3;
+ filter:drop-shadow(0 0 5px rgba(255,217,94,.8))}
+.quest-box::after,.garden-panel::after,.world-panel::after,
+.profile-box::after,.help-box::after,.decor-panel::after{
+ content:"";position:absolute;bottom:5px;right:5px;width:26px;height:26px;
+ border-bottom:2.5px solid #ffe9a8;border-right:2.5px solid #ffe9a8;
+ border-bottom-right-radius:14px;pointer-events:none;z-index:3;
+ filter:drop-shadow(0 0 5px rgba(255,217,94,.8))}
+/* titres nets, dores */
+.panel h2,.panel h3,.world-panel h3,.garden-panel h3,.quest-box h2,
+.profile-box h2,.help-box h2,.decor-panel h3{
+ font-family:var(--disp);letter-spacing:.05em;text-transform:uppercase;
+ color:#fff!important;text-shadow:0 2px 10px rgba(0,0,0,.65)}
+.panel p,.world-panel p,.garden-panel p,.quest-box p{color:#eaf2ff}
+/* croix rouge ronde a bord dore */
+.wclose,.quest-close,.decor-close,.panel-close,.close-btn{
+ width:42px!important;height:42px!important;border-radius:50%!important;
+ background:radial-gradient(circle at 35% 30%,#ff8a7a,#e8262d 55%,#9e0f16)!important;
+ border:2.5px solid #f2c14e!important;color:#fff!important;
+ font-size:19px!important;font-weight:900;line-height:1;
+ box-shadow:0 0 16px rgba(232,38,45,.55),0 8px 20px rgba(0,0,0,.55),
+  inset 0 2px 5px rgba(255,255,255,.55)!important;z-index:6}
+.wclose:active,.quest-close:active,.decor-close:active{transform:scale(.93)}
+/* cartes internes : verre bleu, bord dore fin, icones dorees */
+.rs-chips{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 12px}
+.rs-chips .chip{
+ display:flex;align-items:center;gap:8px;text-align:left;
+ padding:13px 15px;border-radius:15px;font-weight:900;font-size:15px;line-height:1.3;
+ color:#f4f8ff;background:linear-gradient(165deg,rgba(16,44,88,.9),rgba(7,22,48,.92));
+ border:1.5px solid rgba(242,193,78,.75);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 24px rgba(0,0,0,.45)}
+.rs-chips .rs-ready-chip{color:#b9ffd2;border-color:rgba(63,224,138,.8)}
+.rs-chips .rs-res-chip{color:#ffd95e;font-size:17px}
+.shopcard,.eqcard,.mount-card,.clan-card,.ev-card,.training-card,.vip-card{
+ background:linear-gradient(165deg,rgba(16,44,88,.9),rgba(7,22,48,.93))!important;
+ border:1.5px solid rgba(242,193,78,.65)!important;border-radius:16px!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 30px rgba(0,0,0,.5)!important}
+details.dt-fold>summary{
+ border:1.5px solid rgba(242,193,78,.65);border-radius:14px;
+ background:linear-gradient(165deg,rgba(16,44,88,.9),rgba(7,22,48,.92));
+ color:#f4f8ff;font-weight:900;padding:11px 15px;cursor:pointer}
+.panel .btn{border-radius:14px}
+.panel input[type="text"],.panel input[type="password"],.panel textarea,.panel select{
+ background:rgba(5,18,40,.92)!important;color:#f4f8ff!important;
+ border:1.5px solid rgba(242,193,78,.6)!important;border-radius:12px}
+/* tailles raisonnables : le fond reste visible autour */
+.garden-panel{width:min(640px,calc(100vw - 24px))!important;max-height:min(68dvh,640px)!important}
+.world-panel{width:min(400px,calc(100vw - 24px))!important;max-height:min(62dvh,600px)!important}
+.quest-box{width:min(560px,94vw)!important;max-height:86dvh!important}
+.decor-panel{width:min(460px,calc(100vw - 24px))!important}
+@media (max-width:760px){
+ .garden-panel{width:calc(100vw - 16px)!important;max-height:64dvh!important}
+ .world-panel{width:calc(100vw - 16px)!important;max-height:58dvh!important}
+ .rs-chips{gap:7px}
+ .rs-chips .chip{padding:10px 11px;font-size:13px;border-radius:13px}
+ .wclose,.quest-close,.decor-close{width:38px!important;height:38px!important}
+}
+body.dt-perf-lite .panel,body.dt-perf-lite .world-panel,
+body.dt-perf-lite .garden-panel,body.dt-perf-lite .quest-box{backdrop-filter:none}
+
+/* fenetres : taille raisonnable mais lisible, fond visible autour */
+.world-panel:not(#zz-a):not(#zz-b),
+.garden-panel:not(#zz-a):not(#zz-b),
+.decor-panel:not(#zz-a):not(#zz-b),
+#empirePanel:not(#zz-a):not(#zz-b),
+#worldReports:not(#zz-a):not(#zz-b){
+ width:min(540px,calc(100vw - 28px))!important;max-height:min(62dvh,620px)!important;
+ left:14px!important;bottom:calc(112px + var(--bp,0px))!important;padding:18px 20px!important}
+.quest-box:not(#zz-a):not(#zz-b),.profile-box:not(#zz-a):not(#zz-b),
+.login-box:not(#zz-a):not(#zz-b),.ev-box:not(#zz-a):not(#zz-b),
+.settings-box:not(#zz-a):not(#zz-b){
+ width:min(560px,94vw)!important;max-height:min(78dvh,720px)!important;padding:18px 20px!important}
+.garden-panel h3,.world-panel h3{font-size:26px;margin:0 52px 6px 0}
+@media (max-width:760px){
+ .world-panel:not(#zz-a):not(#zz-b),
+ .garden-panel:not(#zz-a):not(#zz-b),
+ .decor-panel:not(#zz-a):not(#zz-b){
+  width:calc(100vw - 16px)!important;max-height:60dvh!important;
+  left:8px!important;bottom:calc(96px + var(--bp,0px))!important;padding:14px 15px!important}
+ .garden-panel h3,.world-panel h3{font-size:22px}
+}
+
+/* ===== ÉVÉNEMENTS + PROFIL PLEIN ÉCRAN moderne bleu/or (Johan 2026-12-23) ===== */
+#eventsModal.on,#profileModal.on{position:fixed!important;inset:0!important;z-index:120!important;display:flex!important;align-items:stretch!important;justify-content:center!important;padding:10px!important;box-sizing:border-box!important;
+  background:linear-gradient(180deg,rgba(4,18,38,.55),rgba(3,12,28,.72)),url("bg-carte.webp") center/cover no-repeat!important}
+#eventsModal .ev-box,#profileModal .profile-box{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;
+  width:min(1240px,100%)!important;max-width:1240px!important;height:100%!important;max-height:100%!important;margin:0 auto!important;
+  overflow-y:auto!important;overflow-x:hidden!important;border-radius:22px!important;padding:18px 22px 22px!important;box-sizing:border-box!important;
+  background:radial-gradient(900px 420px at 50% -8%,rgba(38,110,190,.5),transparent 65%),linear-gradient(180deg,rgba(10,32,66,.94),rgba(5,18,40,.96))!important;
+  border:2px solid rgba(255,203,92,.9)!important;box-shadow:0 0 0 1px rgba(90,55,5,.9),0 0 34px rgba(255,190,70,.35),0 24px 60px rgba(0,0,0,.6)!important}
+#eventsModal h2,#profileModal h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif!important;font-size:clamp(30px,4.4vw,46px)!important;letter-spacing:.06em!important;text-transform:uppercase!important;
+  background:linear-gradient(180deg,#fff3c4,#ffd75e 55%,#e8a51f)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;margin:2px 60px 12px 2px!important}
+#eventsModal .quest-close,#profileModal .quest-close{position:absolute!important;top:14px!important;right:14px!important;width:48px!important;height:48px!important;font-size:22px!important;z-index:5!important}
+.ev-tabs{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:10px!important;margin:0 0 14px!important}
+.ev-tab{padding:13px 8px!important;border-radius:14px!important;font-family:"Barlow Condensed",sans-serif!important;font-size:clamp(16px,2.2vw,21px)!important;font-weight:800!important;letter-spacing:.04em!important;text-transform:uppercase!important;
+  color:#dceeff!important;background:linear-gradient(180deg,rgba(22,58,110,.92),rgba(9,30,64,.95))!important;border:1.5px solid rgba(255,203,92,.55)!important;cursor:pointer!important}
+.ev-tab.on{color:#3a2403!important;background:linear-gradient(180deg,#ffe9a8,#ffc63e 60%,#e8a51f)!important;border-color:#fff0bd!important;box-shadow:0 0 18px rgba(255,196,64,.55)!important}
+.ev-shortcuts{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:10px!important;margin:0 0 16px!important}
+.ev-shortcut{text-align:left!important;padding:13px 14px!important;border-radius:16px!important;cursor:pointer!important;color:#eaf4ff!important;
+  background:linear-gradient(180deg,rgba(26,72,134,.92),rgba(10,34,72,.96))!important;border:1.5px solid rgba(255,203,92,.65)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 20px rgba(0,0,0,.35)!important}
+.ev-shortcut:hover{border-color:#ffd75e!important;box-shadow:0 0 16px rgba(255,196,64,.4)!important}
+.ev-shortcut b{display:block!important;font-size:16.5px!important;color:#ffe9a8!important;margin-bottom:3px!important}
+.ev-shortcut small{display:block!important;font-size:12.5px!important;line-height:1.35!important;color:#bcd8f5!important}
+#eventsBody .ev-card{background:linear-gradient(180deg,rgba(24,66,124,.9),rgba(9,30,64,.95))!important;border:1.5px solid rgba(255,203,92,.6)!important;border-radius:18px!important;padding:16px!important;margin:0 0 14px!important}
+#eventsBody .ev-go,#eventsBody .btn.green{background:linear-gradient(180deg,#ffe9a8,#ffc63e 60%,#e8a51f)!important;color:#3a2403!important;border:1.5px solid #fff0bd!important;font-weight:900!important;border-radius:999px!important;padding:12px 20px!important}
+#profileModal .profile-box p{color:#cfe4fb!important;font-size:15px!important;line-height:1.5!important;max-width:980px!important}
+#mightBox{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))!important;gap:10px!important;margin:10px 0 14px!important}
+#profileModal label{display:block!important;color:#ffe9a8!important;font-weight:800!important;font-size:15px!important;margin:14px 0 7px!important}
+#profileModal #pseudoInput{width:min(460px,100%)!important;padding:13px 16px!important;border-radius:13px!important;font-size:17px!important;color:#fff!important;
+  background:rgba(6,24,52,.95)!important;border:1.5px solid rgba(255,203,92,.7)!important;box-sizing:border-box!important}
+#profileModal .main-hero-showcase{display:grid!important;grid-template-columns:240px 1fr!important;gap:18px!important;align-items:start!important;
+  background:linear-gradient(180deg,rgba(24,66,124,.88),rgba(9,30,64,.94))!important;border:1.5px solid rgba(255,203,92,.65)!important;border-radius:18px!important;padding:16px!important}
+#profileModal .main-hero-portrait img{width:100%!important;max-width:220px!important;height:auto!important;filter:drop-shadow(0 14px 22px rgba(0,0,0,.5))!important}
+#profileModal .jewel-grid{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:10px!important}
+#profileModal .jewel-slot{background:linear-gradient(180deg,rgba(28,78,142,.92),rgba(10,34,72,.96))!important;border:1.5px solid rgba(255,203,92,.55)!important;border-radius:15px!important;color:#eaf4ff!important;padding:11px 8px!important;cursor:pointer!important}
+#profileModal .jewel-slot.on{border-color:#ffd75e!important;box-shadow:0 0 16px rgba(255,196,64,.5)!important}
+#profileModal .avatar-grid{display:grid!important;grid-template-columns:repeat(9,1fr)!important;gap:10px!important;margin:8px 0!important}
+#profileModal .avatar-pick{background:linear-gradient(180deg,rgba(24,66,124,.9),rgba(9,30,64,.95))!important;border:1.5px solid rgba(255,203,92,.45)!important;border-radius:15px!important;color:#eaf4ff!important;padding:9px 4px!important;cursor:pointer!important}
+#profileModal .avatar-pick.on{border-color:#ffd75e!important;box-shadow:0 0 16px rgba(255,196,64,.55)!important}
+#profileModal .avatar-pick img{width:100%!important;max-width:74px!important;height:auto!important}
+#profileModal .profile-actions{position:sticky!important;bottom:-22px!important;display:flex!important;gap:12px!important;padding:14px 0 4px!important;
+  background:linear-gradient(180deg,transparent,rgba(5,18,40,.97) 38%)!important}
+#profileModal #profileSave{flex:1!important;padding:16px!important;border-radius:999px!important;font-size:18px!important;font-weight:900!important;letter-spacing:.04em!important;text-transform:uppercase!important;
+  color:#3a2403!important;background:linear-gradient(180deg,#ffe9a8,#ffc63e 60%,#e8a51f)!important;border:1.5px solid #fff0bd!important;box-shadow:0 0 20px rgba(255,196,64,.5)!important;cursor:pointer!important}
+#profileModal #profileCancel{padding:16px 30px!important;border-radius:999px!important;font-size:16px!important;font-weight:800!important;color:#dceeff!important;
+  background:linear-gradient(180deg,rgba(30,60,105,.95),rgba(10,28,58,.97))!important;border:1.5px solid rgba(255,203,92,.55)!important;cursor:pointer!important}
+#profileModal #importAvatarBtn{border-radius:999px!important;padding:12px 20px!important;font-weight:800!important}
+@media (max-width:760px){
+ #eventsModal.on,#profileModal.on{padding:6px!important}
+ #eventsModal .ev-box,#profileModal .profile-box{padding:14px 12px 16px!important;border-radius:18px!important}
+ .ev-tabs{grid-template-columns:repeat(2,1fr)!important;gap:8px!important}
+ .ev-shortcuts{grid-template-columns:repeat(2,1fr)!important;gap:8px!important}
+ #profileModal .main-hero-showcase{grid-template-columns:1fr!important}
+ #profileModal .main-hero-portrait{text-align:center!important}
+ #profileModal .jewel-grid{grid-template-columns:repeat(2,1fr)!important}
+ #profileModal .avatar-grid{grid-template-columns:repeat(3,1fr)!important}
+ #profileModal .profile-actions{bottom:-16px!important}
+}
+
+/* plein écran Événements/Profil : battre les anciens plafonds :not(#zz) */
+#eventsModal .ev-box:not(#zz-a):not(#zz-b),#profileModal .profile-box:not(#zz-a):not(#zz-b){
+  width:min(1240px,100%)!important;max-width:1240px!important;height:100%!important;max-height:100%!important;
+  left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important}
+.ev-tab{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#campaign .node small{width:max-content!important;max-width:none!important;white-space:nowrap!important;left:50%!important;transform:translateX(-50%)!important}
+@media (max-width:760px){
+ #eventsModal h2,#profileModal h2{font-size:34px!important;white-space:nowrap!important}
+ .ev-tab{font-size:16px!important;padding:11px 4px!important}
+}
