@@ -6942,6 +6942,7 @@ function bindKvKFront(){
   b.onclick=function(){claimKvKMilestone(+b.getAttribute("data-kvk-milestone"))};
  });
 }
+function mainDefGo(d){return (EVENTS[d.type]||{}).go||"world"}
 function renderEvents(){
  var body=$("#eventsBody");if(!body)return;
  ensureEvents();processKvKFront(false);
@@ -6956,7 +6957,19 @@ function renderEvents(){
  if(evTab==="events"){
   var next=evNextMain(now),nextDef=EVENTS[next.type];
   var nextWhen=next.type==="kvk"?("le "+kvkDateTxt(next.start).toLowerCase()):EV_DOW[new Date(next.start).getDay()].toLowerCase()+" dès 00 h";
-  html+=creatorEventHTML()
+  html+='<div class="ev-shortcuts" role="group" aria-label="Raccourcis tâches">'
+   +[[mainDefGo(main),"🎯 Tâche du grand événement",EVENTS[main.type].goTxt],
+     [mainDefGo(flash),"⚡ Tâche éclair",EVENTS[flash.type].goTxt],
+     ["kvkfront","⚔️ Front KvK","Ouvrir le Front KvK"],
+     ["modes","🌴 Campagne & modes","Campagne, donjon, arène, boss"],
+     ["world","🗺️ Carte Monde","Mobs, boss, bâtiments, rallyes"],
+     ["home","🌾 Ma ville","Récolter jardin, forêt, mine, port"],
+     ["caserne","🪖 Caserne","Former des troupes"],
+     ["castle","🏰 Château","Construire et améliorer"]].map(function(s){
+      return '<button type="button" class="ev-shortcut" data-ev-go="'+s[0]+'"><b>'+s[1]+'</b><small>'+s[2]+'</small></button>';
+     }).join("")
+   +'</div>'
+   +creatorEventHTML()
    +evResultsHTML()
    +evCardHTML(main)
    +evKvkStatusHTML()
@@ -23972,8 +23985,8 @@ function renderCampaign(){
  ensureCampDiffs();
  if(!campDiffUnlocked(S.campDiff))S.campDiff=0;
  var cd=campDiffDef(),prog=campProg(S.campDiff);
- $("#campTitle").textContent="🌴 Campagne "+cd.ic+" "+cd.n;
- var cbg=$("#campBg");if(cbg)cbg.src=stageDecor(S.chap,S.stageSel).img;
+ $("#campTitle").textContent="🌴 CAMPAGNE • "+cd.n.toUpperCase();
+ var cbg=$("#campBg");if(cbg&&cbg.getAttribute("src")!=="assets/bg-carte.webp")cbg.src="assets/bg-carte.webp"; /* ile visible comme la reference Johan, le decor de bataille reste en combat */
  $("#chapTabs").innerHTML=CHAPTERS.map(function(c,i){
    return '<button class="tab'+(i===S.chap?" on":"")+'" data-chap="'+i+'">'+(stageUnlocked(i,0)?'':'<svg class="lockic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> ')+c.name.split(" — ")[0]+'</button>'}).join("");
  $$("#chapTabs .tab").forEach(function(t){t.onclick=function(){
@@ -23986,7 +23999,8 @@ function renderCampaign(){
  var pts=ch.stages.map(function(st){return st.x+","+st.y}).join(" ");
  var donePts=ch.stages.filter(function(st,i){return prog.stars[stageKey(S.chap,i)]}).map(function(st){return st.x+","+st.y}).join(" ");
  $("#mapNodes").innerHTML='<svg class="map-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'
-  +'<polyline points="'+pts+'" fill="none" stroke="rgba(255,217,94,.85)" stroke-width=".55" stroke-dasharray="1.6 1.3" stroke-linecap="round"/>'
+  +'<polyline points="'+pts+'" fill="none" stroke="rgba(255,170,0,.38)" stroke-width="1.15" stroke-linecap="round"/>'
+  +'<polyline points="'+pts+'" fill="none" stroke="#ffd95e" stroke-width=".5" stroke-dasharray="1.1 1.15" stroke-linecap="round"/>'
   +(donePts?'<polyline points="'+donePts+'" fill="none" stroke="#3fe08a" stroke-width=".8" stroke-linecap="round"/>':"")
   +'</svg>'+ch.stages.map(function(st,i){
    var un=stageUnlocked(S.chap,i),stars=prog.stars[stageKey(S.chap,i)]||0;
