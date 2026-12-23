@@ -191,38 +191,38 @@ var STAGE_THEMES=[
  ["pirate","minuit","pirate","lagon","crystal","jungle","vibe","pirate"],
  ["minuit","jungle","crystal","jungle","empire","lagon","minuit","noir"]];
 var THEME_DECOR={
- vibe:{img:"assets/decors/battle-plage.webp",n:"Plage de la Vibe, palmiers et lagon"},
- lagon:{img:"assets/decors/jungle-lagon.webp",n:"Lagon Turquoise dans la Jungle"},
- jungle:{img:"assets/decors/battle-jungle.webp",n:"Jungle Sauvage du District"},
- crystal:{img:"assets/decors/jungle-cristal.webp",n:"Jungle de Cristal Violet"},
- empire:{img:"assets/decors/battle-palais.webp",n:"Palais d'Or du District"},
- arena:{img:"assets/decors/battle-jungle.webp",n:"Arène de la Jungle"},
- pirate:{img:"assets/decors/jungle-pirate.webp",n:"Crique Pirate dans la Jungle"},
- minuit:{img:"assets/decors/jungle-minuit.webp",n:"Jungle de Minuit"},
- noir:{img:"assets/decors/jungle-minuit.webp",n:"Jungle du District Noir"}};
+ vibe:{img:"assets/decors/battle-plage.webp?v=20261223t",n:"Plage de la Vibe, palmiers et lagon"},
+ lagon:{img:"assets/decors/jungle-lagon.webp?v=20261223t",n:"Lagon Turquoise dans la Jungle"},
+ jungle:{img:"assets/decors/battle-jungle.webp?v=20261223t",n:"Jungle Sauvage du District"},
+ crystal:{img:"assets/decors/jungle-cristal.webp?v=20261223t",n:"Jungle de Cristal Violet"},
+ empire:{img:"assets/decors/battle-palais.webp?v=20261223t",n:"Palais d'Or du District"},
+ arena:{img:"assets/decors/battle-jungle.webp?v=20261223t",n:"Arène de la Jungle"},
+ pirate:{img:"assets/decors/jungle-pirate.webp?v=20261223t",n:"Crique Pirate dans la Jungle"},
+ minuit:{img:"assets/decors/jungle-minuit.webp?v=20261223t",n:"Jungle de Minuit"},
+ noir:{img:"assets/decors/jungle-minuit.webp?v=20261223t",n:"Jungle du District Noir"}};
 /* Décors de campagne : JUNGLE TROPICALE partout, cohérente avec
    District Tropical — palmiers, cascades, lagon turquoise, ruines et
    temples dans la jungle. Le décor change à chaque bataille (jour,
    aube, crépuscule, nuit tropicale...) mais reste dans la jungle. */
 var DECORS={
- plage:{img:"assets/decors/battle-plage.webp",n:"Plage de la Vibe, palmiers et lagon"},
- jungle:{img:"assets/decors/battle-jungle.webp",n:"Jungle Sauvage du District"},
- temple:{img:"assets/decors/temple.webp",n:"Temple d'Or dans la Jungle"},
- marche:{img:"assets/decors/battle-marche.webp",n:"Marché Tropical sous les Palmiers"},
- phare:{img:"assets/decors/phare.webp",n:"Phare de la Côte Sauvage"},
- festival:{img:"assets/decors/festival.webp",n:"Festival de la Jungle"},
- "jungle-arene":{img:"assets/decors/jungle-arene.webp",n:"Arène de la Jungle, cascades et palmiers"},
- "jungle-ville":{img:"assets/decors/jungle-ville.webp",n:"Ville Fortifiée Tropicale"},
- "jungle-cascade":{img:"assets/decors/jungle-cascade.webp",n:"Cascades du Temple dans la Jungle"},
- "jungle-ruines":{img:"assets/decors/jungle-ruines.webp",n:"Ruines Perdues dans la Jungle"},
- "jungle-lagon":{img:"assets/decors/jungle-lagon.webp",n:"Lagon Turquoise dans la Jungle"},
- "jungle-nuit":{img:"assets/decors/jungle-nuit.webp",n:"Jungle Tropicale la Nuit"},
- "jungle-aube":{img:"assets/decors/jungle-aube.webp",n:"Aube Dorée sur la Jungle"},
- "jungle-cristal":{img:"assets/decors/jungle-cristal.webp",n:"Jungle de Cristal Violet"},
- "jungle-volcan":{img:"assets/decors/jungle-volcan.webp",n:"Jungle du Volcan"},
- "jungle-pirate":{img:"assets/decors/jungle-pirate.webp",n:"Crique Pirate dans la Jungle"},
- "jungle-minuit":{img:"assets/decors/jungle-minuit.webp",n:"Jungle de Minuit"},
- "jungle-crepuscule":{img:"assets/decors/jungle-crepuscule.webp",n:"Crépuscule Tropical sur le Lagon"}};
+ plage:{img:"assets/decors/battle-plage.webp?v=20261223t",n:"Plage de la Vibe, palmiers et lagon"},
+ jungle:{img:"assets/decors/battle-jungle.webp?v=20261223t",n:"Jungle Sauvage du District"},
+ temple:{img:"assets/decors/temple.webp?v=20261223t",n:"Temple d'Or dans la Jungle"},
+ marche:{img:"assets/decors/battle-marche.webp?v=20261223t",n:"Marché Tropical sous les Palmiers"},
+ phare:{img:"assets/decors/phare.webp?v=20261223t",n:"Phare de la Côte Sauvage"},
+ festival:{img:"assets/decors/festival.webp?v=20261223t",n:"Festival de la Jungle"},
+ "jungle-arene":{img:"assets/decors/jungle-arene.webp?v=20261223t",n:"Arène de la Jungle, cascades et palmiers"},
+ "jungle-ville":{img:"assets/decors/jungle-ville.webp?v=20261223t",n:"Ville Fortifiée Tropicale"},
+ "jungle-cascade":{img:"assets/decors/jungle-cascade.webp?v=20261223t",n:"Cascades du Temple dans la Jungle"},
+ "jungle-ruines":{img:"assets/decors/jungle-ruines.webp?v=20261223t",n:"Ruines Perdues dans la Jungle"},
+ "jungle-lagon":{img:"assets/decors/jungle-lagon.webp?v=20261223t",n:"Lagon Turquoise dans la Jungle"},
+ "jungle-nuit":{img:"assets/decors/jungle-nuit.webp?v=20261223t",n:"Jungle Tropicale la Nuit"},
+ "jungle-aube":{img:"assets/decors/jungle-aube.webp?v=20261223t",n:"Aube Dorée sur la Jungle"},
+ "jungle-cristal":{img:"assets/decors/jungle-cristal.webp?v=20261223t",n:"Jungle de Cristal Violet"},
+ "jungle-volcan":{img:"assets/decors/jungle-volcan.webp?v=20261223t",n:"Jungle du Volcan"},
+ "jungle-pirate":{img:"assets/decors/jungle-pirate.webp?v=20261223t",n:"Crique Pirate dans la Jungle"},
+ "jungle-minuit":{img:"assets/decors/jungle-minuit.webp?v=20261223t",n:"Jungle de Minuit"},
+ "jungle-crepuscule":{img:"assets/decors/jungle-crepuscule.webp?v=20261223t",n:"Crépuscule Tropical sur le Lagon"}};
 /* un décor de jungle tropicale différent à chaque bataille,
    accordé au nom du lieu (port = lagon, temple = temple jungle...) */
 var STAGE_DECORS=[
@@ -44721,7 +44721,7 @@ function battleDecor(cfg){
      L'equipe marche vers la droite Vague 1 -> Vague 2 -> Boss. */
   var key=stageDecorKey(cfg.chap,cfg.stage);
   var img=stageDecor(cfg.chap,cfg.stage).img,ground="jungle";
-  if(key==="jungle-arene")img="assets/decors/jungle.webp";
+  if(key==="jungle-arene")img="assets/decors/jungle.webp?v=20261223t";
   if(key==="plage"||key==="phare"||key==="jungle-lagon"||
      key==="jungle-pirate"||key==="jungle-crepuscule")ground="sand";
   else if(key==="marche"||key==="festival")ground="dirt";
@@ -44733,11 +44733,11 @@ function battleDecor(cfg){
  }
  if(cfg.kind==="dungeon"){
   var theme=(cfg.item&&cfg.item.theme)||"jungle";
-  var imgs={jungle:"assets/decors/battle-jungle.webp",
+  var imgs={jungle:"assets/decors/battle-jungle.webp?v=20261223t",
    crystal:"assets/bg-arene-noir.webp",
    pirate:"assets/affiche-pirate.jpg",
-   empire:"assets/decors/battle-palais.webp",
-   lagon:"assets/decors/battle-plage.webp"};
+   empire:"assets/decors/battle-palais.webp?v=20261223t",
+   lagon:"assets/decors/battle-plage.webp?v=20261223t"};
   return{key:"dungeon-clean",img:imgs[theme]||imgs.jungle,n:cfg.item.n};
  }
  if(cfg.kind==="arena"){
