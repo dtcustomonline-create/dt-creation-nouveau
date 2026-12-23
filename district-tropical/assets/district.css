@@ -28526,3 +28526,152 @@ body.dark-city #worldGround .wg-base{background-image:url(bg-monde-noir-tres-pla
 #worldGround .wg-land{opacity:calc(var(--gdetail)*.52)}
 #worldGround .wg-water{opacity:calc(var(--gdetail)*.4)}
 body.dark-city #worldGround .wg-land{opacity:calc(var(--gdetail)*.3)}
+
+/* ===== 23 dec. soir (Johan) : mariage, affiche mobile 9:16,
+   Continuer prioritaire, etiquettes combat GPU ===== */
+/* MARIAGE : l'annonce ne peut physiquement apparaitre que sur la
+   carte Monde ou dans la ville/chateau, jamais en combat,
+   campagne, donjon, arene, modes, BAR PUB ou salle de jeux.
+   (Le JS la met aussi en attente jusqu'au retour ville/Monde.) */
+body:not(:has(#home.on)):not(:has(#world.on)) #roseGiftPop,
+body:has(#pubWrap.on) #roseGiftPop,
+body:has(#salleWrap.on) #roseGiftPop{
+ visibility:hidden!important;pointer-events:none!important}
+/* etiquettes de combat : position en transform (GPU), plus de
+   left/top qui recalculent la mise en page a chaque image */
+#battle .u-label{left:0;top:0;will-change:transform}
+/* AFFICHE : aucun decor invisible ne bloque les doigts */
+#startScreen .start-bg,#startScreen .start-shade,
+#startScreen .start-title,#startScreen .sp-label,
+#startScreen .start-sub,#startScreen #startFx{
+ pointer-events:none!important}
+#startScreen #startPickerRow{z-index:12}
+#startScreen .hero-zone{touch-action:manipulation;
+ -webkit-tap-highlight-color:transparent}
+#startScreen .hero-zone .hz-ring,
+#startScreen .hero-zone .hz-name{pointer-events:none}
+/* selection bien visible sur mobile : anneau dore autour du
+   heros choisi + pastille nom, District Noir compris */
+#startScreen .hero-zone.on{
+ box-shadow:inset 0 0 0 3px rgba(255,217,94,.9),
+  inset 0 0 46px rgba(255,201,60,.38)}
+#darkPosterGrid .dark-pick{touch-action:manipulation;
+ -webkit-tap-highlight-color:transparent}
+#darkPosterGrid .dark-pick.on{
+ box-shadow:inset 0 0 0 3px #ffd95e,0 0 18px rgba(255,201,60,.75)}
+#darkPosterGrid .dark-pick img,
+#darkPosterGrid .dark-pick .dp-name{pointer-events:none}
+/* CONTINUER / COMMENCER : toujours au-dessus de tout sur
+   l'affiche, grosse zone tactile, jamais bloque par un overlay */
+#startScreen .start-btn{z-index:40!important;
+ pointer-events:auto!important;touch-action:manipulation;
+ min-height:56px}
+#startScreen .music-btn,#startScreen #accountBtnStart{z-index:41}
+/* PORTRAIT 9:16 : zones heroes moins larges/hautes pour moins
+   se chevaucher (le toucher est de toute facon resolu vers le
+   heros le plus proche du doigt, voir district.js), bouton
+   Continuer plein et degage au-dessus de la ligne District Noir */
+@media (max-width:760px) and (max-aspect-ratio:3/4){
+ #startScreen .hero-zone{width:17.5%;height:30%;
+  min-width:48px;min-height:96px}
+ #startScreen .start-btn{
+  bottom:calc(var(--darkline) + 12px + var(--bp));
+  max-width:calc(100vw - 104px);min-height:58px;
+  padding:12px 20px}
+ #darkPosterGrid{gap:1px 0}
+ #darkPosterGrid .dark-pick{min-height:64px}
+}
+@media (prefers-reduced-motion:reduce){
+ #startScreen .hero-zone.on{box-shadow:inset 0 0 0 3px rgba(255,217,94,.9)}
+}
+
+/* ===== 23 dec. soir : carte Monde unifiee + HUD mobile petit,
+   pastilles ville reduites (captures Johan) ===== */
+/* FOND MONDE : une seule geographie peinte plate, ocean sur les
+   bords seulement, terre ferme sous chateaux/muraille/decor.
+   Fini le decor ville etire sur la carte (ocean a gauche,
+   herbe a droite, coupure verticale, chateau dans l'eau). */
+#world{background:#0a7d9c!important}
+#worldViewport{background:#0a7d9c!important}
+#worldGround{background:#0a7d9c!important}
+#worldGround .wg-base{
+ background-image:url(bg-monde-tres-plat.webp)!important;
+ filter:saturate(1.12) contrast(1.03) brightness(1.02)!important}
+body.dark-city #world{background:#0d0620!important}
+body.dark-city #worldViewport{background:#0d0620!important}
+body.dark-city #worldGround{background:#0d0620!important}
+body.dark-city #worldGround .wg-base{
+ background-image:url(bg-monde-noir-tres-plat.webp)!important}
+#worldGround .wg-water,#worldGround .wg-rock{display:none!important}
+#worldGround .wg-land{opacity:calc(var(--gdetail)*.16)!important}
+#worldDecor img{opacity:.9}
+@media (max-width:760px){
+ /* HUD Monde mobile : petit rail droit, tchat bas gauche,
+    aucun gros panneau Marches/Recolter/Rapports/objectif */
+ body.on-world #worldChatStrip{
+  width:min(196px,52vw)!important;max-width:min(196px,52vw)!important;
+  max-height:48px!important;padding:6px 9px!important;
+  font-size:10.5px!important;line-height:1.3!important;
+  border-radius:14px!important}
+ body.on-world #world#world#world#world #worldObjective{
+  bottom:calc(64px + var(--dtb))!important;
+  width:min(196px,52vw)!important;max-width:min(196px,52vw)!important;
+  min-height:30px!important;padding:5px 9px!important;
+  font-size:10.5px!important;line-height:1.25!important;
+  border-radius:14px!important}
+ body.on-world #privChatBtn{
+  bottom:calc(104px + var(--dtb))!important;
+  min-height:32px!important;padding:0 10px!important;
+  font-size:11px!important}
+ body.on-world #world#world#world#world #serverProtectHud.on{
+  bottom:calc(142px + var(--dtb))!important;
+  width:min(196px,52vw)!important;max-width:min(196px,52vw)!important;
+  padding:5px 9px!important;font-size:10px!important;
+  border-radius:12px!important}
+ #world .world-server{right:6px!important;
+  bottom:calc(150px + var(--dtb))!important;gap:4px!important}
+ #world .world-server button{width:86px!important;
+  min-width:86px!important;min-height:31px!important;
+  padding:4px 7px!important;font-size:10.5px!important}
+ #world .march-queue{right:6px!important;
+  bottom:calc(220px + var(--dtb))!important;
+  width:auto!important;max-width:min(210px,54vw)!important}
+ #world .march-queue.on{width:min(210px,54vw)!important;
+  max-height:32dvh!important}
+ #world .mq-pill{padding:5px 10px!important;font-size:11px!important;
+  min-height:31px!important}
+ #worldCoordsHud{font-size:10px!important;padding:3px 8px!important;
+  max-width:calc(100vw - 12px)!important}
+}
+/* VILLE : pastilles haut-gauche fortement reduites, aussi en
+   paysage telephone (largeur > 760 mais hauteur faible, la ou
+   les anciennes regles mobile ne s'appliquaient pas) */
+#home .shortcut-row{gap:5px!important;margin-top:3px!important}
+#home .shortcut-row>button,#eventShortcut{
+ width:46px!important;height:46px!important;flex:0 0 auto}
+#home .shortcut-row>button img,#eventShortcut img{
+ width:19px!important;height:19px!important}
+#vipShortcut .vip-crown{font-size:15px!important;line-height:1}
+#vipShortcut .vip-txt,#bonusShortcut .bonus-txt,
+#empireShortcut .emp-txt,#eventShortcut .ev-txt{
+ font-size:8px!important;line-height:1.05}
+#home .vip-lvl,#home .bonus-lvl,#home .emp-lvl,#home .ev-lvl{
+ font-size:7.5px!important;padding:0 5px!important;bottom:-4px!important}
+#empireQueueToggle{font-size:10.5px!important;padding:3px 9px!important}
+@media (max-height:540px){
+ /* paysage telephone : ville degagee, profil/ressources lisibles */
+ #home .topbar{padding:4px 6px!important;gap:4px!important}
+ #home .profile{min-height:38px!important;padding:3px 9px 3px 3px!important}
+ #home .profile img{width:34px!important;height:34px!important}
+ #home .profile b{font-size:13px!important}
+ #home .profile small{font-size:10px!important}
+ #home .shortcut-row>button,#eventShortcut{
+  width:42px!important;height:42px!important}
+ #home .shortcut-row>button img,#eventShortcut img{
+  width:17px!important;height:17px!important}
+ #home .vip-lvl,#home .bonus-lvl,#home .emp-lvl,#home .ev-lvl{
+  display:none!important}
+ #empireQueue.collapsed{display:none!important}
+ #home .reswrap{gap:3px!important}
+ #home .reswrap .res{font-size:11px!important;padding:3px 7px!important}
+}

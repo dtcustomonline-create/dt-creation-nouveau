@@ -2806,7 +2806,7 @@ function musicTrack(){var mh=null;try{mh=mainHero()}catch(e){}
  return dark?{src:"assets/district-noir-dark-electro-rock.mp3",name:"District Tropical Dark Electro Rock"}
             :{src:"assets/island-morning.mp3",name:"Island Morning"}}
 function isDarkFaction(){try{return heroFaction(mainHero())==="noir"}catch(e){return false}}
-function worldBgSrc(){return isDarkFaction()?"assets/bg-monde-noir-tres-plat.webp":"assets/bg-monde-ville.svg"}
+function worldBgSrc(){return isDarkFaction()?"assets/bg-monde-noir-tres-plat.webp":"assets/bg-monde-tres-plat.webp"}
 function cityBgSrc(){return isDarkFaction()?"assets/bg-ville-noir.webp":"assets/bg-ville-jeu.jpg"}
 function arenaBgSrc(){return isDarkFaction()?"assets/bg-arene-noir.webp":"assets/bg-arene.webp"}
 function mapBgSrc(){return isDarkFaction()?"assets/bg-monde-noir.webp":"assets/bg-carte.webp"}
@@ -2855,7 +2855,7 @@ function applyCityTheme(){
    t.style.backgroundImage="url("+worldBgSrc()+")";
   });
   var wmini=document.querySelector("#worldMini img");
-  var miniSrc=dark?"assets/bg-monde-noir-tres-plat.webp":"assets/bg-monde-ville.svg";
+  var miniSrc=dark?"assets/bg-monde-noir-tres-plat.webp":"assets/bg-monde-tres-plat.webp";
   if(wmini&&wmini.getAttribute("src")!==miniSrc)wmini.setAttribute("src",miniSrc);
   var st=$(".home-stage");
   if(st)st.setAttribute("aria-label",dark
@@ -2886,7 +2886,7 @@ function renderStartPicker(){
   ["thai",71.5,58,61,43],["riri",83.5,60,86,67],["djindy",92.5,59,85,43]];
  var prow=$("#startPickerRow");
  if(prow)prow.innerHTML=TROP_ZONES.map(function(z){var h=hero(z[0]);if(!h)return "";
-  return '<button type="button" class="hero-zone'+(S.mainHero===h.id?" on":"")+'" data-start-hero="'+h.id
+  return '<button type="button" class="hero-zone'+(S.mainHero===h.id?" on":"")+'" aria-pressed="'+(S.mainHero===h.id)+'" data-start-hero="'+h.id
    +'" style="--x:'+z[1]+'%;--y:'+z[2]+'%;--mx:'+z[3]+'%;--my:'+z[4]+'%"'
    +' aria-label="Choisir '+h.name+', '+h.title+', héros gentil du District Tropical, comme héros principal">'
    +'<span class="hz-ring"></span><span class="hz-name">☀️ '+h.name+'</span></button>';
@@ -2894,23 +2894,56 @@ function renderStartPicker(){
  /* les 9 nouveaux héros sombres du District Noir, sur une ligne en dessous */
  var grid=$("#darkPosterGrid");
  if(grid)grid.innerHTML=factionHeroes("noir").map(function(h){
-  return '<button type="button" class="dark-pick'+(S.mainHero===h.id?" on":"")+'" data-start-hero="'+h.id
+  return '<button type="button" class="dark-pick'+(S.mainHero===h.id?" on":"")+'" aria-pressed="'+(S.mainHero===h.id)+'" data-start-hero="'+h.id
    +'" aria-label="Choisir '+h.name+', '+h.title+', nouveau héros sombre du District Noir, comme héros principal">'
    +'<img src="assets/sprites/'+h.id+'.png" alt="">'
    +'<span class="dp-name">🎸 '+h.name+'</span></button>';
  }).join("");
  $("#startBtn").textContent=(typeof langTxt==="function")?langTxt("start"):"Commencer le jeu";
+ /* TAP MOBILE 9:16 (Johan) : en portrait, l'affiche recadree
+    decale les heros par rapport aux zones tactiles qui se
+    chevauchent : le doigt tombait sur le voisin ou dans un trou.
+    On resout donc chaque toucher vers le heros le PLUS PROCHE
+    du doigt : taper un personnage le choisit, toujours. */
+ var prowTap=$("#startPickerRow");
+ if(prowTap&&!prowTap.__dtNearestTap){
+  prowTap.__dtNearestTap=true;
+  prowTap.addEventListener("click",function(e){
+   if(!e.isTrusted)return;
+   var btns=prowTap.querySelectorAll("[data-start-hero]");
+   if(!btns.length)return;
+   var best=null,bestD=1e18;
+   btns.forEach(function(b){
+    var r=b.getBoundingClientRect();
+    if(!r.width||!r.height)return;
+    var dx=(e.clientX-(r.left+r.width/2))/r.width;
+    var dy=(e.clientY-(r.top+r.height/2))/r.height;
+    var d=dx*dx+dy*dy;
+    if(d<bestD){bestD=d;best=b}
+   });
+   var hit=(e.target&&e.target.closest)
+    ?e.target.closest("[data-start-hero]"):null;
+   /* zone du voisin recue a cause du chevauchement, ou trou
+      entre deux zones proche d'un heros : le plus proche gagne.
+      Un toucher loin de tout heros (ciel, titre) ne choisit rien. */
+   if(best&&hit!==best&&(hit||bestD<0.8)){
+    e.preventDefault();e.stopPropagation();best.click();
+   }
+  },true);
+ }
  $$("#startScreen [data-start-hero]").forEach(function(b){b.onclick=function(){
   var id=b.getAttribute("data-start-hero");
-  if(started&&id!=="s2f"){toast("Ton aventure a commencé : change de héros principal dans ton profil, parmi les héros débloqués des deux factions.");return}
-  if(started&&id==="s2f"&&hero("s2f").locked){toast("🔒 "+heroUnlockCondition("s2f"));return}
-  /* aventure déjà commencée mais S2F débloqué : UN clic sur S2F le remet
-     héros principal et lance District Tropical Hip Hop tout de suite,
-     sans repasser par le profil ni cliquer une deuxième fois */
-  if(started&&id==="s2f"){
-   S.mainHero="s2f";mainHeroChosen=true;if(!safeAvatar(S.avatarCustom))S.avatar="s2f";
-   S.shopHero="s2f";ensureHeroProgress();sfx("select");
-   toast("🎤 S2F, le Boss du District, est ton héros principal : District Tropical Hip Hop joue tout de suite !");
+  /* Aventure deja commencee : le tap affiche REPOND toujours.
+     Heros debloque = il devient principal tout de suite (anneau
+     dore visible), sans effacer la progression. Heros verrouille
+     = message clair avec sa condition. Avant, seul S2F repondait
+     et les autres taps semblaient bugues sur mobile. */
+  if(started&&hero(id).locked){toast("🔒 "+heroUnlockCondition(id));sfx("ui");return}
+  if(started){
+   S.mainHero=id;mainHeroChosen=true;if(!safeAvatar(S.avatarCustom))S.avatar=id;
+   S.shopHero=id;ensureHeroProgress();sfx("select");
+   toast(id==="s2f"?"🎤 S2F, le Boss du District, est ton héros principal : District Tropical Hip Hop joue tout de suite !"
+    :"⭐ "+hero(id).name+" est ton héros principal ! Touche Continuer ton aventure pour entrer en ville.");
    renderStartPicker();renderProfile();renderRes();
    launchChosenHeroMusic();
    return;
@@ -3872,12 +3905,26 @@ function go(id){
  if(id==="dungeon"||id==="arena"||id==="boss"){fillTeamDefault();renderList(id);id="listScreen"}
  $$(".screen").forEach(function(s){s.classList.remove("on")});
  $("#"+id).classList.add("on");curScreen=id;
+ /* MARIAGE (Johan) : l'annonce ne vit que sur la carte Monde et
+    dans la ville/chateau. Des qu'on part ailleurs (combat,
+    campagne, donjon, arene, modes...), elle disparait aussitot ;
+    en revenant ville/Monde, une annonce en attente s'affiche. */
+ if(id==="home"||id==="world"){
+  if(typeof flushMarriageAnnounce==="function")
+   setTimeout(flushMarriageAnnounce,450);
+ }else if(typeof marriageHideNow==="function")marriageHideNow();
  /* FLUIDITE : 3D chargee a l'intention, pas a l'ouverture.
     Modes/Donjons/Campagne preparent le combat, Monde prepare
     marches + carte 3D (et le combat, pour les batailles du Monde). */
  if(window.DTLoad3D){
-  if(id==="modes"||id==="listScreen"||id==="campaign"||id==="arena")
-   DTLoad3D("battle");
+  if(id==="modes"||id==="listScreen"||id==="campaign"||id==="arena"||id==="heroes")
+   DTLoad3D("battle").then(function(){
+    /* FLUIDITE : les modeles 3D de TON equipe se prechargent des
+       l'entree dans les modes, un par un, avant le combat :
+       aucun chargement/analyse de GLB pendant la bataille. */
+    if(window.Battle3D&&Battle3D.preloadHeroes)
+     Battle3D.preloadHeroes((S.team||[]).slice());
+   });
   else if(id==="world"){DTLoad3D("world")}
   /* ville : aucun chargement 3D force ici. Avant, entrer en ville
      analysait ~1,1 Mo de JS 3D (Three + combat + marches + Monde)
@@ -14454,7 +14501,9 @@ function renderWorld(){
  if(W.placeMode)setPlaceMode(null);
  W.flagSig="";W.mobSig="";
  $("#worldChat").classList.remove("on");$("#worldRank").classList.remove("on");closeBag();
- if(!W.centered){
+ if(!W.centered||!W.cam||W.cam.z<0.09){
+  /* arrivee (ou retour depuis un dezoom total a 2 % illisible) :
+     on recadre sur ton chateau + la muraille, ville degagee */
   W.centered=true;
   var fr=homeFrame(); /* chateau + muraille + porte des l'arrivee */
   centerOn(fr.x,fr.y,fr.z);
@@ -21886,7 +21935,11 @@ function worldTick(){
   /* pendant un glissement/pincement, la simulation passe a
      ~8 passages/s : la camera garde toutes les images, les
      marches restent justes (position calculee sur l'horloge) */
-  var minGap=curScreen==="world"?(W._camMoving?120:33):450;
+  /* FLUIDITE COMBAT : pendant une bataille, la simulation du
+     Monde passe a ~0,6 passage/s (les arrivees de marches sont
+     rattrapees sur l'horloge) : le combat garde toutes les images. */
+  var minGap=curScreen==="world"?(W._camMoving?120:33)
+   :(curScreen==="battle"?1600:450);
   if(nowMs-worldTickAt<minGap)return;
   worldTickAt=nowMs;
  }
@@ -21898,7 +21951,8 @@ function worldTick(){
  processPrison();
  if(typeof processCaravan==="function")processCaravan();
  var onWorld=curScreen==="world";
- if(!onWorld&&!simulating&&nowMs-(W.liveLastOff||0)<450)return;
+ if(!onWorld&&!simulating
+  &&nowMs-(W.liveLastOff||0)<(curScreen==="battle"?1600:450))return;
  if(!onWorld)W.liveLastOff=nowMs;
  var arrived=[];
  W.marches.slice().forEach(function(m){
@@ -22002,9 +22056,22 @@ function worldTick(){
    if(W._fortReady!==frdy2){W._fortReady=frdy2;renderWorldPanel()}
   }
  }
- if(W.now>=W.aiAt){W.aiAt=W.now+rnd(5200,9200);aiStep()}
- if(W.now>=W.chatAt){W.chatAt=W.now+rnd(6500,12000);simChat()}
- /* mariages des autres joueurs : animation visible par tout le serveur */
+ /* pendant un combat : ni IA du Monde ni tchat simule ne viennent
+    hacher la bataille, ils reprennent apres */
+ if(W.now>=W.aiAt){W.aiAt=W.now+rnd(5200,9200);
+  if(curScreen!=="battle")aiStep()}
+ if(W.now>=W.chatAt){W.chatAt=W.now+rnd(6500,12000);
+  if(curScreen!=="battle")simChat()}
+ /* MARIAGE (Johan) : jamais pendant un combat/campagne/donjon/
+    arene/pub/salle/modes. Hors carte Monde et ville/chateau,
+    l'annonce est masquee et mise en attente ; elle ne sort
+    qu'en revenant sur la carte Monde ou dans la ville. */
+ if(typeof marriageScreenOK==="function"){
+  if(marriageScreenOK())flushMarriageAnnounce();
+  else marriageHideNow();
+ }
+ /* mariages des autres joueurs : animation visible par tout le serveur,
+    mais seulement carte Monde / ville (voir simMarriage) */
  if(!W.marriageAt)W.marriageAt=W.now+rnd(180000,360000);
  if(W.now>=W.marriageAt){
   W.marriageAt=W.now+rnd(300000,600000);
@@ -23752,6 +23819,7 @@ function bindWorldControls(){
     re-bornée tout de suite, donc dézoom sans vide dans tous les cas */
  function worldResized(){
   W.vpW=0;W.vpH=0;W.miniW=0;W.miniH=0;
+  W._groundCache=null;W._wallForce=true; /* sol recalcule net */
   if(curScreen==="world")scheduleCam();
  }
  window.addEventListener("resize",worldResized);
@@ -43834,7 +43902,42 @@ function roseGiftWire(box){
  var b=box.querySelector(".rg-close");
  if(b)b.onclick=function(ev){ev.stopPropagation();roseGiftClose(box)};
 }
+/* MARIAGE / ROSES (Johan, 23 dec.) : ces annonces ne s'affichent
+   QUE sur la carte Monde et dans la ville (notre chateau).
+   Jamais pendant un combat, en campagne, donjon, arene, modes,
+   BAR PUB ou salle de jeux : elles attendent sagement le retour
+   en ville ou sur la carte Monde, sans son ni message tchat. */
+var pendingMarriage=null,pendingRose=null,pendingSimMarriage=false;
+function marriageScreenOK(){
+ if(typeof curScreen==="undefined")return false;
+ if(curScreen!=="home"&&curScreen!=="world")return false;
+ var pub=document.getElementById("pubWrap");
+ if(pub&&pub.classList.contains("on"))return false;
+ var salle=document.getElementById("salleWrap");
+ if(salle&&salle.classList.contains("on"))return false;
+ if(document.getElementById("campCine"))return false;
+ return true;
+}
+function marriageHideNow(){
+ var box=$("#roseGiftPop");
+ if(!box||!box.classList.contains("on"))return;
+ clearTimeout(roseGiftTimer);
+ box.classList.remove("on");box.innerHTML="";
+ box.setAttribute("aria-hidden","true");
+}
+function flushMarriageAnnounce(){
+ if(!marriageScreenOK())return;
+ if(pendingMarriage){
+  var m=pendingMarriage;pendingMarriage=null;
+  marriageAnnounce(m[0],m[1],m[2],m[3],m[4]);return;
+ }
+ if(pendingSimMarriage){pendingSimMarriage=false;simMarriage();return}
+ if(pendingRose){
+  var r=pendingRose;pendingRose=null;roseGiftAnnounce(r[0],r[1]);
+ }
+}
 function roseGiftAnnounce(p,n){
+ if(!marriageScreenOK()){pendingRose=[p,n];return}
  var box=$("#roseGiftPop");if(!box||!p)return;
  var giver=(S.pseudo||"DT Création").trim()||"DT Création";
  var given=affinityGiven(p.id),lvl=affinityLevel(given);
@@ -43870,6 +43973,9 @@ function roseGiftAnnounce(p,n){
    cœurs et étincelles — pour ton mariage comme pour celui des
    autres joueurs du serveur */
 function marriageAnnounce(aName,aImg,bName,bImg,sub){
+ if(!marriageScreenOK()){
+  pendingMarriage=[aName,aImg,bName,bImg,sub];return;
+ }
  var box=$("#roseGiftPop");if(!box)return;
  var bits=["🌹","💗","✨","💍","🌸","💖","🎉","🌹","💕","✨","🌸","💗","🌹","✨","💖","🌸","💍","🎉"];
  var petals=bits.map(function(e,i){
@@ -43900,6 +44006,8 @@ function marriageAnnounce(aName,aImg,bName,bImg,sub){
 /* mariage d'autres joueurs du serveur (simulés) : même animation
    pour tout le monde + annonce dans le tchat serveur */
 function simMarriage(){
+ /* hors carte Monde / ville : en attente, aucun message, aucun son */
+ if(!marriageScreenOK()){pendingSimMarriage=true;return}
  if(typeof WPLAYERS==="undefined"||typeof pick!=="function")return;
  var pool=WPLAYERS.filter(function(p){return p.online});
  if(pool.length<2)return;

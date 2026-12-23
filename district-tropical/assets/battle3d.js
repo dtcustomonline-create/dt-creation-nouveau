@@ -26,10 +26,12 @@ function updateBackdropTransform(){
     (orbite + zooms), les heros 3D bougent devant, en profondeur */
  var cx=camera?camera.position.x:(camPos?camPos.x:0);
  var cy=camera?camera.position.y:3.85;
- var pan=-stageProgress*26-cx*7;
- var panY=(3.85-cy)*7;
- backImgEl.style.transform="translate3d("+pan.toFixed(1)+"px,"
-  +panY.toFixed(1)+"px,0) scale(1.15)";
+ var pan=Math.round((-stageProgress*26-cx*7)*2)/2;
+ var panY=Math.round((3.85-cy)*7*2)/2;
+ if(backImgEl._pan===pan&&backImgEl._panY===panY)return;
+ backImgEl._pan=pan;backImgEl._panY=panY;
+ backImgEl.style.transform="translate3d("+pan+"px,"
+  +panY+"px,0) scale(1.15)";
 }
 var stageProgress=0; /* progression campagne : parallaxe entre vagues */
 var backTexCache={};
@@ -1109,19 +1111,26 @@ function neutralPose(){
 function clonePose(p){
  var o={};POSE_PARTS.forEach(function(k){o[k]=p[k].slice()});return o;
 }
+/* FLUIDITE : poses sans allocation (avant, chaque image creait
+   des objets/tableaux pour chaque heros : micro-gels du ramasse-
+   miettes pendant les combats). On copie les nombres en place. */
 function setPose(rig,p){
- POSE_PARTS.forEach(function(k){
-  rig.pose[k]=p[k]?p[k].slice():[0,0,0]});
+ for(var i=0;i<POSE_PARTS.length;i++){
+  var k=POSE_PARTS[i],src=p[k],dst=rig.pose[k];
+  dst[0]=src?src[0]:0;dst[1]=src?src[1]:0;dst[2]=src?src[2]:0;
+ }
  updateSkin(rig);
 }
+var _lerpPose={torso:[0,0,0],head:[0,0,0],armR:[0,0,0],
+ armL:[0,0,0],legR:[0,0,0],legL:[0,0,0]};
 function lerpPose(rig,a,b,k){
- var p={};
- POSE_PARTS.forEach(function(part){
-  var A=a[part]||[0,0,0],B=b[part]||[0,0,0];
-  p[part]=[A[0]+(B[0]-A[0])*k,A[1]+(B[1]-A[1])*k,
-   A[2]+(B[2]-A[2])*k];
- });
- setPose(rig,p);
+ for(var i=0;i<POSE_PARTS.length;i++){
+  var part=POSE_PARTS[i],A=a[part],B=b[part],o=_lerpPose[part];
+  o[0]=(A?A[0]:0)+((B?B[0]:0)-(A?A[0]:0))*k;
+  o[1]=(A?A[1]:0)+((B?B[1]:0)-(A?A[1]:0))*k;
+  o[2]=(A?A[2]:0)+((B?B[2]:0)-(A?A[2]:0))*k;
+ }
+ setPose(rig,_lerpPose);
 }
 var _skinQ=new THREE.Quaternion(),_skinE=new THREE.Euler(),
  _skinM=new THREE.Matrix4(),_skinT=new THREE.Matrix4();
@@ -1151,32 +1160,39 @@ function updateSkin(rig){
 /* marche/course : jambes en balancier, bras en opposition,
    torse qui pivote, tête en contre-rotation. Momo porte son
    clavier à deux mains : ses bras balancent ensemble. */
+var _walkPose={torso:[0,0,0],head:[0,0,0],armR:[0,0,0],
+ armL:[0,0,0],legR:[0,0,0],legL:[0,0,0]};
 function walkPose(kind,phase,amp){
  var P=SKIN_PARAMS[kind]||SKIN_PARAMS.s2f;
  var s=Math.sin(phase),c=Math.cos(phase),a=amp||1;
- var armA=P.walkArm*a;
- return{
-  torso:[.1*a,s*.15*a,s*.035*a],
-  head:[-.04*a,-s*.09*a,0],
-  armR:[-s*armA,0,-.07-.03*c],
-  armL:[kind==="momo"?-s*armA:s*armA,0,.07+.03*c],
-  legR:[s*.72*a,0,-.03],legL:[-s*.72*a,0,.03]};
+ var armA=P.walkArm*a,o=_walkPose;
+ o.torso[0]=.1*a;o.torso[1]=s*.15*a;o.torso[2]=s*.035*a;
+ o.head[0]=-.04*a;o.head[1]=-s*.09*a;o.head[2]=0;
+ o.armR[0]=-s*armA;o.armR[1]=0;o.armR[2]=-.07-.03*c;
+ o.armL[0]=kind==="momo"?-s*armA:s*armA;o.armL[1]=0;
+ o.armL[2]=.07+.03*c;
+ o.legR[0]=s*.72*a;o.legR[1]=0;o.legR[2]=-.03;
+ o.legL[0]=-s*.72*a;o.legL[1]=0;o.legL[2]=.03;
+ return o;
 }
 /* idle vivant : respiration du torse, bras qui balancent,
    tête qui regarde, léger transfert de poids sur les jambes */
+var _idlePose={torso:[0,0,0],head:[0,0,0],armR:[0,0,0],
+ armL:[0,0,0],legR:[0,0,0],legL:[0,0,0]};
 function idlePose(kind,t,active){
  var s=Math.sin(t),s2=Math.sin(t*.55),br=Math.sin(t*1.5);
  var amp=active?1.35:1;
- var armR=(active?-.28:0)+s*.2*amp;
- return{
-  torso:[br*.035-.01,s2*.07,Math.sin(t*.85)*.03],
-  head:[Math.sin(t*.9)*.06,Math.sin(t*.6)*.13,
-   Math.sin(t*.7)*.04],
-  armR:[armR,0,-.06+Math.sin(t*.8)*.06*amp],
-  armL:[kind==="momo"?armR*.92:(active?-.18:0)-s*.2*amp,0,
-   .06-Math.sin(t*.8)*.06*amp],
-  legR:[Math.sin(t*.5)*.035,0,-.015],
-  legL:[-Math.sin(t*.5)*.035,0,.015]};
+ var armR=(active?-.28:0)+s*.2*amp,o=_idlePose;
+ o.torso[0]=br*.035-.01;o.torso[1]=s2*.07;
+ o.torso[2]=Math.sin(t*.85)*.03;
+ o.head[0]=Math.sin(t*.9)*.06;o.head[1]=Math.sin(t*.6)*.13;
+ o.head[2]=Math.sin(t*.7)*.04;
+ o.armR[0]=armR;o.armR[1]=0;o.armR[2]=-.06+Math.sin(t*.8)*.06*amp;
+ o.armL[0]=kind==="momo"?armR*.92:(active?-.18:0)-s*.2*amp;
+ o.armL[1]=0;o.armL[2]=.06-Math.sin(t*.8)*.06*amp;
+ o.legR[0]=Math.sin(t*.5)*.035;o.legR[1]=0;o.legR[2]=-.015;
+ o.legL[0]=-Math.sin(t*.5)*.035;o.legL[1]=0;o.legL[2]=.015;
+ return o;
 }
 /* compétence / soin / zone : les deux bras levés au ciel,
    torse cambré, jambes en garde */
@@ -1292,6 +1308,9 @@ function preloadHeroModels(){
     la fois, en temps mort, avec une pause entre chaque */
  setTimeout(function next(){
   if(i>=kinds.length)return;
+  /* jamais de chargement de modele pendant un combat :
+     on attend la fin de la bataille, le sprite suffit */
+  if(visible){setTimeout(next,4000);return}
   loadHeroModel(kinds[i++]).then(function(){
    setTimeout(function(){
     if(window.requestIdleCallback)
@@ -1300,6 +1319,25 @@ function preloadHeroModels(){
    },2500);
   });
  },12000);
+}
+/* FLUIDITE : precharge en priorite les modeles de l'equipe
+   des l'entree dans les modes/campagne, un par un, sans le
+   delai de 12 s du fond. Au lancement du combat, ils sont deja
+   en cache : aucun rechargement, aucune analyse en pleine
+   bataille. Les autres heros suivent en arriere-plan. */
+var teamPreloadQueue=[];
+function preloadHeroes(kinds){
+ (kinds||[]).forEach(function(k){
+  if(HERO_MODELS[k]&&!modelCache[k]&&!modelFailed[k]
+   &&teamPreloadQueue.indexOf(k)<0)teamPreloadQueue.push(k);
+ });
+ (function next(){
+  if(!teamPreloadQueue.length)return;
+  if(visible){setTimeout(next,3000);return}
+  loadHeroModel(teamPreloadQueue.shift()).then(function(){
+   setTimeout(next,60);
+  });
+ })();
 }
 function buildModelRig(kind,side){
  /* même squelette d'animation que le sprite peint : le sprite
@@ -2209,17 +2247,22 @@ function makeLabel(u){
   ev.preventDefault();ev.stopPropagation();
   if(u.targetable&&u.alive&&onTargetClick)onTargetClick(u);
  });
- labelLayer.appendChild(d);u.label=d;refreshHP(u);
+ labelLayer.appendChild(d);u.label=d;
+ d._hpFill=d.querySelector(".u-hp i");
+ d._hpNum=d.querySelector(".u-hp span");
+ d._rageFill=d.querySelector(".u-rage i");
+ d._status=d.querySelector(".u-status");
+ refreshHP(u);
 }
 function refreshHP(u){
  if(!u||!u.label)return;
  var pct=Math.max(0,u.hp/u.maxhp*100);
- var fill=u.label.querySelector(".u-hp i"),num=u.label.querySelector(".u-hp span");
+ var fill=u.label._hpFill,num=u.label._hpNum;
  if(fill)fill.style.width=pct+"%";
  if(num)num.textContent=Math.max(0,Math.round(u.hp))+" / "+u.maxhp;
  u.label.classList.toggle("dead",!u.alive);
  u.label.classList.toggle("low",u.alive&&pct<30);
- var rageEl=u.label.querySelector(".u-rage i");
+ var rageEl=u.label._rageFill;
  if(rageEl){
   var rv=u.side==="hero"
    ?((typeof B!=="undefined"&&B&&typeof B.fury==="number")
@@ -2227,7 +2270,7 @@ function refreshHP(u){
    :Math.min(100,(1-Math.max(0,u.hp)/Math.max(1,u.maxhp))*135);
   rageEl.style.width=Math.max(0,Math.min(100,rv))+"%";
  }
- var stEl=u.label.querySelector(".u-status");
+ var stEl=u.label._status;
  if(stEl){
   var icons={burn:"Brûlure",poison:"Poison",stun:"Étourdi"},txt="";
   (u.status||[]).forEach(function(st){txt+=(icons[st.kind]||"")+(st.turns>1?" "+st.turns:"")+" · "});
@@ -3588,18 +3631,17 @@ function updateUnits(dt){
   }
   if(u.label){
    var p=project(headPos(u));
-   if(p){u.label.style.display="block";
-    /* FLUIDITE : largeur d'etiquette en cache (offsetWidth a
-       chaque image forcait un recalcul de mise en page) */
-    if(!u.label._half||elapsed-(u.label._halfAt||0)>1.5){
+   if(p){if(u.label.style.display!=="block")
+     u.label.style.display="block";
+    /* FLUIDITE : largeur mesuree une seule fois (remise a zero
+       au redimensionnement), position en transform GPU :
+       aucun recalcul de mise en page pendant le combat, et
+       l'etiquette suit le heros en douceur, image par image. */
+    if(!u.label._half)
      u.label._half=Math.max(34,(u.label.offsetWidth||76)/2);
-     u.label._halfAt=elapsed;
-    }
     var half=u.label._half;
-    /* position quantifiée : l'étiquette ne bouge plus à chaque image
-       avec le balancement du personnage, le toucher la trouve */
-    var lx=Math.round(Math.max(half+3,Math.min(window.innerWidth-half-3,p.x))/6)*6;
-    var ly=Math.round(Math.max(48,Math.min(window.innerHeight-8,p.y))/6)*6;
+    var lx=Math.round(Math.max(half+3,Math.min(window.innerWidth-half-3,p.x)));
+    var ly=Math.round(Math.max(48,Math.min(window.innerHeight-8,p.y)));
     /* plaques qui se touchent (deux ennemis cote a cote) : la
        seconde monte d'un cran, les deux noms restent lisibles */
     for(var guard=0;guard<4;guard++){
@@ -3612,9 +3654,13 @@ function updateUnits(dt){
      ly-=56;
     }
     placedLabels.push({x:lx,y:ly,half:half});
-    if(u.label._lx!==lx){u.label._lx=lx;u.label.style.left=lx+"px"}
-    if(u.label._ly!==ly){u.label._ly=ly;u.label.style.top=ly+"px"}}
-   else u.label.style.display="none";
+    if(u.label._lx!==lx||u.label._ly!==ly){
+     u.label._lx=lx;u.label._ly=ly;
+     u.label.style.transform="translate3d("+lx+"px,"+ly
+      +"px,0) translate(-50%,-100%)";
+    }}
+   else if(u.label.style.display!=="none")
+    u.label.style.display="none";
   }
  });
 }
@@ -3626,9 +3672,9 @@ function loop(){
 var frameEma=16,frameCount=0,qualityStage=0,renderTick=0;
 function adaptQuality(rawMs){
  frameEma=frameEma*.85+rawMs*.15;
- if(++frameCount<10||qualityStage>=3)return;
+ if(++frameCount<6||qualityStage>=3)return;
  frameCount=0;
- if(frameEma<26)return;
+ if(frameEma<24)return;
  /* tres lent : on saute directement au palier minimal,
     pas 90 images de gel avant d'alleger */
  qualityStage=frameEma>70?3:qualityStage+1;
@@ -3653,7 +3699,7 @@ function adaptQuality(rawMs){
   renderer.setPixelRatio(lowPowerFlag?.55:.8);
   resize();
  }
- frameEma=16;
+ frameEma=20; /* si ca rame encore, le palier suivant vient vite */
 }
 function loopFrame(){
  var now=performance.now();var rawMs=now-lastT;
@@ -3696,12 +3742,13 @@ function loopFrame(){
  /* appareil tres faible : on rend 1 image sur 2 ou 3, le
     combat et les boutons restent reactifs, jamais de gel */
  renderTick++;
- var skip=frameEma>110?4:frameEma>55?2:1;
+ var skip=frameEma>140?3:frameEma>90?2:1;
  if(renderTick%skip===0){
   if(composer)composer.render();else renderer.render(scene,camera);
  }
 }
 function resize(){
+ units.forEach(function(u){if(u.label)u.label._half=0});
  if(!renderer||!container)return;
  var w=container.clientWidth,h=container.clientHeight;
  if(!w||!h)return;
@@ -3756,7 +3803,7 @@ function initSteps(cont,labels,splash){
      &&/swiftshader|llvmpipe|software/i.test(rname))lowPower=true;
  }catch(e){}
  lowPowerFlag=lowPower;
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPower?.65:(smallScreen?1.35:1.75))); /* FLUIDITE : plafond DPR resserre, image toujours nette */
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPower?.65:(smallScreen?1.25:1.5))); /* FLUIDITE : plafond DPR resserre, image toujours nette */
  renderer.shadowMap.enabled=!lowPower;
  renderer.shadowMap.type=THREE.PCFShadowMap;
  renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -3783,7 +3830,7 @@ function initSteps(cont,labels,splash){
  var hemi=new THREE.HemisphereLight(0xd8e8ff,0x6a4a2c,1.18);scene.add(hemi);
  var sun=new THREE.DirectionalLight(0xffe3b8,3.1);
  sun.position.set(-9,15,9);sun.castShadow=!lowPower;
- var shadowSize=(Math.min(window.innerWidth,window.innerHeight)<760)?1024:1536;
+ var shadowSize=(Math.min(window.innerWidth,window.innerHeight)<760)?768:1024;
  sun.shadow.mapSize.set(shadowSize,shadowSize);
  sun.shadow.camera.left=-13;sun.shadow.camera.right=13;
  sun.shadow.camera.top=13;sun.shadow.camera.bottom=-13;
@@ -3846,8 +3893,10 @@ function initSteps(cont,labels,splash){
    if(composer.setPixelRatio)
     composer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.1));
    composer.addPass(new THREE.RenderPass(scene,camera));
+   /* bloom en demi-resolution : meme eclat, moitie moins de GPU */
    var bloom=new THREE.UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth,window.innerHeight),.38,.55,.82);
+    new THREE.Vector2(Math.max(2,window.innerWidth/2),
+     Math.max(2,window.innerHeight/2)),.38,.55,.82);
    composer.addPass(bloom);
    if(THREE.OutputPass)composer.addPass(new THREE.OutputPass());
   }catch(e){composer=null}
@@ -3947,6 +3996,7 @@ window.Battle3D={
  warm:warmAll,
  isBuilding:function(){return initing},
  preload:preloadSprites,
+ preloadHeroes:preloadHeroes,
  setup:setup,
  advanceWave:advanceWave,
  setActive:setActive,
