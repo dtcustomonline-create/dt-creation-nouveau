@@ -29423,3 +29423,15 @@ body:has(#jukebox.on) #cityChatMini{display:none!important}
  visibility:visible!important;z-index:20}
 #home #halleHotspot .lock-badge{left:50%;bottom:16px;z-index:20;
  opacity:1!important;visibility:visible!important}
+
+/* ===== ETIQUETTE FONTAINE DEGAGEE (Johan 2026-12-24) =====
+   L'etiquette "Fontaine - Decors" etait cachee derriere le
+   Jardin - Planter (haut, 60,5% / 34%). Elle passe sous le
+   bassin, decalee a gauche (centre ~58% / 52%) : toujours
+   visible, entierement separee du badge du Jardin, de
+   l'Entrainement (50% / 61%) et de la Halle (66% / 51%).
+   Le Jardin et son bouton Planter ne bougent pas. */
+#home #fontaineHotspot{z-index:9}
+#home #fontaineHotspot .hot-label{left:42%;top:auto;bottom:-10px;
+ transform:translate(-50%,100%);opacity:1!important;
+ visibility:visible!important;z-index:20;pointer-events:none}
