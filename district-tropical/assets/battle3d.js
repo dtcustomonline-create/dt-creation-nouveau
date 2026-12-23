@@ -79,7 +79,8 @@ function setBackdrop(url){
  /* fond HD : sur GitHub les images binaires ne passent pas,
     la version haute definition voyage en .b64 a cote (comme
     les modeles 3D) ; si elle existe, elle remplace le fond */
- if(/decors\/battle-[a-z]+\.webp/.test(url)){
+ if(/decors\/battle-[a-z]+\.webp/.test(url)
+  &&/(workers\.dev|github\.io)$/.test(location.hostname)){
   var b64url=url.split("?")[0]+".b64?v=20261223w";
   if(!backTexCache[b64url]){
    backTexCache[b64url]=fetch(b64url).then(function(r){
