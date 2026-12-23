@@ -19,10 +19,10 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="style" fetchpriority="low" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="stylesheet" href="assets/district.css?v=20261223z8">
+<link rel="stylesheet" href="assets/district.css?v=20261223z12">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#0b0618}.screen{display:none}.screen.on{display:block;position:fixed;inset:0;overflow:hidden}.start-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}</style>
-<script defer src="assets/district.js?v=20261223z8"></script>
-<script defer src="assets/district-part2.js?v=20261223z8"></script>
+<script defer src="assets/district.js?v=20261223z12"></script>
+<script defer src="assets/district-part2.js?v=20261223z9"></script>
 </head>
 <body>
 <section class="screen on" id="startScreen">
@@ -92,7 +92,7 @@
       <img loading="lazy" decoding="async" class="zone-art" src="assets/buildings/foret.webp" alt="">
       <span class="zone-badge" id="forestBadge">Forêt</span><span class="zone-progress"><i id="forestProgress"></i></span>
     </button>
-    <button type="button" class="resource-zone" id="zoneMine" data-resource="mine" style="left:87.5%;top:72%;width:10.5%" aria-label="Mine d'or : envoyer les villageois miner de l'or en formule 1 heure, 8 heures ou 24 heures">
+    <button type="button" class="resource-zone" id="zoneMine" data-resource="mine" style="left:90.5%;top:81%;width:9%" aria-label="Mine d'or : envoyer les villageois miner de l'or en formule 1 heure, 8 heures ou 24 heures">
       <img loading="lazy" decoding="async" class="zone-art" src="assets/buildings/mine-or.webp" alt="">
       <span class="zone-badge" id="mineBadge">Mine d'or</span><span class="zone-progress"><i id="mineProgress"></i></span>
     </button>
@@ -174,8 +174,14 @@
       <button type="button" id="jukeNext" aria-label="Morceau suivant">⏭</button>
       <button type="button" id="jukeRepeat" aria-label="Répéter le morceau" aria-pressed="false">🔁</button>
     </div>
-    <div class="juke-vol"><span aria-hidden="true">🔊</span>
-      <input type="range" id="jukeVol" min="0" max="100" value="90" aria-label="Volume du jukebox"></div>
+    <div class="juke-vols">
+      <div class="juke-vol"><label for="jukeVol">🎵 Volume musique</label>
+        <input type="range" id="jukeVol" min="0" max="100" value="100" aria-label="Volume musique du jukebox et du jeu">
+        <output id="jukeVolOut" for="jukeVol">100%</output></div>
+      <div class="juke-vol"><label for="jukeSfxVol">🔔 Volume bruitages</label>
+        <input type="range" id="jukeSfxVol" min="0" max="100" value="100" aria-label="Volume des bruitages du jeu">
+        <output id="jukeSfxVolOut" for="jukeSfxVol">100%</output></div>
+    </div>
     <label class="juke-import" for="jukeFile">📥 Importer mes sons (MP3…)</label>
     <input type="file" id="jukeFile" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac,.opus" multiple hidden>
     <div class="juke-list" id="jukeList" aria-label="Playlist du jukebox"></div>
@@ -919,7 +925,7 @@
 (function(){
 "use strict";
 var BUNDLES={
- battle:["assets/three.min.js","assets/battle3d.js?v=20261223z8"],
+ battle:["assets/three.min.js","assets/battle3d.js?v=20261223z11"],
  /* Mobile : carte peinte d'origine (boss/mobs peints visibles,
     chateaux toits violets, muraille pierre, glissement leger).
     Le rendu 3D nordique masquait les sprites peints et alourdissait

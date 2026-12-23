@@ -29257,3 +29257,136 @@ body.dt-perf-lite .garden-panel,body.dt-perf-lite .quest-box{backdrop-filter:non
 @media (prefers-reduced-motion:reduce){
  #battle .battle-backdrop img{will-change:auto}
 }
+
+/* ===== JUKEBOX REPARE + GRANDE FENETRE MODERNE BLEU NUIT/OR
+   (Johan 2026-12-23 : « pourquoi mokebox ne fonctionne plus »)
+   Cause : la barre de navigation du bas (#home .nav, z-index 80)
+   recouvrait le bouton Jukebox (z-index 36) et sa fenetre (37)
+   en bureau : le clic partait dans la barre, rien ne s'ouvrait.
+   Le bouton et la fenetre repassent AU-DESSUS, en grande fenetre
+   lisible comme les autres fenetres modernes, volumes musique et
+   bruitages separes, playlist et radio visibles sans etre coupees. */
+#jukeBtn{z-index:95!important;pointer-events:auto!important;
+ display:grid!important;right:14px;
+ bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body.panel-open #jukeBtn{display:grid!important}
+#home #jukebox.on{position:fixed!important;z-index:96!important;
+ left:auto!important;right:14px!important;top:auto!important;
+ bottom:calc(86px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important;
+ width:min(560px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;
+ max-height:calc(100dvh - 104px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important;
+ display:flex!important;flex-direction:column!important;
+ overflow-y:auto!important;overflow-x:hidden!important;
+ overscroll-behavior:contain;border-radius:22px!important;padding:6px 6px 10px;
+ background:radial-gradient(700px 320px at 50% -6%,rgba(38,110,190,.55),transparent 65%),
+  linear-gradient(180deg,rgba(10,32,66,.97),rgba(5,18,40,.98))!important;
+ border:2px solid rgba(255,203,92,.92)!important;
+ box-shadow:0 0 0 1px rgba(90,55,5,.9),0 0 34px rgba(255,190,70,.35),
+  0 24px 60px rgba(0,0,0,.65)!important}
+#jukebox .chead{padding:10px 14px 8px!important;border-bottom:1.5px solid rgba(255,203,92,.45)!important}
+#jukebox .chead b{font-family:"Barlow Condensed","Arial Narrow",sans-serif!important;
+ font-size:28px!important;letter-spacing:.06em!important;text-transform:uppercase;
+ background:linear-gradient(180deg,#fff3c4,#ffd75e 55%,#e8a51f);
+ -webkit-background-clip:text;background-clip:text;color:transparent}
+#jukebox #jukeClose{width:44px!important;height:44px!important;min-width:44px!important;
+ border-radius:50%!important;font-size:19px!important;
+ background:radial-gradient(circle at 35% 30%,#ff8a7a,#e8262d 55%,#9e0f16)!important;
+ border:2.5px solid #f2c14e!important;color:#fff!important;
+ box-shadow:0 0 16px rgba(232,38,45,.55),0 8px 20px rgba(0,0,0,.55)!important}
+#jukebox .juke-now{padding:12px 16px 2px!important}
+#jukebox .juke-disc{width:64px!important;height:64px!important;font-size:26px!important;
+ border:2px solid rgba(255,217,94,.85)!important}
+#jukebox .juke-title{font-size:21px!important;color:#fff!important;white-space:normal!important}
+#jukebox .juke-sub{font-size:14px!important;color:#bcd8f5!important}
+#jukebox .juke-seek{padding:8px 18px 0!important;font-size:14px!important}
+#jukebox .juke-controls{gap:12px!important;padding:10px 8px 2px!important}
+#jukebox .juke-controls button{width:52px!important;height:52px!important;font-size:20px!important;
+ background:linear-gradient(180deg,rgba(26,72,134,.92),rgba(10,34,72,.96))!important;
+ border:1.5px solid rgba(255,203,92,.7)!important;color:#ffe9a8!important}
+#jukebox .juke-controls #jukePlay{width:68px!important;height:68px!important;font-size:27px!important;
+ background:linear-gradient(180deg,#ffe9a8,#ffc63e 60%,#e8a51f)!important;
+ border:2px solid #fff0bd!important;color:#3a2403!important;
+ box-shadow:0 0 22px rgba(255,196,64,.55),0 12px 26px rgba(0,0,0,.5)!important}
+#jukebox .juke-vols{display:grid;grid-template-columns:1fr 1fr;gap:10px;
+ margin:12px 14px 4px}
+#jukebox .juke-vol{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 8px;
+ padding:10px 12px!important;border-radius:15px;
+ background:linear-gradient(165deg,rgba(16,44,88,.9),rgba(7,22,48,.93));
+ border:1.5px solid rgba(242,193,78,.65)}
+#jukebox .juke-vol label{flex:1 1 auto;font-weight:900;font-size:14.5px;color:#ffe9a8;cursor:pointer}
+#jukebox .juke-vol output{font-weight:900;font-size:14.5px;color:#ffd75e;min-width:42px;text-align:right}
+#jukebox .juke-vol input[type=range]{flex:1 1 100%;min-width:0;accent-color:#ffc63e;height:26px}
+#jukebox .juke-import{margin:10px 14px 8px!important;padding:14px!important;
+ font-size:17px!important;border-radius:999px!important;
+ background:linear-gradient(180deg,#ffe9a8,#ffc63e 60%,#e8a51f)!important;
+ color:#3a2403!important;border:1.5px solid #fff0bd!important;
+ box-shadow:0 0 20px rgba(255,196,64,.45),0 10px 24px rgba(0,0,0,.5)!important}
+#jukebox .juke-list{max-height:230px!important;padding:2px 14px 8px!important;gap:7px!important}
+#jukebox .juke-track{padding:11px 13px!important;font-size:15px!important;border-radius:14px!important;
+ background:linear-gradient(165deg,rgba(16,44,88,.9),rgba(7,22,48,.93))!important;
+ border:1.5px solid rgba(242,193,78,.5)!important;color:#f4f8ff!important}
+#jukebox .juke-track.on{border-color:#ffd75e!important;
+ background:linear-gradient(165deg,rgba(46,90,150,.95),rgba(14,44,88,.96))!important;color:#ffe9a8!important}
+#jukebox .juke-share,#jukebox .juke-radio{padding:2px 14px 10px!important}
+#jukeRadioBtn{padding:14px 12px!important;font-size:16.5px!important;border-radius:999px!important}
+#jukeRadioFrame{height:320px!important}
+/* le tchat et le bouton prive ne recouvrent plus l'import ni la playlist */
+body:has(#jukebox.on) #privChatBtn,body:has(#jukebox.on) #cityChatStrip,
+body:has(#jukebox.on) #cityChatMini{display:none!important}
+@media (max-width:760px){
+ #jukeBtn{right:8px!important;
+  bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+ #home #jukebox.on{left:8px!important;right:8px!important;width:auto!important;
+  max-width:none!important;
+  bottom:calc(132px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important;
+  max-height:calc(100dvh - 146px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+ #jukebox .juke-vols{grid-template-columns:1fr}
+ #jukebox .juke-list{max-height:190px!important}
+ #jukeRadioFrame{height:280px!important}
+}
+
+/* ===== DECOR CAMPAGNE QUI DEFILE VRAIMENT (Johan 2026-12-23) =====
+   Chaque plan est une piste de 3 copies du decor (milieu en
+   miroir, couture invisible) : fond -18% d'ecran par etape,
+   intermediaire -34%, premier plan -52%, synchronises sur
+   l'avance des heros entre les vagues. Plus de fond fixe. */
+#battle .battle-backdrop .battle-back-far,
+#battle .battle-backdrop .battle-back-mid,
+#battle .battle-backdrop .battle-back-fore{
+ position:absolute!important;top:0!important;left:0!important;
+ width:300%!important;height:100%!important;max-width:none!important;
+ object-fit:initial!important;will-change:transform}
+#battle .battle-backdrop .battle-back-tile{
+ position:absolute!important;top:0!important;width:33.334%!important;
+ height:100%!important;object-fit:cover!important;
+ object-position:center 54%!important;display:block}
+#battle .battle-backdrop .battle-back-tile:nth-child(1){left:0!important}
+#battle .battle-backdrop .battle-back-tile:nth-child(2){left:33.333%!important}
+#battle .battle-backdrop .battle-back-tile:nth-child(3){left:66.666%!important}
+#battle .battle-backdrop .battle-back-tile.mirror{transform:scaleX(-1)}
+#battle .battle-backdrop .battle-back-mid,
+#battle .battle-backdrop .battle-back-fore{display:none}
+#battle .battle-backdrop.campaign .battle-back-mid{
+ display:block;opacity:.42;filter:saturate(1.1) contrast(1.04);
+ -webkit-mask-image:linear-gradient(180deg,transparent 36%,rgba(0,0,0,.55) 56%,#000 74%);
+ mask-image:linear-gradient(180deg,transparent 36%,rgba(0,0,0,.55) 56%,#000 74%)}
+#battle .battle-backdrop.campaign .battle-back-fore{
+ display:block;opacity:.78;filter:saturate(1.14) contrast(1.05) brightness(1.02);
+ -webkit-mask-image:linear-gradient(180deg,transparent 54%,rgba(0,0,0,.6) 70%,#000 84%);
+ mask-image:linear-gradient(180deg,transparent 54%,rgba(0,0,0,.6) 70%,#000 84%)}
+@media (prefers-reduced-motion:reduce){
+ #battle .battle-backdrop .battle-back-far,
+ #battle .battle-backdrop .battle-back-mid,
+ #battle .battle-backdrop .battle-back-fore{will-change:auto}
+}
+
+/* ===== HALLE / MINE D'OR SEPAREES (Johan 2026-12-23) =====
+   La Mine d'or descend seule en bas a droite (90,5% / 81%),
+   loin sous la Halle (78% / 52%) : plus aucun recouvrement,
+   etiquettes toujours
+   visibles, zones de clic sans aucun recouvrement. */
+#home #halleHotspot .hot-label,#home #halleHotspot .lock-badge,
+#home #zoneMine .zone-badge{position:absolute;z-index:7;opacity:1!important;
+ visibility:visible!important;pointer-events:none}
+#home #zoneMine{z-index:8}
+#home #halleHotspot{z-index:9}

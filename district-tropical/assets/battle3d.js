@@ -17,8 +17,16 @@ function ensureBackdrop(){
  backEl=document.createElement("div");backEl.className="battle-backdrop";
  backEl.setAttribute("aria-hidden","true");
  function layer(cls){
-  var im=document.createElement("img");im.alt="";
-  im.decoding="async";im.className=cls;backEl.appendChild(im);return im;
+  /* piste defilante : 3 copies du decor (milieu en miroir pour
+     une couture invisible) : le plan peut defiler de presque
+     tout un ecran par etape sans jamais montrer de bord vide */
+  var track=document.createElement("div");track.className=cls;
+  for(var i=0;i<3;i++){
+   var im=document.createElement("img");im.alt="";
+   im.decoding="async";im.className="battle-back-tile"+(i===1?" mirror":"");
+   track.appendChild(im);
+  }
+  backEl.appendChild(track);return track;
  }
  /* Trois plans du meme decor peint : fond lointain, plan
     intermediaire et premier plan vegetal. En campagne ils
@@ -31,8 +39,11 @@ function ensureBackdrop(){
  container.insertBefore(backEl,container.firstChild);
 }
 function setBackdropSrc(src){
- [backImgEl,backMidEl,backForeEl].forEach(function(im){
-  if(im&&im.getAttribute("src")!==src)im.src=src;
+ [backImgEl,backMidEl,backForeEl].forEach(function(track){
+  if(!track)return;
+  Array.prototype.forEach.call(track.children,function(im){
+   if(im.getAttribute("src")!==src)im.src=src;
+  });
  });
 }
 function updateBackdropTransform(){
@@ -46,10 +57,15 @@ function updateBackdropTransform(){
     intermediaire moyen, premier plan rapide. Le chemin de
     pierres 3D, fixe dans le monde, defile encore plus vite
     sous les pieds : les heros avancent vraiment. */
+ /* DEFILEMENT REEL (Johan : « fond fixe, avance pas ») : par
+    etape parcourue, le fond recule de 18% d'ecran, le plan
+    intermediaire de 34%, le premier plan de 52% : on VOIT le
+    decor avancer sous les pas, toutes couches, synchronise
+    sur la marche des heros (stageProgress suit leur avance). */
  var layers=[
-  {el:backImgEl,pan:-prog*w*.032-cx*3,panY:(3.85-cy)*5,sc:1.02},
-  {el:backMidEl,pan:-prog*w*.062-cx*6,panY:(3.85-cy)*8,sc:1.05},
-  {el:backForeEl,pan:-prog*w*.098-cx*9,panY:(3.85-cy)*12,sc:1.08}
+  {el:backImgEl,pan:-prog*w*.18-cx*4,panY:(3.85-cy)*5,sc:1.02},
+  {el:backMidEl,pan:-prog*w*.34-cx*7,panY:(3.85-cy)*8,sc:1.05},
+  {el:backForeEl,pan:-prog*w*.52-cx*10,panY:(3.85-cy)*12,sc:1.08}
  ];
  layers.forEach(function(L){
   if(!L.el)return;
@@ -88,7 +104,7 @@ function factionBackUrl(){return darkFaction?"assets/decors/battle-nuit.webp?v=2
    marché, jungle -> fond jungle... (jamais un fond générique en campagne) */
 function setBackdrop(url){
  ensureBackdrop();if(!backImgEl||!url)return;
- if(backUrlCur===url&&backImgEl.getAttribute("src")===url){
+ if(backUrlCur===url&&backImgEl.children[0]&&backImgEl.children[0].getAttribute("src")===url){
   backEl.classList.add("on");updateBackdropTransform();return}
  backUrlCur=url;
  /* fond peint du lieu pose tout de suite, JAMAIS un uni
@@ -98,11 +114,12 @@ function setBackdrop(url){
     decor tropical deja en ligne, remplace des que le HD arrive */
  backEl.style.backgroundImage="url("+url+"),"
   +"linear-gradient(180deg,#f7b267 0%,#7fd4c9 45%,#2e7d6b 72%,#e9cd96 100%)";
- backImgEl.onerror=function(){
-  if(backUrlCur!==url)return;
-  backImgEl.onerror=null;
-  setBackdropSrc("assets/decors/battle-jungle.webp?v=20261223y");
- };
+ if(backImgEl&&backImgEl.children[0])
+  backImgEl.children[0].onerror=function(){
+   if(backUrlCur!==url)return;
+   this.onerror=null;
+   setBackdropSrc("assets/decors/battle-jungle.webp?v=20261223y");
+  };
  setBackdropSrc(url);
  /* fond HD : sur GitHub les images binaires ne passent pas,
     la version haute definition voyage en .b64 a cote (comme
@@ -120,7 +137,8 @@ function setBackdrop(url){
   }
   backTexCache[b64url].then(function(blobUrl){
    if(blobUrl&&backUrlCur===url){
-    backImgEl.onerror=null;setBackdropSrc(blobUrl);
+    if(backImgEl&&backImgEl.children[0])backImgEl.children[0].onerror=null;
+    setBackdropSrc(blobUrl);
     backEl.style.backgroundImage="url("+blobUrl+"),"
      +"linear-gradient(180deg,#f7b267 0%,#7fd4c9 45%,#2e7d6b 72%,#e9cd96 100%)";
    }
@@ -3042,7 +3060,7 @@ function advanceWave(heroes,foes,clickCb,progress){
   /* le decor defile au rythme de la camera, pas des heros :
      fond lent, plan intermediaire moyen, premier plan rapide,
      dalles du chemin encore plus rapides sous les pieds */
-  stageProgress=backStartProgress+(progress-backStartProgress)*camE;
+  stageProgress=backStartProgress+(progress-backStartProgress)*e;
   updateBackdropTransform();
   /* ombres et lumieres suivent l'equipe le long du chemin */
   moveStageLights(oldStageX+(stageX-oldStageX)*e);

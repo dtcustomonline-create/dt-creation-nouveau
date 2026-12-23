@@ -2274,7 +2274,7 @@ var CROPS=[
 var RESOURCE_ZONES={
  garden:{x:36.5,y:68,tool:"🧺",label:"Jardin"},
  forest:{x:63.5,y:68,tool:"🪓",label:"Forêt"},
- mine:{x:87.5,y:68,tool:"⛏️",label:"Mine d'or"},
+ mine:{x:90.5,y:77,tool:"⛏️",label:"Mine d'or"},
  port:{x:11,y:42,tool:"🎣",label:"Port"}
 };
 var HARVEST_BASE={
@@ -3906,6 +3906,11 @@ function go(id){
  if(id==="dungeon"||id==="arena"||id==="boss"){fillTeamDefault();renderList(id);id="listScreen"}
  $$(".screen").forEach(function(s){s.classList.remove("on")});
  $("#"+id).classList.add("on");curScreen=id;
+ /* AMBIANCE (Johan) : les vagues/la mer ne vivent QUE dans le
+    combat adapte (plage/lagon). Ville, chateau et toutes les
+    interfaces : silence de mer, coupe immediatement. */
+ if(id!=="battle"&&typeof battleAmbienceStop==="function")
+  battleAmbienceStop();
  /* MARIAGE (Johan) : l'annonce ne vit que sur la carte Monde et
     dans la ville/chateau. Des qu'on part ailleurs (combat,
     campagne, donjon, arene, modes...), elle disparait aussitot ;
@@ -44844,12 +44849,11 @@ function sfx(kind,big,opts){
    audioNoise({dur:.5,vol:.22*v,freq:480,freqEnd:150,attack:.03,
     pan:pan,dist:dist,delay:delay+.03});
   }else if(kind==="win"){
-   /* victoire sobre : tambour grave, accord chaud, eau, oiseau */
+   /* victoire sobre : tambours graves et accord chaud, sans mer */
    audioThump({freq:72,dur:.5,vol:.5*v,delay:delay});
    audioThump({freq:64,dur:.65,vol:.55*v,delay:delay+.3});
    audioChord([196,294,392],{dur:1.5,vol:.075*v,delay:delay+.3});
-   audioWater({dur:1.1,vol:.09*v,delay:delay+.35,drops:5});
-   audioBird(.45,3,delay+.55);
+
   }else if(kind==="lose"){
    audioThump({freq:60,dur:.8,vol:.5*v,delay:delay});
    audioNoise({dur:1.1,vol:.13*v,freq:520,freqEnd:170,attack:.16,
@@ -44890,6 +44894,120 @@ function sfx(kind,big,opts){
    audioKnock({freq:285,vol:.2*v,dur:.14,pan:pan,dist:dist,delay:delay});
   }else{ /* ui : petit toc de bois, discret */
    audioKnock({freq:340,vol:.11*v,dur:.1,pan:pan,dist:dist,delay:delay});
+  }
+ }catch(e){}
+}
+
+/* ===== BRUITAGE PROPRE A CHAQUE COMPETENCE (Johan) =====
+   Chaque skill a sa signature naturelle distincte : canon grave,
+   trompe d'elephant, scratch de platine, coco qui resonne, guitare
+   pincee, voix en accord chaud, sable, feu qui crepite, poison qui
+   bulle, tambours... La hauteur varie selon le heros et le numero
+   de competence : deux skills ne sonnent jamais pareil. Aucun son
+   ressort, aucune mer sauf les skills d'eau eux-memes (vague/lagon). */
+function skillSfx(u,sk,skillIdx,big,pan,impact){
+ if(window.__dtPubGameSoundOff||S.sfxOn===false)return;
+ try{
+  if(!ensureAudio())return;
+  var name=String((sk&&sk.n)||"").toLowerCase();
+  var seed=String((u&&u.id)||"")+":"+skillIdx+":"+name,h=0;
+  for(var i=0;i<seed.length;i++)h=(h*31+seed.charCodeAt(i))%997;
+  var pm=.84+(h%37)/100; /* hauteur propre au heros + skill */
+  var dist=impact?1.8:1.5,vol=(big?1.15:.92)*(impact?.8:1);
+  var ground=(typeof B!=="undefined"&&B&&B.decor&&B.decor.ground)||"stone";
+  var surf=ground==="sand"?"sand":ground==="jungle"||ground==="dirt"?"dirt":"stone";
+  function thump(f,d,v,delay){audioThump({freq:f*pm,dur:d,vol:v*vol,pan:pan,dist:dist,delay:delay||0})}
+  function knock(f,v,delay,d){audioKnock({freq:f*pm,vol:v*vol,dur:d||.22,pan:pan,dist:dist,delay:delay||0})}
+  function noise(o){o.pan=pan;o.dist=dist;o.vol=(o.vol||.15)*vol;audioNoise(o)}
+  function pluck(notes,delay,v){
+   notes.forEach(function(fr,i){
+    var t=audioCtx.currentTime+(delay||0)+i*.075;
+    var osc=audioCtx.createOscillator();osc.type="triangle";
+    osc.frequency.value=fr*pm;
+    var lp=audioCtx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1600;
+    var g=audioCtx.createGain();
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.exponentialRampToValueAtTime((v||.06)*vol,t+.012);
+    g.gain.exponentialRampToValueAtTime(.0001,t+.55);
+    osc.connect(lp);lp.connect(g);g.connect(audioOut(pan,dist));
+    osc.start(t);osc.stop(t+.6);
+   });
+  }
+  if(/coco|banane/.test(name)){
+   knock(185,.5,0,.26);knock(160,.34,.13,.2);
+   if(big||sk.type==="aoe"){knock(205,.4,.26,.24);knock(150,.36,.4,.22)}
+  }else if(/canon|abordage/.test(name)){
+   thump(46,.85,.85,0);
+   noise({dur:.5,vol:.3,freq:420,freqEnd:110,attack:.01});
+   knock(120,.3,.06,.3);
+  }else if(/trompe/.test(name)){
+   var t0=audioCtx.currentTime;
+   var osc=audioCtx.createOscillator();osc.type="triangle";
+   osc.frequency.setValueAtTime(196*pm,t0);
+   osc.frequency.exponentialRampToValueAtTime(131*pm,t0+.55);
+   var lp=audioCtx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=750;
+   var g=audioCtx.createGain();
+   g.gain.setValueAtTime(.0001,t0);
+   g.gain.exponentialRampToValueAtTime(.16*vol,t0+.07);
+   g.gain.exponentialRampToValueAtTime(.0001,t0+.62);
+   osc.connect(lp);lp.connect(g);g.connect(audioOut(pan,dist));
+   osc.start(t0);osc.stop(t0+.7);
+   thump(72,.4,.3,.05);
+  }else if(/scratch|platine|drop|bass|remix|synth|pad/.test(name)){
+   [0,.11,.22].forEach(function(off,i){
+    noise({dur:.09,vol:.17,type:"bandpass",freq:(i%2?1250:1950)*pm,q:7,attack:.004,delay:off});
+   });
+   thump(58,.5,.55,.3);thump(50,.6,.5,.46);
+  }else if(/tambour|tom|baguettes|percussion/.test(name)){
+   [0,.16,.32,.48].forEach(function(off,i){
+    knock(135+i*22,.42,off,.2);thump(76-i*4,.28,.34,off);
+   });
+  }else if(/sabre|archet|corde/.test(name)){
+   noise({dur:.22,vol:.2,type:"bandpass",freq:3400*pm,freqEnd:950,q:2.2,attack:.01});
+   knock(420,.16,.16,.14);
+  }else if(/mâchoire|machoire|griffe|morsure/.test(name)){
+   knock(105,.5,0,.2);
+   noise({dur:.14,vol:.24,type:"bandpass",freq:760,q:1,delay:.05});
+   knock(92,.44,.17,.2);
+  }else if(/sable/.test(name)){
+   noise({dur:.85,vol:.24,freq:980,freqEnd:360,attack:.12});
+   thump(66,.4,.3,.2);
+  }else if(/vague|lagon|marais|tourbillon/.test(name)){
+   audioWater({dur:.85,vol:.2*vol,pan:pan,dist:dist});
+   thump(70,.42,.34,.12);
+  }else if(/soleil|feu|lave|éclair|eclair|foudre/.test(name)){
+   for(var k=0;k<7;k++)
+    noise({dur:.05,vol:.13,type:"bandpass",freq:2100+Math.random()*1500,q:5,attack:.002,delay:k*.055+Math.random()*.03});
+   thump(80,.42,.42,.1);
+  }else if(/sabot|charge|pas lunaire|danse/.test(name)){
+   [0,.13,.26,.39].forEach(function(off){
+    audioStep({surface:surf,pan:pan,dist:dist,delay:off,vol:.3*vol});
+   });
+   thump(84,.36,.4,.46);
+  }else if(/guitare|accord|riff|blues|note|voix|micro|flow|punchline|concert|rythme|vibration|final|velours|sirène|sirene|cri/.test(name)){
+   var base=[196,220,247,262][h%4];
+   pluck([base,base*1.25,base*1.5,base*2],0,.065);
+   if(big||sk.type==="aoe"){thump(64,.55,.5,.3);pluck([base*1.5,base*2],.32,.055)}
+  }else if(sk.type==="healall"||sk.type==="healself"){
+   audioChord([330*pm,440*pm,554*pm],{dur:1.05,vol:.05*vol,pan:pan,dist:dist});
+   knock(240,.18,.05,.18);
+  }else{
+   thump(88,.36,.5,0);knock(190,.3,.04,.2);
+   noise({dur:.18,vol:.2,freq:760,freqEnd:240,delay:.02});
+  }
+  /* effet associe : poison qui bulle, brulure qui crepite, choc sec */
+  var fx=sk&&sk.fx&&sk.fx.kind;
+  if(impact&&fx==="poison"){
+   [0,.12,.24].forEach(function(off,i){
+    noise({dur:.08,vol:.1,type:"bandpass",freq:(900-i*180)*pm,q:7,attack:.004,delay:off});
+   });
+  }else if(impact&&fx==="burn"){
+   for(var b=0;b<5;b++)
+    noise({dur:.045,vol:.1,type:"bandpass",freq:2300+Math.random()*1300,q:5,attack:.002,delay:b*.06});
+  }else if(impact&&fx==="stun"){
+   knock(520,.22,0,.3);
+  }else if(impact&&fx==="shield"){
+   knock(300,.2,0,.26);pluck([392,587],.03,.04);
   }
  }catch(e){}
 }
@@ -44964,17 +45082,37 @@ function battleAmbienceStart(profile){
  }catch(e){}
 }
 function battleAmbienceProfile(cfg,decor,theme){
- var key=(decor&&decor.key)||"",img=(decor&&decor.img)||"";
- var ground=(decor&&decor.ground)||"";
+ /* MER SEULEMENT OU ELLE EST (Johan) : plage, lagon, phare,
+    crique pirate, donjon lagon. Jamais ville, marche, temple,
+    jungle, arene ni interface : la, feuilles/vent/foule/fontaine
+    selon le lieu, sans une vague. */
+ var key=(decor&&decor.stageKey)||(decor&&decor.key)||"";
+ var img=(decor&&decor.img)||"";
+ if(cfg&&cfg.kind==="campaign"&&typeof stageDecorKey==="function")
+  key=stageDecorKey(cfg.chap,cfg.stage);
  if(cfg&&cfg.kind==="arena")return "arena";
- if(/nuit|noir|minuit|cristal|volcan/.test(img+" "+(theme||""))
-  ||ground==="dark")return "night";
- if(/marche/.test(img)||key==="marche")return "market";
- if(/temple/.test(img))return "temple";
- if(/palais/.test(img))return "palace";
- if(/jungle/.test(img)&&ground!=="sand")return "jungle";
- if(ground==="sand"||/lagon|plage|chemin/.test(img))return "beach";
- if(/ville/.test(img))return "market";
+ if(cfg&&cfg.kind==="boss")return "beach"; /* crique pirate */
+ if(cfg&&cfg.kind==="dungeon"){
+  var th=(cfg.item&&cfg.item.theme)||"";
+  if(th==="lagon")return "beach";
+  if(th==="crystal"||th==="pirate")return "night";
+  if(th==="empire")return "palace";
+  return "jungle";
+ }
+ if(key==="plage"||key==="phare"||key==="jungle-lagon"
+  ||key==="jungle-pirate")return "beach";
+ if(key==="marche"||key==="festival"||key==="jungle-ville")
+  return "market";
+ if(key==="temple"||key==="jungle-cascade"||key==="jungle-ruines")
+  return "temple";
+ if(/nuit|minuit|cristal|volcan/.test(key)
+  ||(decor&&decor.ground)==="dark")return "night";
+ if(/jungle|aube|crepuscule/.test(key))return "jungle";
+ if(/battle-lagon/.test(img))return "beach";
+ if(/battle-marche|battle-ville/.test(img))return "market";
+ if(/battle-temple/.test(img))return "temple";
+ if(/battle-palais/.test(img))return "palace";
+ if(/battle-nuit/.test(img))return "night";
  return "jungle";
 }
 /* pas synchronises avec la marche : un pas par appui, deplace
@@ -45090,7 +45228,7 @@ function battleDecor(cfg){
   else if(key==="temple"||key==="jungle-ville")ground="stone";
   else if(key==="jungle-cristal"||key==="jungle-volcan"||
           key==="jungle-nuit"||key==="jungle-minuit")ground="dark";
-  return{key:"campaign",img:img,ground:ground,
+  return{key:"campaign",stageKey:key,img:img,ground:ground,
    n:stageDecor(cfg.chap,cfg.stage).n};
  }
  if(cfg.kind==="dungeon"){
@@ -45607,9 +45745,10 @@ function damage(attacker,target,mult,sk){
  var _pan=target.side==="hero"?-.45:.45;
  var _dist=target.rig&&target.rig.root
   ?1.4+Math.abs(target.rig.root.position.z)*.45:1.8;
- if(sk&&/coco|banane/i.test(sk.n||""))
-  sfx("coco",mult>=1.9,{pan:_pan,dist:_dist,vol:crit?1.15:1});
- else sfx(crit?"crit":"hit",mult>=1.9,{pan:_pan,dist:_dist});
+ if(sk&&typeof skillSfx==="function")
+  skillSfx(attacker,sk,attacker.skills?attacker.skills.indexOf(sk):0,
+   mult>=1.9,_pan,true);
+ sfx(crit?"crit":"hit",mult>=1.9,{pan:_pan,dist:_dist,vol:.72});
  if(crit)dtHaptic(18);
  if(ko){Battle3D.floater(target,"☠️ K.O. !","#ffffff");
   sfx("ko",false,{pan:_pan,dist:_dist});dtHaptic([28,45,28],true)}
@@ -45647,8 +45786,7 @@ function execute(u,skillIdx,target){
  var battleRef=B;
  Battle3D.playAttack(u,skillIdx,Object.assign({},sk,{ic:skillIconPath(sk)||sk.ic}),targets,{
   onCast:function(big){
-   sfx(/coco|banane/i.test(sk.n||"")?"coco":"cast",big,
-    {pan:u.side==="hero"?-.35:.35,dist:1.6});
+   skillSfx(u,sk,skillIdx,big,u.side==="hero"?-.35:.35,false);
    battleFootsteps(1,.55/B.speed,
     (B.decor&&B.decor.ground)||"stone",u.side,0);
   },
@@ -45659,9 +45797,9 @@ function execute(u,skillIdx,target){
    var skLvl=(u.side==="hero"&&typeof heroSkillLvl==="function")?heroSkillLvl(u.id,skillIdx):1;
    healFrac*=1+.08*(skLvl-1);
    if(sk.type==="healall"){heal(t,healFrac,u);
-    sfx("heal",false,{pan:t.side==="hero"?-.4:.4,dist:1.7});applyFx(sk,t,u,skLvl)}
+    skillSfx(u,sk,skillIdx,false,t.side==="hero"?-.4:.4,true);applyFx(sk,t,u,skLvl)}
    else if(sk.type==="healself"){heal(t,healFrac,u);
-    sfx("heal",false,{pan:t.side==="hero"?-.4:.4,dist:1.7});applyFx(sk,t,u,skLvl)}
+    skillSfx(u,sk,skillIdx,false,t.side==="hero"?-.4:.4,true);applyFx(sk,t,u,skLvl)}
    else{damage(u,t,sk.mult*(1+.10*(skLvl-1)),sk);applyFx(sk,t,u,skLvl)}
   }
  }).then(function(){
@@ -46213,6 +46351,7 @@ function jukePlay(i){
  if(i<0||i>=JUKE.tracks.length)return;
  if(window.__dtPubClearGameMute)window.__dtPubClearGameMute();
  var au=jukeAudio(),t=JUKE.tracks[i];
+ au.volume=Math.max(0,Math.min(1,(typeof S!=="undefined"&&S.musicVol!=null)?S.musicVol:1));
  JUKE.idx=i;JUKE.started=true;
  jukePauseGameMusic();
  if(au.getAttribute("src")!==t.src){au.setAttribute("src",t.src);au.load()}
@@ -46322,6 +46461,14 @@ function jukeRender(){
   };
  });
  jukeSyncProgress();
+ /* volumes separes : musique (jukebox + jeu) / bruitages */
+ var mv=Math.round(((typeof S!=="undefined"&&S.musicVol!=null)?S.musicVol:1)*100);
+ var sv=Math.round(((typeof S!=="undefined"&&S.sfxVol!=null)?S.sfxVol:1)*100);
+ var jv=$("#jukeVol"),jvo=$("#jukeVolOut"),jsv=$("#jukeSfxVol"),jsvo=$("#jukeSfxVolOut");
+ if(jv&&document.activeElement!==jv)jv.value=mv;
+ if(jvo)jvo.textContent=mv+"%";
+ if(jsv&&document.activeElement!==jsv)jsv.value=sv;
+ if(jsvo)jsvo.textContent=sv+"%";
 }
 function jukeImport(files){
  var added=0,firstNew=-1;
@@ -46504,8 +46651,16 @@ function bindJukebox(){
  $("#jukeClose").onclick=function(){$("#jukebox").classList.remove("on");sfx("ui")};
  document.addEventListener("click",function(e){
   var panel=$("#jukebox");
-  if(panel&&panel.classList.contains("on")&&e.target.closest&&!e.target.closest("#jukebox,#jukeBtn"))
-   panel.classList.remove("on");
+  if(!panel||!panel.classList.contains("on"))return;
+  /* clic dans la fenetre : le chemin compose le prouve meme si le
+     titre clique vient d'etre remplace par le rendu de la playlist
+     (sinon la fenetre se refermait des qu'on choisissait un son) */
+  var path=(e.composedPath?e.composedPath():[]);
+  for(var i=0;i<path.length;i++)
+   if(path[i]===panel||(path[i]&&path[i].id==="jukeBtn"))return;
+  if(e.target&&!document.contains(e.target))return;
+  if(e.target.closest&&e.target.closest("#jukebox,#jukeBtn"))return;
+  panel.classList.remove("on");
  });
  document.addEventListener("keydown",function(e){
   if(e.key==="Escape")$("#jukebox").classList.remove("on");
@@ -46522,7 +46677,32 @@ function bindJukebox(){
   if(isFinite(au.duration)&&au.duration>0)au.currentTime=+this.value;
  });
  $("#jukeVol").addEventListener("input",function(){
-  jukeAudio().volume=Math.max(0,Math.min(1,this.value/100));
+  /* volume MUSIQUE : jukebox + musique du jeu, sans toucher aux bruitages */
+  S.musicVol=this.value/100;
+  jukeAudio().volume=Math.max(0,Math.min(1,S.musicVol));
+  if(typeof applyMusicVolume==="function")applyMusicVolume();
+  var o=$("#jukeVolOut");if(o)o.textContent=this.value+"%";
+ });
+ $("#jukeVol").addEventListener("change",function(){
+  if(typeof saveGame==="function")saveGame();});
+ var sfxSlider=$("#jukeSfxVol");
+ if(sfxSlider){
+  sfxSlider.addEventListener("input",function(){
+   /* volume BRUITAGES : clics, combats, ambiance, sans toucher a la musique */
+   S.sfxVol=this.value/100;
+   if(typeof applySfxVolume==="function")applySfxVolume();
+   var o=$("#jukeSfxVolOut");if(o)o.textContent=this.value+"%";
+  });
+  sfxSlider.addEventListener("change",function(){
+   if(typeof saveGame==="function")saveGame();
+   sfx("step",false,{surface:"stone"});});
+ }
+ var importLabel=document.querySelector(".juke-import");
+ if(importLabel)importLabel.addEventListener("click",function(e){
+  /* ouverture du selecteur de fichiers garantie, meme si un voile
+     ou le tchat recouvrait le label : on declenche l'input nous-memes */
+  e.preventDefault();e.stopPropagation();
+  var f=$("#jukeFile");if(f)f.click();
  });
  $("#jukeFile").addEventListener("change",function(){
   jukeImport(this.files);
@@ -46585,6 +46765,7 @@ function bindJukebox(){
 }
 
 syncSoundButtons();
+try{bindJukebox()}catch(e){}
 ensureHeroProgress();renderStartPicker();
 ensureMusic(); /* Island Morning par défaut dès l'affiche ; si le navigateur bloque l'autoplay, le premier geste la lance */
 renderProfile();
