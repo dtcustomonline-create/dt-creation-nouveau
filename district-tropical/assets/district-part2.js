@@ -15280,11 +15280,18 @@ function routeTickTimers(){
    nexts.forEach(function(el){order.push(el)});
    if(creator&&!creatorPending)order.push(creator);
    var foldEl=body.querySelector(".ev-help-fold");
+   var shortcuts=body.querySelector(".ev-shortcuts");
    kids.forEach(function(el){
-    if(el!==tabs&&el!==foldEl&&order.indexOf(el)<0)
+    if(el!==tabs&&el!==foldEl&&el!==shortcuts&&order.indexOf(el)<0)
      order.push(el);
    });
    order.forEach(function(el){body.appendChild(el)});
+   if(shortcuts){
+    if(foldEl&&foldEl.nextSibling)
+     body.insertBefore(shortcuts,foldEl.nextSibling);
+    else if(tabs&&tabs.nextSibling)
+     body.insertBefore(shortcuts,tabs.nextSibling);
+   }
   }
   /* carte avec palier ou cadeau pret entouree d'or, cadeau
      entierement pris en retrait */
