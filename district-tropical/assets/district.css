@@ -11564,8 +11564,8 @@ button:focus-visible,[tabindex]:focus-visible{
  #darkPosterGrid .dark-pick .dp-name{font-size:6.5px;
   line-height:1.08;padding:1px 1px}
  #startScreen .start-btn{bottom:calc(var(--darkline) + 12px
-   + var(--bp));font-size:19px;letter-spacing:.02em;
-  padding:12px 24px;min-height:56px;
+   + var(--bp));font-size:16px;letter-spacing:.01em;
+  padding:12px 16px;min-height:56px;
   max-width:calc(100vw - 116px)}
  #startScreen .music-btn{width:46px;height:46px;min-width:46px;
   right:10px;bottom:calc(var(--darkline) + 16px + var(--bp))}
@@ -19235,32 +19235,6 @@ body:has(.quest-modal.on) .toast.on,body.modal-open .toast.on{
 
 
 /* --- style --- */
-
-#startScreen .cont-chips{position:absolute;left:50%;
- bottom:calc(var(--darkline) + 66px + var(--bp,0px));
- transform:translateX(-50%);z-index:9;display:flex;flex-wrap:wrap;
- justify-content:center;gap:6px;max-width:94vw;pointer-events:none}
-#startScreen .cont-chip{background:rgba(5,10,24,.72);
- border:1.5px solid rgba(255,217,94,.75);border-radius:999px;
- padding:4px 12px;font-size:13px;font-weight:850;color:#fff;
- white-space:nowrap;text-shadow:0 1px 6px #000;
- box-shadow:0 4px 14px rgba(0,0,0,.45)}
-#startScreen .cont-chip b{color:#ffd95e}
-#startScreen .cont-replay{position:absolute;left:50%;
- bottom:calc(var(--darkline) + 108px + var(--bp,0px));
- transform:translateX(-50%);z-index:9;min-height:44px;
- border-radius:999px;border:1.5px solid rgba(255,255,255,.55);
- background:rgba(5,10,24,.62);color:#fff;font-weight:850;
- font-size:13px;padding:8px 18px;cursor:pointer;
- text-shadow:0 1px 6px #000}
-#startScreen .cont-replay:active{transform:translateX(-50%) scale(.97)}
-@media (max-width:760px){
- #startScreen .cont-chips{bottom:calc(var(--darkline) + 60px + var(--bp,0px));
-  gap:4px;max-width:98vw}
- #startScreen .cont-chip{font-size:11px;padding:3px 9px}
- #startScreen .cont-replay{bottom:calc(var(--darkline) + 100px + var(--bp,0px));
-  font-size:12px;padding:7px 14px}
-}
 
 
 /* --- style --- */

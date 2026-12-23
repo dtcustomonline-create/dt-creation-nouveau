@@ -18816,7 +18816,7 @@ function routeTickTimers(){
  var screen=document.getElementById("startScreen");
  var btn=document.getElementById("startBtn");
  if(!screen||!btn)return;
- var replayOnce=false,applying=false;
+ var applying=false;
  function returning(){
   try{
    if(typeof S==="undefined"||!S)return false;
@@ -18829,40 +18829,11 @@ function routeTickTimers(){
  function apply(){
   if(applying)return;applying=true;
   try{
-   var old=screen.querySelectorAll(".cont-chips,.cont-replay");
-   if(!returning()){
-    old.forEach(function(el){el.remove()});
-    applying=false;return;
-   }
+   if(!returning()){applying=false;return;}
    var label="▶ Continuer ton aventure";
    if(btn.textContent!==label)btn.textContent=label;
    btn.setAttribute("aria-label",
     "Continuer ton aventure : entrer directement dans ta ville");
-   if(!screen.querySelector(".cont-chips")){
-    var heroes=(S.unlockedHeroes||[]).length;
-    var chips=document.createElement("div");
-    chips.className="cont-chips";
-    chips.setAttribute("aria-label","Ta partie en cours");
-    chips.innerHTML='<span class="cont-chip">👑 <b></b></span>'
-     +'<span class="cont-chip">🏰 Château niv. <b>'
-     +(S.castle||1)+"</b></span>"
-     +'<span class="cont-chip">🦸 <b>'+heroes
-     +"</b> héros débloqué"+(heroes>1?"s":"")+"</span>"
-     +((S.wins||0)>0?'<span class="cont-chip">🏆 <b>'
-       +(S.wins||0)+"</b> victoire"+(S.wins>1?"s":"")+"</span>":"");
-    chips.querySelector("b").textContent=
-     (S.pseudo||"DT Création").trim()||"DT Création";
-    screen.appendChild(chips);
-    var replay=document.createElement("button");
-    replay.type="button";replay.className="cont-replay";
-    replay.textContent="🎬 Revoir l'histoire";
-    replay.setAttribute("aria-label",
-     "Revoir l'histoire du District avant d'entrer dans ta ville");
-    replay.onclick=function(){
-     replayOnce=true;btn.click();
-    };
-    screen.appendChild(replay);
-   }
   }catch(e){}
   applying=false;
  }
@@ -18871,8 +18842,6 @@ function routeTickTimers(){
     qu'apres l'histoire (finishStory). */
  var origStart=btn.onclick;
  btn.onclick=function(e){
-  if(replayOnce){replayOnce=false;
-   if(origStart)origStart.call(btn,e);return}
   if(!returning()||typeof finishStory!=="function"){
    if(origStart)origStart.call(btn,e);return}
   try{
