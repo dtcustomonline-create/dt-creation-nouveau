@@ -15719,8 +15719,17 @@ function routeTickTimers(){
   order.forEach(function(el){list.appendChild(el)});
   /* pastilles : recompenses pretes, jour, activite, empire */
   var ready=list.querySelectorAll(
-   "[data-claim],[data-claim-daily]").length
-   +readyLogin.length;
+   "[data-claim],[data-claim-daily]").length;
+  try{
+   if(typeof chapterClaimable==="function")
+    ready+=chapterClaimable();
+   else if(list.querySelector("[data-claim-chapter]"))ready++;
+  }catch(e){if(list.querySelector("[data-claim-chapter]"))ready++}
+  try{
+   if(typeof loginReadyCount==="function")
+    ready+=loginReadyCount();
+   else if(list.querySelector("[data-claim-login-gifts]"))ready++;
+  }catch(e){if(list.querySelector("[data-claim-login-gifts]"))ready++}
   Array.prototype.forEach.call(
    list.querySelectorAll("[data-act-chest]"),function(b){
     if(b.textContent.indexOf("🎁")>=0)ready++;
