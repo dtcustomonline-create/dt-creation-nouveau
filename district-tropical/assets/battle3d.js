@@ -1178,7 +1178,9 @@ var HERO_MODELS={s2f:"assets/models/hero-s2f.glb",
  /* ennemis/boss 3D valides par Johan (24 dec.) : gorille et
     kraken allèges, ouf buste NON valide donc absent */
  gorilla:"assets/models/foe-gorilla.glb",
- kraken:"assets/models/foe-kraken.glb"};
+ kraken:"assets/models/foe-kraken.glb",
+ boar:"assets/models/foe-boar.glb",crab:"assets/models/foe-crab.glb",
+ croc:"assets/models/foe-croc.glb"};
 /* proportions mesurées sur chaque modèle (hauteur 1, face +Z,
    bras droit du héros côté -X : S2F pointe, Alybaby tient son
    micro, DJ INDY son vinyle, Momo son clavier à deux mains) */
@@ -1231,7 +1233,17 @@ var SKIN_PARAMS={
   fwdCenter:.08,fwdMaxY:.72,walkArm:.34},
  kraken:{hip:.30,hipX:.14,waist:.42,shoulderY:.62,shoulderX:.24,
   neck:.72,headHalf:.24,torsoHalf:.24,armMinY:.18,legTop:.30,
-  fwdCenter:.10,fwdMaxY:.68,walkArm:.30}};
+  fwdCenter:.10,fwdMaxY:.68,walkArm:.30},
+ /* monstres valides : sanglier long, crabe large, crocodile bas */
+ boar:{hip:.42,hipX:.12,waist:.50,shoulderY:.66,shoulderX:.20,
+  neck:.72,headHalf:.20,torsoHalf:.22,armMinY:.30,legTop:.42,
+  fwdCenter:.16,fwdMaxY:.70,walkArm:.30},
+ crab:{hip:.34,hipX:.18,waist:.44,shoulderY:.60,shoulderX:.30,
+  neck:.68,headHalf:.26,torsoHalf:.30,armMinY:.20,legTop:.34,
+  fwdCenter:.12,fwdMaxY:.64,walkArm:.34},
+ croc:{hip:.34,hipX:.14,waist:.44,shoulderY:.60,shoulderX:.24,
+  neck:.68,headHalf:.22,torsoHalf:.24,armMinY:.22,legTop:.34,
+  fwdCenter:.18,fwdMaxY:.66,walkArm:.30}};
 function sstep(a,b,x){
  var k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k);
 }
@@ -2774,7 +2786,7 @@ function defaultCam(){
  var mode=layoutMode();
  /* en campagne la caméra est posée sur l'étape courante du
     chemin : elle a suivi l'équipe vers la droite */
- if(mode==="portrait")return{pos:new THREE.Vector3(stageX-2.2,4.6,18.6),
+ if(mode==="portrait")return{pos:new THREE.Vector3(stageX-.6,4.6,18.6),
   look:new THREE.Vector3(stageX+.15,1.5,-.4),fov:52};
  if(mode==="square")return{pos:new THREE.Vector3(stageX-3.0,4.3,14.6),
   look:new THREE.Vector3(stageX+.25,1.6,-.5),fov:47};
