@@ -107,6 +107,11 @@ function setBackdrop(url){
  if(backUrlCur===url&&backImgEl.children[0]&&backImgEl.children[0].getAttribute("src")===url){
   backEl.classList.add("on");updateBackdropTransform();return}
  backUrlCur=url;
+ /* nom du lieu pour le recadrage CSS : en portrait, les decors
+    dont le centre est ciel/mer (chemin, lagon, plage) sont
+    recadres sur la ville et les palmiers, pas sur le ciel vide */
+ var dm=/battle-([a-z]+)\.webp/.exec(url);
+ if(backEl)backEl.dataset.decor=dm?dm[1]:"";
  /* fond peint du lieu pose tout de suite, JAMAIS un uni
     turquoise : degrade tropical peint sous l'image, et si le
     .webp du lieu n'existe pas encore sur l'hebergeur (404 en
@@ -2278,14 +2283,18 @@ function campaignPathTex(kind,opaque){
    }
    g.restore();
   }
-  var rows=opaque?[-224,-168,-112,-56,0,56,112,168,224]
-                  :[-112,-56,0,56,112];
+  /* dalles plus petites et espacees (24 dec. : « on voit plus
+     du tout le deco », pave geant jusqu'en bas) : la terre, le
+     sable ou l'herbe du lieu respirent entre les pierres, le
+     sol reste naturel au lieu d'une place pavee enorme */
+  var rows=opaque?[-216,-180,-144,-108,-72,-36,0,36,72,108,144,180,216]
+                  :[-108,-72,-36,0,36,72,108];
   rows.forEach(function(off,r){
-   var step=146,shift=(r%2)*73;
+   var step=94,shift=(r%2)*47;
    for(var x=-step;x<1024+step;x+=step){
-    var cx=x+shift+(rnd()*2-1)*13;
-    var cy=centerY(((cx%1024)+1024)%1024)+off+(rnd()*2-1)*7;
-    flagstone(cx,cy,132+rnd()*30,50+rnd()*11,
+    var cx=x+shift+(rnd()*2-1)*9;
+    var cy=centerY(((cx%1024)+1024)%1024)+off+(rnd()*2-1)*5;
+    flagstone(cx,cy,80+rnd()*18,31+rnd()*7,
      (rnd()*2-1)*.06,P.stone[Math.floor(rnd()*P.stone.length)]);
    }
   });
@@ -2382,7 +2391,7 @@ function buildCampaignPath(arena){
  var tex=campaignPathTex("jungle");
  var mat=new THREE.MeshStandardMaterial({map:tex,transparent:true,
   alphaTest:.02,depthWrite:false,roughness:1,
-  emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.18,
+  emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.11,
   polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  u.pathMat=mat;
  /* SOL CONTINU JUSQU'EN BAS DE L'ECRAN (Johan, 24 dec. :
@@ -2397,7 +2406,7 @@ function buildCampaignPath(arena){
  var foreTex=campaignPathTex("jungle",true);
  var foreMat=new THREE.MeshStandardMaterial({map:foreTex,
   roughness:1,emissive:0xffffff,emissiveMap:foreTex,
-  emissiveIntensity:.18});
+  emissiveIntensity:.11});
  u.pathMatFore=foreMat;
  var fore=new THREE.Mesh(new THREE.PlaneGeometry(132,30),foreMat);
  fore.rotation.x=-Math.PI/2;fore.position.set(16,-.04,15);
@@ -2878,12 +2887,21 @@ function defaultCam(){
  var mode=layoutMode();
  /* en campagne la caméra est posée sur l'étape courante du
     chemin : elle a suivi l'équipe vers la droite */
- if(mode==="portrait")return{pos:new THREE.Vector3(stageX,4.2,17.4),
-  look:new THREE.Vector3(stageX,1.15,-.4),fov:55};
+ /* EQUILIBRE DECOR / SOL (Johan, 24 dec. apres z40 : sol pave
+    geant jusqu'en bas, decor disparu, juste le ciel orange).
+    Camera relevee : le decor du lieu (batiments, palmiers,
+    lanternes) occupe le haut et le milieu, les personnages
+    sont poses a la jonction vers les deux tiers de l'ecran,
+    et le sol naturel ne prend que le bas, en perspective.
+    Aucun pont flottant, aucune rue peinte en double : le sol
+    3D opaque court toujours jusqu'en bas, il commence juste
+    plus bas dans le cadre. */
+ if(mode==="portrait")return{pos:new THREE.Vector3(stageX,4.5,17.4),
+  look:new THREE.Vector3(stageX,3.3,-.4),fov:55};
  if(mode==="square")return{pos:new THREE.Vector3(stageX-3.0,4.3,14.6),
-  look:new THREE.Vector3(stageX+.25,1.6,-.5),fov:47};
+  look:new THREE.Vector3(stageX+.25,2.35,-.5),fov:47};
  return{pos:new THREE.Vector3(stageX-3.6,4.5,16.6),
-  look:new THREE.Vector3(stageX+.3,1.6,-.55),fov:44};
+  look:new THREE.Vector3(stageX+.3,2.4,-.55),fov:44};
 }
 function setCam(pos,look,dur){
  var p0=camPosGoal.clone(),l0=camLookGoal.clone();
@@ -2900,11 +2918,11 @@ function camClose(u,dur){
  if(layoutMode()==="portrait"){
   /* recule et vise vers le centre : heros ET ennemis restent
      entiers dans le cadre portrait, aucun coupe au bord */
-  return setCam(new THREE.Vector3(stageX+rel*.25+side*.3-.5,3.9,16.6),
-   new THREE.Vector3(stageX+rel*.3,1.35,p.z*.5),dur||.6);
+  return setCam(new THREE.Vector3(stageX+rel*.25+side*.3-.5,4.1,16.6),
+   new THREE.Vector3(stageX+rel*.3,2.3,p.z*.5),dur||.6);
  }
- return setCam(new THREE.Vector3(stageX+rel*.38+side*.9-1.5,3.3,10.4),
-  new THREE.Vector3(stageX+rel*.7,1.68,p.z),dur||.6);
+ return setCam(new THREE.Vector3(stageX+rel*.38+side*.9-1.5,3.5,10.4),
+  new THREE.Vector3(stageX+rel*.7,2.15,p.z),dur||.6);
 }
 
 /* ---------- unités ---------- */

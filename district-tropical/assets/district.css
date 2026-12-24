@@ -29941,3 +29941,26 @@ body:has(#campaign.on) #jukeBtn{
 #battle .battle-backdrop.campaign .battle-back-mid,
 #battle .battle-backdrop.campaign .battle-back-fore{
  display:none!important}
+
+/* ===== DECOR DE COMBAT REDECOUVERT (Johan, 24 dec. apres z40 :
+   « c'est dommage on voit plus du tout le deco »). Le sol 3D
+   opaque qui court jusqu'en bas (anti-pont flottant) reste,
+   mais la camera relevee (battle3d.js) le confine au bas de
+   l'ecran, personnages poses a la jonction. Ici le decor
+   peint est agrandi et recadre : horizon et batiments dans
+   le haut/milieu au lieu d'un ciel vide, et en portrait les
+   lieux dont le centre est ciel/mer (chemin, lagon, plage)
+   sont recadres sur la ville, le phare et les palmiers.
+   Une seule couche continue : aucune rue en double. ===== */
+#battle .battle-backdrop .battle-back-far{
+ height:112%!important;top:-4%!important}
+@media (max-aspect-ratio:6/5){
+ #battle .battle-backdrop .battle-back-far{
+  height:124%!important;top:-10%!important}
+ #battle .battle-backdrop[data-decor="chemin"] .battle-back-tile{
+  object-position:84% 54%!important}
+ #battle .battle-backdrop[data-decor="lagon"] .battle-back-tile{
+  object-position:84% 54%!important}
+ #battle .battle-backdrop[data-decor="plage"] .battle-back-tile{
+  object-position:86% 54%!important}
+}
