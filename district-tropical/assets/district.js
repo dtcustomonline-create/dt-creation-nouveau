@@ -2948,7 +2948,7 @@ function renderStartPicker(){
      autres heros tropicaux, nom toujours visible. */
   return '<button type="button" class="vinny-pick'+(S.mainHero===h.id?" on":"")+'" aria-pressed="'+(S.mainHero===h.id)+'" data-start-hero="'+h.id
    +'" aria-label="Choisir VINNY, Le Lapin Tropical, nouveau héros gentil du District Tropical, comme héros principal">'
-   +'<span class="vp-new">NOUVEAU</span><img src="assets/sprites/vinny.png" alt="">'
+   +'<img src="assets/sprites/vinny.png" alt="">'
    +'<span class="vp-name">☀️ VINNY</span></button>';})();
  /* les 10 héros sombres du District Noir, sur une ligne en dessous */
  var grid=$("#darkPosterGrid");
