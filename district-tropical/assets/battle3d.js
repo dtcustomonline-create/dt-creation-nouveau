@@ -118,7 +118,22 @@ function setBackdrop(url){
   backImgEl.children[0].onerror=function(){
    if(backUrlCur!==url)return;
    this.onerror=null;
-   setBackdropSrc("assets/decors/battle-jungle.webp?v=20261223y");
+   /* decor HD en .b64 a cote (site de test : le .webp binaire
+      n'y est pas, jamais de fond bleu uni a la place du lieu) */
+   var b64url=url.split("?")[0]+".b64";
+   fetch(b64url).then(function(r){if(!r.ok)throw 0;return r.text()})
+    .then(function(txt){
+     var bin=atob(txt.replace(/\s+/g,"")),bytes=new Uint8Array(bin.length);
+     for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+     var blobUrl=URL.createObjectURL(new Blob([bytes],{type:"image/webp"}));
+     if(backUrlCur!==url)return;
+     setBackdropSrc(blobUrl);
+     backEl.style.backgroundImage="url("+blobUrl+"),"
+      +"linear-gradient(180deg,#f7b267 0%,#7fd4c9 45%,#2e7d6b 72%,#e9cd96 100%)";
+    }).catch(function(){
+     if(backUrlCur===url)
+      setBackdropSrc("assets/decors/battle-jungle.webp?v=20261223y");
+    });
   };
  setBackdropSrc(url);
  /* fond HD : sur GitHub les images binaires ne passent pas,
@@ -237,7 +252,7 @@ function applyDecor(decor){
 }
 var RANGED={koko:1,momo:1,alybaby:1,djindy:1,chipi:1,riri:1,koro:1,lola:1,jelly:1,octopus:1,parrot:1,scorpion:1,kraken:1,golem:1};
 var COLORS={s2f:0xffc93c,koko:0x7CFC9B,fifi:0x3ee06f,momo:0xb06be8,thai:0xff9f43,alybaby:0xff6bb5,
- djindy:0x37e0ff,chipi:0xffe14d,riri:0x54c8ff,pirate:0xff5340,koro:0x3fe06f,lola:0x2ec8d8,milo:0xffd95e,kraken:0x2ee6c8,panther:0xb06be8,golem:0x9a4fff};
+ djindy:0x37e0ff,vinny:0x12c8b8,chipi:0xffe14d,riri:0x54c8ff,pirate:0xff5340,koro:0x3fe06f,lola:0x2ec8d8,milo:0xffd95e,kraken:0x2ee6c8,panther:0xb06be8,golem:0x9a4fff};
 function speedMul(){try{return window.__battleSpeed?window.__battleSpeed():1}catch(e){return 1}}
 function easeIO(k){return k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2}
 function easeOut(k){return 1-Math.pow(1-k,3)}
@@ -1033,7 +1048,7 @@ var SPRITE_H={s2f:2.55,koko:2.5,fifi:2.6,momo:2.45,thai:2.9,djindy:2.55,alybaby:
  chipi:2.45,riri:2.45,pirate:2.85,koro:2.6,lola:2.65,milo:2.6,crab:1.95,octopus:2.3,parrot:2.35,boar:2.0,scorpion:2.0,
  spider:2.05,snake:2.5,shark:2.6,gorilla:2.85,croc:2.55,jelly:2.5,tiger:2.55,kraken:2.9,
  panther:2.55,golem:2.9,axelvolt:2.65,nyxascratch:2.6,vespera:2.65,rustyriff:2.7,kobalt:2.55,morgana:2.65,grimreverb:2.65,zylo:2.65,pixelvenom:2.5,
- tami:2.6,safira:2.65,vulkane:2.85,aurelia:2.7,ouf:2.65};
+ tami:2.6,vinny:2.5,safira:2.65,vulkane:2.85,aurelia:2.7,ouf:2.65};
 var texCache={};
 function loadSpriteTex(kind){
  if(texCache[kind])return texCache[kind];
@@ -1042,7 +1057,21 @@ function loadSpriteTex(kind){
  (function loadTry(n){
   new THREE.ImageLoader().load("assets/sprites/"+kind+".png",
    function(img){t.image=img;t.needsUpdate=true},undefined,
-   function(){if(n<6)setTimeout(function(){loadTry(n+1)},700*(n+1))});
+   function(){
+    /* secours .b64 (site de test GitHub : le .png binaire n'y est
+       pas, le sprite VINNY/ennemi ne doit jamais etre invisible) */
+    if(n===0){
+     fetch("assets/sprites/"+kind+".png.b64").then(function(r){
+      if(!r.ok)throw 0;return r.text()}).then(function(txt){
+      var bin=atob(txt.replace(/\s+/g,"")),bytes=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      var url=URL.createObjectURL(new Blob([bytes],{type:"image/png"}));
+      new THREE.ImageLoader().load(url,function(img){
+       t.image=img;t.needsUpdate=true},undefined,
+       function(){setTimeout(function(){loadTry(1)},700)});
+     }).catch(function(){setTimeout(function(){loadTry(1)},700)});
+    }else if(n<6)setTimeout(function(){loadTry(n+1)},700*(n+1));
+   });
  })(0);
  t.colorSpace=THREE.SRGBColorSpace;
  t.anisotropy=renderer?Math.min(16,renderer.capabilities.getMaxAnisotropy()):4;
@@ -1144,7 +1173,12 @@ var HERO_MODELS={s2f:"assets/models/hero-s2f.glb",
  chipi:"assets/models/hero-chipi.glb",
  riri:"assets/models/hero-riri.glb",
  fifi:"assets/models/hero-fifi.glb",
- koko:"assets/models/hero-koko.glb"};
+ koko:"assets/models/hero-koko.glb",
+ vinny:"assets/models/hero-vinny.glb",
+ /* ennemis/boss 3D valides par Johan (24 dec.) : gorille et
+    kraken allèges, ouf buste NON valide donc absent */
+ gorilla:"assets/models/foe-gorilla.glb",
+ kraken:"assets/models/foe-kraken.glb"};
 /* proportions mesurées sur chaque modèle (hauteur 1, face +Z,
    bras droit du héros côté -X : S2F pointe, Alybaby tient son
    micro, DJ INDY son vinyle, Momo son clavier à deux mains) */
@@ -1186,7 +1220,18 @@ var SKIN_PARAMS={
     gauche devant le torse, veste camouflage derrière (backZ) */
  koko:{hip:.42,hipX:.10,waist:.48,shoulderY:.66,shoulderX:.20,
   neck:.72,headHalf:.17,torsoHalf:.19,armMinY:.38,legTop:.42,
-  fwdCenter:.08,fwdMaxY:.74,walkArm:.40,backZ:-.20}};
+  fwdCenter:.08,fwdMaxY:.74,walkArm:.40,backZ:-.20},
+ /* VINNY : lapin, longues oreilles jusqu'en haut (elles suivent la
+    tete), grosse tete, pouce leve a droite, pagaie hibiscus derriere */
+ vinny:{hip:.34,hipX:.09,waist:.40,shoulderY:.57,shoulderX:.17,
+  neck:.62,headHalf:.21,torsoHalf:.17,armMinY:.30,legTop:.35,
+  fwdCenter:.05,fwdMaxY:.58,walkArm:.42,backZ:-.14},
+ gorilla:{hip:.38,hipX:.13,waist:.46,shoulderY:.68,shoulderX:.26,
+  neck:.74,headHalf:.18,torsoHalf:.26,armMinY:.26,legTop:.38,
+  fwdCenter:.08,fwdMaxY:.72,walkArm:.34},
+ kraken:{hip:.30,hipX:.14,waist:.42,shoulderY:.62,shoulderX:.24,
+  neck:.72,headHalf:.24,torsoHalf:.24,armMinY:.18,legTop:.30,
+  fwdCenter:.10,fwdMaxY:.68,walkArm:.30}};
 function sstep(a,b,x){
  var k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k);
 }
@@ -1725,6 +1770,10 @@ function buildModelRig(kind,side){
  rig.skinUniform={value:rig.skinBones};
  updateSkin(rig);
  rig.modelHolder=grp(rig.body,0,0,0);
+ /* VINNY : son GLB regarde vers -Z (on voyait son dos en combat),
+    on le retourne dans son support, le sprite de secours reste
+    face a l'adversaire comme les autres */
+ if(kind==="vinny")rig.modelHolder.rotation.y=Math.PI;
  loadHeroModel(kind).then(function(tpl){
   if(!tpl)return; /* échec : le sprite peint reste, combat intact */
   var model=tpl.clone(true);
@@ -1838,6 +1887,7 @@ function updateMotes(){}
 function buildDungeon(arena){
  var g=grp(arena,0,0,0);
  var u=arena.userData;
+ u.dungeonGroup=g;
  u.dungeonFlames=[];u.dungeonLights=[];u.dungeonMist=[];
  u.dungeonRunes=[];u.portalMat=null;
  function rock(parent,x,y,z,r,c){
@@ -2633,6 +2683,10 @@ function applyTheme(name){
  });
  if(scene.fog){scene.fog.near=dungeon?20:30;scene.fog.far=dungeon?60:90}
  if(dungeon){
+  /* salle du donjon 3D : parois, piliers runes, braseros,
+     portail — construite une fois, jamais fond uni */
+  if(!ar.userData.dungeonGroup)buildDungeon(ar);
+  if(ar.userData.dungeonGroup)ar.userData.dungeonGroup.visible=true;
   scene.fog.color.setHex(0x24143f);
   if(renderer)renderer.toneMappingExposure=1.08;
   if(L){
@@ -2720,8 +2774,8 @@ function defaultCam(){
  var mode=layoutMode();
  /* en campagne la caméra est posée sur l'étape courante du
     chemin : elle a suivi l'équipe vers la droite */
- if(mode==="portrait")return{pos:new THREE.Vector3(stageX-2.7,4.7,19.2),
-  look:new THREE.Vector3(stageX+.2,1.55,-.4),fov:52};
+ if(mode==="portrait")return{pos:new THREE.Vector3(stageX-2.2,4.6,18.6),
+  look:new THREE.Vector3(stageX+.15,1.5,-.4),fov:52};
  if(mode==="square")return{pos:new THREE.Vector3(stageX-3.0,4.3,14.6),
   look:new THREE.Vector3(stageX+.25,1.6,-.5),fov:47};
  return{pos:new THREE.Vector3(stageX-3.6,4.5,16.6),
@@ -2742,7 +2796,7 @@ function camClose(u,dur){
  if(layoutMode()==="portrait"){
   /* recule et vise vers le centre : heros ET ennemis restent
      entiers dans le cadre portrait, aucun coupe au bord */
-  return setCam(new THREE.Vector3(stageX+rel*.3+side*.4-.8,3.6,14.2),
+  return setCam(new THREE.Vector3(stageX+rel*.3+side*.4-.8,3.8,16.6),
    new THREE.Vector3(stageX+rel*.38,1.55,p.z*.5),dur||.6);
  }
  return setCam(new THREE.Vector3(stageX+rel*.38+side*.9-1.5,3.3,10.4),
@@ -2760,10 +2814,13 @@ function formationSlots(side,count,mode){
      ils restent en grand au premier plan */
   /* diagonale franche : l'ennemi du fond ne doit jamais être
      caché derrière celui du premier plan (visible entier) */
-  if(count<=1)slots=[[1.02,.25]];
-  else if(count===2)slots=[[1.3,2.05],[.78,-2.05]];
-  else if(count===3)slots=[[1.3,2.3],[.55,-.15],[1.5,-2.55]];
-  else slots=[[1.32,2.6],[.45,.85],[1.45,-1.05],[.7,-2.8]];
+  /* portrait degage (24 dec., Johan : personnages invisibles
+     entasses au centre) : rangs bien ecartes en x et en
+     profondeur, chacun entier visible, aucun derriere l'autre */
+  if(count<=1)slots=[[1.9,.25]];
+  else if(count===2)slots=[[2.35,2.0],[1.45,-2.0]];
+  else if(count===3)slots=[[2.4,2.3],[1.3,-.15],[2.5,-2.55]];
+  else slots=[[2.35,2.55],[1.25,.85],[2.5,-1.0],[1.45,-2.75]];
  }else{
   var spread=mode==="square"?.88:1;
   if(count<=1)slots=[[2.7*spread,0]];
@@ -2778,7 +2835,7 @@ function formationSlots(side,count,mode){
 }
 function unitScale(u,mode){
  var sprite=!!u.rig.sprite||!!u.rig.model3d;
- if(mode==="portrait")return sprite?(u.side==="hero"?1.38:1.2):1.3;
+ if(mode==="portrait")return sprite?(u.side==="hero"?1.12:1.02):1.08;
  if(mode==="square")return sprite?(u.side==="hero"?1.6:1.42):1.54;
  return sprite?(u.side==="hero"?1.5:1.36):1.46;
 }
@@ -3367,6 +3424,46 @@ function coconutRain(targets,token,opts){
  });
  return Promise.all(jobs);
 }
+/* Pluie d'Hibiscus de VINNY : de vraies fleurs d'hibiscus tombent
+   doucement sur chaque allie et le soignent (aucune particule
+   vieux jeu, aucun rebond cartoon) */
+function hibiscusRain(targets,token,opts){
+ var jobs=targets.map(function(t,ti){
+  return wait(ti*.15).then(function(){
+   if(!alive(token))return;
+   var base=t.rig.root.position,landed=false,drops=[];
+   for(var i=0;i<7;i++){
+    (function(i){
+     var fl=skillShape("hibiscus",0xff6bb5,false,"vinny");
+     fl.scale.setScalar(.5+Math.random()*.25);
+     var x=base.x+(Math.random()-.5)*1.6,z=base.z+(Math.random()-.5)*1.1;
+     var groundY=.5+Math.random()*.9;
+     fl.position.set(x,5.6+Math.random()*1.8,z);
+     fxGroup.add(fl);
+     var delay=i*.1,t0=0,sway=Math.random()*6.28;
+     drops.push(new Promise(function(resolve){
+      projectiles.push({step:function(dt){
+       t0+=dt;if(t0<delay)return true;
+       fl.position.y-=dt*2.6;
+       fl.position.x=x+Math.sin(elapsed*2.2+sway)*.18;
+       fl.rotation.y+=dt*1.6;fl.rotation.x=Math.sin(elapsed*1.8+sway)*.35;
+       if(fl.position.y<=groundY){
+        if(!landed){landed=true;
+         lightPillar(base,0x3ee06f);healCrossFx(base);
+         shockRing(new THREE.Vector3(base.x,.07,base.z),0x3ee06f,1.9);
+         if(opts.onImpact)opts.onImpact(t);}
+        fxGroup.remove(fl);resolve();return false;
+       }
+       return true;
+      }});
+     }));
+    })(i);
+   }
+   return Promise.all(drops);
+  });
+ });
+ return Promise.all(jobs);
+}
 /* ===== SKILLS : PLUS AUCUNE BOULE =====
    Chaque skill part en forme personnalisée selon son icône peinte :
    poing doré, couronne, micro, note, guitare, tambour, enceinte,
@@ -3475,6 +3572,17 @@ function skillShape(icon,color,big,kind){
   sph(g,.15,0xffd95e,0,0,.1,1,1,.6,E(0xffb300));
   var stamen=cyl(g,.035,.035,.5,0xffe14d,.14,.2,.14);stamen.rotation.z=-.6;
   sph(g,.07,0xff8a3a,.3,.42,.14);
+ }
+ function carrot(){ /* carotte d'or de VINNY : corps dore, fanes vertes */
+  var body=cone(g,.24,.95,0xff9a1a,0,-.18,0,{metalness:.65,roughness:.28,emissive:0xb85c00,emissiveIntensity:.45});
+  body.rotation.x=Math.PI;
+  torus(g,.2,.035,0xffc93c,0,.12,0,{metalness:.8,roughness:.25}).rotation.x=Math.PI/2;
+  torus(g,.15,.03,0xffd95e,0,-.18,0,{metalness:.8,roughness:.25}).rotation.x=Math.PI/2;
+  for(var i=0;i<5;i++){var a=i/5*Math.PI*2;
+   var leaf=cone(g,.07,.52,0x2fae5c,Math.cos(a)*.13,.48,Math.sin(a)*.13);
+   leaf.rotation.z=Math.cos(a)*.55;leaf.rotation.x=-Math.sin(a)*.55;}
+  sph(g,.09,0xffe9a8,0,.3,0,1,1,1,E(0xffc93c));
+  g.rotation.z=.7;
  }
  function palm(){
   tube(g,[[0,-.6,0],[.08,-.1,0],[.2,.35,0]],.09,0x7a5636);
@@ -3611,7 +3719,7 @@ function skillShape(icon,color,big,kind){
   fist:fist,crown:crown,mic:mic,notes:note,guitar:guitar,drum:drum,
   speaker:speaker,vinyl:vinyl,flame:flame,lightning:bolt,wave:wave,
   sun:sun,moon:moon,tornado:function(){tornado(false)},
-  sandstorm:function(){tornado(true)},hibiscus:flower,palm:palm,
+  sandstorm:function(){tornado(true)},hibiscus:flower,palm:palm,carrot:carrot,
   sabre:sabre,pirateflag:flag,cannon:shell,croc:croc,elephant:elephant,
   giraffe:giraffe,banana:banana,shield:shield,
   blackheart:function(){heart(true)},explosion:explosion,synth:synth,
@@ -3638,7 +3746,8 @@ function skillShape(icon,color,big,kind){
   "ult-surcharge-zylo":function(){synth();bolt()},
   "ult-pixels-pixel":synth,"ult-tami":function(){drum();flower()},
   "ult-safira":note,"ult-vulkane":volcano};
- if(byIcon[name])byIcon[name]();
+ if(name==="heal"&&kind==="vinny")carrot(); /* carotte doree lancee */
+ else if(byIcon[name])byIcon[name]();
  else if(kind==="chipi")g.add(makeCoconut(1.15));
  else if(kind==="pirate")shell();
  else if(kind==="kraken"){ /* trident doré, pas une boule */
@@ -3833,8 +3942,16 @@ function meleeStrike(u,target,color,big,token,onImpact){
    rp.armR[0]=.55+Math.sin(ph)*.14;rp.armR[1]=-.55;
    rp.armR[2]=-.3;rp.foreR[0]=-1.0;rp.foreR[2]=-.08;
    rp.torso[0]=.24;rp.head[0]=-.12;rp.head[1]=.18;
+   if(u.kind==="vinny"){ /* Bond Tropical : grand bond en arc, pattes repliees */
+    rp.legR=[-.85,0,-.1];rp.legL=[-.7,0,.1];
+    rp.shinR=[1.15,0,0];rp.shinL=[1.0,0,0];
+    rp.armR=[-1.9,0,-.4];rp.armL=[-1.6,0,.4];
+    rp.torso=[.3,0,0];rp.head=[-.15,0,0];
+   }
    setPose(rig,rp);
-   rig.root.position.y=Math.max(0,Math.sin(ph*2))*.075*ramp;
+   rig.root.position.y=u.kind==="vinny"
+    ?Math.sin(Math.PI*Math.min(1,k))*.95
+    :Math.max(0,Math.sin(ph*2))*.075*ramp;
    rig.body.rotation.set(0,0,0);rig.body.position.y=0;
    rig.body.scale.set(1,1,1);
   }
@@ -4154,14 +4271,27 @@ function playAttack(u,skillIdx,skill,targets,opts){
  var seq;
  if(type==="healall"||type==="healself"){
   seq=camClose(u,.55).then(function(){
+   if(u.kind==="vinny"&&skillIdx===2)return hibiscusRain(targets,token,opts)
+    .then(function(){return "vinnyRain"});
    shieldWall(u,0x3ee06f);
    if(!alive(token))return;
    return castPose(u,token);
-  }).then(function(){
-   if(!alive(token))return;
+  }).then(function(prev){
+   if(!alive(token)||prev==="vinnyRain")return;
    var jobs=targets.map(function(t,i){
     return wait(i*.16).then(function(){
      if(!alive(token))return;
+     if(u.kind==="vinny"&&skillIdx===1){ /* carotte doree lancee sur l'allie */
+      var from=chestPos(u);from.y+=.7;
+      return projectile(from,chestPos(t),0xffb300,true,token,u.kind,skill.ic)
+       .then(function(){
+        if(!alive(token))return;
+        lightPillar(t.rig.root.position,0x3ee06f);
+        healCrossFx(t.rig.root.position);
+        shockRing(new THREE.Vector3(t.rig.root.position.x,.07,t.rig.root.position.z),0x3ee06f,1.9);
+        if(opts.onImpact)opts.onImpact(t);
+       });
+     }
      lightPillar(t.rig.root.position,0x3ee06f);
      healCrossFx(t.rig.root.position);
      shockRing(new THREE.Vector3(t.rig.root.position.x,.07,t.rig.root.position.z),0x3ee06f,1.9);
