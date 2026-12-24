@@ -19,9 +19,9 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="style" fetchpriority="low" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="stylesheet" href="assets/district.css?v=20261224z25">
+<link rel="stylesheet" href="assets/district.css?v=20261224z26">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#0b0618}.screen{display:none}.screen.on{display:block;position:fixed;inset:0;overflow:hidden}.start-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}</style>
-<script defer src="assets/district.js?v=20261224z25"></script>
+<script defer src="assets/district.js?v=20261224z27"></script>
 <script defer src="assets/district-part2.js?v=20261224z18"></script>
 </head>
 <body>
@@ -136,6 +136,7 @@
     <button type="button" id="empireShortcut" aria-label="Empire : files de construction, formation, recherche et marches, prochaine action et aide de clan"><img loading="lazy" decoding="async" src="assets/icons/construire.png" alt="" aria-hidden="true"><span class="emp-txt">Empire</span><span class="emp-lvl" id="empireShortcutLvl">Files</span><span class="emp-dot" id="empireShortcutDot" aria-hidden="true">!</span></button>
     <button type="button" id="eventShortcut" aria-label="Événements tournants : chasse aux mobs, récolte, entraînement, construction, boss de clan, KvK, classements et récompenses"><img loading="lazy" decoding="async" src="assets/icons/trophee.png" alt="" aria-hidden="true"><span class="ev-txt">Évents</span><span class="ev-lvl" id="eventShortcutLvl">…</span><span class="ev-dot" id="eventShortcutDot" aria-hidden="true">!</span></button>
     </div>
+    <button type="button" id="heroBackBtn" aria-label="Retour au choix des héros sur l'affiche, sans perdre ta progression"><span aria-hidden="true">←</span> Choisir mes héros</button>
     <div id="empireQueue" aria-label="Files de ton Empire et prochaine action conseillée"></div>
     </div>
     <div class="logo" aria-hidden="true"><div class="l1">DISTRICT</div><div class="l2">TROPICAL</div><div class="l3">★ EMPIRE ★</div></div>
@@ -940,7 +941,7 @@
 (function(){
 "use strict";
 var BUNDLES={
- battle:["assets/three.min.js","assets/battle3d.js?v=20261224z25"],
+ battle:["assets/three.min.js","assets/battle3d.js?v=20261224z27"],
  /* Mobile : carte peinte d'origine (boss/mobs peints visibles,
     chateaux toits violets, muraille pierre, glissement leger).
     Le rendu 3D nordique masquait les sprites peints et alourdissait

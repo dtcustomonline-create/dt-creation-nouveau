@@ -29747,3 +29747,21 @@ body>#jukebox.on>*{flex:0 0 auto!important}
 /* OUF 10e heros dark (24 dec.) : la ligne District Noir passe a 10 */
 #darkPosterGrid{grid-template-columns:repeat(10,minmax(0,1fr))}
 @media (max-width:760px){#darkPosterGrid .dark-pick .dp-name{font-size:5.8px}}
+
+/* ===== RETOUR CHOIX DES HEROS DEPUIS LA VILLE (24 dec., Johan) =====
+   Bouton toujours visible dans la ville/chateau, sous les ronds
+   VIP/Bonus/Empire/Evenements : retour a l'affiche pour choisir
+   son heros principal, sans perdre la progression. Pilule doree
+   dans le style du jeu, assez grande pour le doigt sur mobile. */
+#heroBackBtn{position:relative;z-index:32;display:inline-flex;align-items:center;gap:7px;
+ min-height:44px;padding:9px 16px;border-radius:999px;cursor:pointer;
+ border:2.5px solid #ffe9a8;color:#2e1e00;
+ background:linear-gradient(180deg,#ffe9a8,#ffc93c 55%,#e8a51f);
+ box-shadow:0 8px 22px rgba(0,0,0,.6),0 0 18px rgba(255,201,60,.5),inset 0 2px 5px rgba(255,255,255,.65);
+ font-family:var(--disp);font-weight:700;font-size:16px;letter-spacing:.05em;text-transform:uppercase;
+ text-shadow:0 1px 0 rgba(255,255,255,.55);white-space:nowrap}
+#heroBackBtn span{font-size:19px;line-height:1}
+#heroBackBtn:hover,#heroBackBtn:focus-visible{outline:none;box-shadow:0 10px 26px rgba(0,0,0,.65),0 0 26px rgba(255,217,94,.85),inset 0 2px 5px rgba(255,255,255,.7)}
+#heroBackBtn:active{transform:scale(.95)}
+@media (max-width:760px){#heroBackBtn{min-height:42px;padding:8px 13px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){#heroBackBtn:active{transform:none}}

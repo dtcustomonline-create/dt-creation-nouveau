@@ -2811,6 +2811,13 @@ function unlockHeroesForCampaign(chap,stage){
    c'est sa chanson). Héros sombre choisi -> Dark Electro Rock, autre
    héros tropical -> Island Morning. */
 var mainHeroChosen=true;
+/* Retour affiche depuis la ville (24 dec., demande de Johan) :
+   une fois en ville, on peut revenir choisir son heros principal
+   sur l'affiche SANS perdre la progression. Ce drapeau force le
+   mode "aventure commencee" du picker : heros debloque = principal
+   tout de suite, heros verrouille = condition affichee, jamais de
+   reset de l'equipe ni des heros debloques. */
+var heroBackFromCity=false;
 function musicTrack(){var mh=null;try{mh=mainHero()}catch(e){}
  if(mainHeroChosen&&mh&&mh.id==="ouf")return{src:"assets/ouf-flow-sombre.mp3",name:"Ouf — Flow Sombre"};
  if(mainHeroChosen&&mh&&mh.id==="s2f")return{src:"assets/district-tropical-hip-hop.mp3",name:"District Tropical Hip Hop"};
@@ -2878,7 +2885,7 @@ function applyCityTheme(){
 }
 function renderStartPicker(){
  ensureHeroProgress();
- var started=S.wins>0||S.unlockedHeroes.length>4;
+ var started=heroBackFromCity||S.wins>0||S.unlockedHeroes.length>4;
  var mh=mainHero(),mf=FACTIONS[heroFaction(mh)];
  var pickerLabel=$("#startPickerLabel");
  pickerLabel.textContent=started
@@ -2954,26 +2961,34 @@ function renderStartPicker(){
   if(started&&hero(id).locked){toast("🔒 "+heroUnlockCondition(id));sfx("ui");return}
   if(started){
    S.mainHero=id;mainHeroChosen=true;if(!safeAvatar(S.avatarCustom))S.avatar=id;
-   S.shopHero=id;ensureHeroProgress();sfx("select");
+   S.shopHero=id;
+   /* UN SEUL CLIC (24 dec., Johan) : la musique du personnage part
+      EN PREMIER, dans le geste meme, avant le bruitage (creation
+      AudioContext + buffer) et avant les gros rendus (affiche,
+      profil, ressources, fonds de faction). Sur mobile, faire tout
+      ca avant play() mangeait le geste et il fallait un 2e clic. */
+   launchChosenHeroMusic();
+   ensureHeroProgress();sfx("select");
    toast(id==="ouf"?"💀 OUF, le flow sombre cagoulé, est ton héros principal : sa chanson joue tout de suite !"
     :id==="s2f"?"🎤 S2F, le Boss du District, est ton héros principal : District Tropical Hip Hop joue tout de suite !"
     :"⭐ "+hero(id).name+" est ton héros principal ! Touche Continuer ton aventure pour entrer en ville.");
    renderStartPicker();renderProfile();renderRes();
-   launchChosenHeroMusic();
    return;
   }
   S.mainHero=id;mainHeroChosen=true;S.avatar=id;S.avatarCustom="";S.unlockedHeroes=[id];S.team=[id];
   S.trainingHero=id;S.shopHero=id;
+  /* UN SEUL CLIC : sa musique tout de suite, en premier dans le
+     geste, avant bruitage et rendus (voir branche started) */
+  launchChosenHeroMusic();
   ensureHeroProgress();sfx("select");
   var f=FACTIONS[heroFaction(hero(id))];
   toast(id==="ouf"?"💀 OUF, le flow sombre cagoulé, est ton héros principal : sa chanson joue tout de suite !"
     :id==="s2f"?"🎤 S2F, le Boss du District, est ton héros principal : District Tropical Hip Hop joue tout de suite !"
     :f.ic+" "+hero(id).name+" ("+f.n+") sera ton héros principal, à la tête de ton équipe de 4 héros prête dès le départ ! Les autres héros se débloqueront en campagne.");
   renderStartPicker();renderProfile();renderRes();
-  /* choix explicite = sa musique tout de suite : S2F -> District
-     Tropical Hip Hop, héros sombre -> Dark Electro Rock, autre héros
-     tropical -> Island Morning */
-  launchChosenHeroMusic();
+  /* musique deja lancee en premier ci-dessus : S2F -> District
+     Tropical Hip Hop, heros sombre -> Dark Electro Rock, autre
+     heros tropical -> Island Morning, en un seul clic */
  }});
  applyCityTheme();
 }
@@ -3914,6 +3929,20 @@ function renderVipShortcut(){
  var b=$("#vipShortcut");if(!b)return;
  b.onclick=function(){sfx("select");S.shopTab="vip";go("shop")};
 })();
+/* Bouton ville/chateau -> affiche de choix des heros (24 dec.) :
+   visible sous les raccourcis VIP/Bonus/Empire/Evenements, il
+   rouvre l'affiche telle quelle (9 tropicaux + 10 sombres) sans
+   toucher a la sauvegarde : ressources, chateau, equipe, heros
+   debloques et progression restent intacts. Continuer ramene
+   directement en ville, sans repasser l'histoire. */
+(function(){
+ var b=$("#heroBackBtn");if(!b)return;
+ b.onclick=function(){
+  heroBackFromCity=true;sfx("select");
+  renderStartPicker();go("startScreen");
+  toast("⭐ Choisis ton héros principal sur l'affiche : ta progression est gardée, puis touche Continuer ton aventure pour revenir en ville.");
+ };
+})();
 
 function go(id){
  if(id==="modes"||id==="heroes")fillTeamDefault();
@@ -4084,6 +4113,9 @@ $("#startBtn").onclick=function(){
  sfx("select");
  if(S.sound&&typeof musicWanted!=="undefined"&&musicWanted)ensureMusic(true);
  else ensureMusic();
+ /* retour affiche depuis la ville : Continuer ramene directement
+    en ville, sans repasser l'histoire ni perdre la progression */
+ if(heroBackFromCity){finishStory();return}
  storyIdx=0;renderStory();go("storyScreen");
 };
 $("#storyNext").onclick=function(){
@@ -10567,8 +10599,8 @@ function renderAvatarGrid(){
      bouton Enregistrer ni un deuxième clic */
   if(id==="s2f"){
    S.mainHero="s2f";mainHeroChosen=true;S.avatar="s2f";S.avatarCustom="";S.shopHero="s2f";
+   launchChosenHeroMusic(); /* en premier dans le geste : un seul clic */
    renderProfile();renderRes();
-   launchChosenHeroMusic();
    toast("🎤 S2F, le Boss du District, est ton héros principal : District Tropical Hip Hop joue tout de suite !");
   }
  }});
@@ -46309,8 +46341,11 @@ function ensureMusic(force){
   /* si la piste demandée n'est pas celle chargée (ex. S2F choisi alors
      qu'Island Morning jouait), on charge la bonne avant de jouer */
   if(!sameTrack){
+   /* Pas de load() ici : load() juste avant play() interrompait la
+      lecture (AbortError) et, sur mobile, le premier clic ne
+      suffisait plus. Poser src puis play() dans le meme geste
+      charge et lance la bonne piste d'un seul clic. */
    bgMusic.setAttribute("src",tr.src);
-   try{bgMusic.load()}catch(e){}
    musicAnnounced=false;
   }
   bgMusic.loop=true;bgMusic.muted=false;

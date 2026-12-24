@@ -548,11 +548,24 @@ function buildFifi(){
 function buildMomo(){
  var r=humanoid({skin:0xa06a3a,torso:0x1a1a20,pants:0x22222c,shoe:0xffffff,arm:0x1a1a20,belly:0xc98d54,torsoR:.5,legR:.17,headScale:1.16});
  chain(r.body,1.52,.24);
- sph(r.head,.37,0x8a5a33,0,.2,0,1,.95,.95);
- sph(r.head,.24,0xd9a066,0,.06,.24,1.05,.8,.7);
- sph(r.head,.06,0x5a3420,0,.14,.44,1.2,.8,.7);
+ /* MARMOTTE, pas ours (24 dec.) : tete ronde, museau court et
+    plat, joues gonflees, petites oreilles presque cachees dans
+    la fourrure, deux grandes incisives blanches, moustaches */
+ sph(r.head,.37,0x8a5a33,0,.2,0,1.05,.95,.95);
+ sph(r.head,.2,0xe0aa6e,0,.04,.26,1.15,.75,.62); /* museau court plat */
+ sph(r.head,.05,0x3a2415,0,.13,.42,1.25,.8,.7); /* petit nez pres de la bouche */
+ [-1,1].forEach(function(s){sph(r.head,.17,0xc98d54,s*.27,.02,.18,1,.9,.8)}); /* joues */
+ box(r.head,.055,.11,.03,0xffffff,-.032,-.1,.4); /* incisives */
+ box(r.head,.055,.11,.03,0xffffff,.032,-.1,.4);
  eyes(r.head,.14,.3,.31,.062);
- [-1,1].forEach(function(s){sph(r.head,.13,0x8a5a33,s*.3,.5,0);sph(r.head,.07,0xd9a066,s*.3,.5,.06)});
+ [-1,1].forEach(function(s){
+  sph(r.head,.065,0x8a5a33,s*.32,.44,-.04); /* petites oreilles cachees */
+  sph(r.head,.035,0xd9a066,s*.32,.44,.01);
+  [-.04,0,.04].forEach(function(dy){ /* moustaches */
+   var wh=cyl(r.head,.006,.006,.3,0xf5e8d0,s*.34,.05+dy,.36);
+   wh.rotation.z=s*(Math.PI/2-.18);wh.rotation.y=-s*.35;
+  });
+ });
  cap(r.head,0x14141c,.48,-.02);
  textBadge(r.head,"MOMO",.44,.15,0,.52,.34,"rgba(0,0,0,0)","#ffffff",-.18);
  textBadge(r.body,"MOMO",.44,.15,.18,1.16,.5,"rgba(0,0,0,0)","#ffd95e");
@@ -1120,7 +1133,13 @@ function resetFacing(u){
 var HERO_MODELS={s2f:"assets/models/hero-s2f.glb",
  alybaby:"assets/models/hero-alybaby.glb",
  djindy:"assets/models/hero-djindy.glb",
- momo:"assets/models/hero-momo.glb",
+ /* Momo (24 dec., Johan) : l'ancien GLB hero-momo.glb est sculpte
+    en OURS (museau long, crocs, grosses oreilles rondes). Retire
+    de la liste en attendant sa regeneration depuis le nouveau
+    sprite marmotte (museau court plat, grandes incisives, joues,
+    moustaches, petites oreilles cachees, meme tenue d'origine) :
+    en combat, Momo affiche son sprite marmotte corrige, jamais
+    l'ours. Le fichier GLB reste dans assets/models/. */
  thai:"assets/models/hero-thai.glb",
  chipi:"assets/models/hero-chipi.glb",
  riri:"assets/models/hero-riri.glb",
