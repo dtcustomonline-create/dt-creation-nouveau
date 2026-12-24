@@ -70678,14 +70678,17 @@ function drawPool(){
  ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);
  var cue=pool.balls[0];
  var aimPt=pool.aim;
- if(!aimPt&&!poolMoving()&&!pool.done){
+ /* QUEUE TOUJOURS VISIBLE (24 dec., Johan : elle disparait au
+    bout d'un moment) : dessinee des que les billes sont a
+    l'arret, y compris derniere bille et partie terminee. */
+ if(!aimPt&&!poolMoving()){
   var restTgt=pool.balls.filter(function(b){return !b.cue&&!b.out})
    .sort(function(x,y){
     return Math.hypot(x.x-cue.x,x.y-cue.y)
      -Math.hypot(y.x-cue.x,y.y-cue.y)})[0];
   aimPt=restTgt?{x:restTgt.x,y:restTgt.y}:{x:cue.x+180,y:cue.y};
  }
- if(aimPt&&!poolMoving()&&!pool.done){
+ if(aimPt&&!poolMoving()){
   var resting=!pool.aim;
   var adx=aimPt.x-cue.x,ady=aimPt.y-cue.y;
   var ad=Math.hypot(adx,ady)||1,ux=adx/ad,uy=ady/ad;
@@ -70922,7 +70925,19 @@ function poolEndTurn(){
   if(pool.mode==="duel"&&!poolCur().me&&!pool.done)schedulePoolAi();
   return;
  }
- if(left===0||!anyShots){finishPool();return}
+ if(left===0){finishPool();return}
+ if(!anyShots){
+  /* coups epuises mais billes restantes : on prolonge coup par
+     coup jusqu'a la derniere bille, la queue reste fonctionnelle
+     tout le long de la partie (jamais de queue disparue). */
+  poolCur().shots=1;pool.pocketed=0;
+  pool.msg="🎱 Encore "+left+" bille"+(left>1?"s":"")
+   +" sur la table : "+poolCur().name
+   +", la queue est à toi, finis la partie !";
+  poolHud();drawPool();
+  if(pool.mode==="duel"&&!poolCur().me&&!pool.done)schedulePoolAi();
+  return;
+ }
  if(pool.pocketed===0&&pool.mode==="duel"){
   pool.turn=pool.turn===0?1:0;
   if(poolCur().shots<=0)pool.turn=pool.turn===0?1:0;
@@ -71055,8 +71070,22 @@ function stepPool(now){
    }
   }
  }
+ /* anti-blocage : des billes qui rampent ou se touchent en
+    tremblant gardaient poolMoving() vrai et la queue invisible.
+    Vitesse faible soutenue = arret franc, la queue revient. */
+ var nowV=0;
+ pool.balls.forEach(function(b){
+  if(!b.out)nowV=Math.max(nowV,Math.hypot(b.vx,b.vy))});
+ if(nowV>0&&nowV<0.42){
+  pool._slowFrames=(pool._slowFrames||0)+1;
+  if(pool._slowFrames>75){
+   pool.balls.forEach(function(b){b.vx=0;b.vy=0});
+   pool._slowFrames=0;
+  }
+ }else pool._slowFrames=0;
  if(poolMoving()||pool.dragging||pool.aim||pool.fx.length)drawPool();
  if(pool.shotActive&&!poolMoving()&&!pool.done)poolEndTurn();
+ else if(!poolMoving()&&!pool.dragging)drawPool();
  if(panel==="pool"&&wrapOn())poolRaf=requestAnimationFrame(stepPool);
  else poolLastT=0;
 }
