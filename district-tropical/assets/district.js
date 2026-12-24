@@ -11,6 +11,25 @@ function fmt(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,
 function rnd(a,b){return a+Math.random()*(b-a)}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 
+/* Images voyageant en .b64 sur GitHub (push texte uniquement) :
+   si le .png/.jpg manque (404 sur le site de test), on charge le
+   .b64 voisin et on l'affiche. En local, l'image existe : aucun effet.
+   Concerne VINNY (24 dec.) et tout heros ajoute de la meme facon. */
+document.addEventListener("error",function(e){
+ var im=e.target;
+ if(!im||im.tagName!=="IMG"||im.dataset.dtB64)return;
+ var src=(im.getAttribute("src")||"").split("?")[0];
+ if(!/^assets\/.*\.(png|jpe?g|webp)$/i.test(src))return;
+ im.dataset.dtB64="1";
+ fetch(src+".b64").then(function(r){if(!r.ok)throw 0;return r.text()})
+ .then(function(t){
+  var bin=atob(t.replace(/\s+/g,"")),bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  var type=/\.png$/i.test(src)?"image/png":/\.webp$/i.test(src)?"image/webp":"image/jpeg";
+  im.src=URL.createObjectURL(new Blob([bytes],{type:type}));
+ }).catch(function(){});
+},true);
+
 /* ================= DONNÉES ================= */
 var HEROES=[
  {id:"s2f",name:"S2F",title:"Le Boss du District",img:"assets/heros/s2f.jpg",rar:"leg",rarTxt:"LÉGENDAIRE",role:"Attaque",hp:1450,atk:215,def:95,spd:102,lvl:1,stars:1,
@@ -49,6 +68,10 @@ var HEROES=[
   skills:[{n:"Vague de Riri",ic:"🌊",d:"Frappe un ennemi à 158% d'ATQ.",mult:1.58,cd:0,type:"hit"},
           {n:"Soleil Levant",ic:"☀️",d:"Coup solaire à 260% + brûlure .",mult:2.6,cd:3,type:"hit",fx:{kind:"burn",turns:2,chance:.9}},
           {n:"Tempête de Sable",ic:"🏖️",d:"TOUS les ennemis prennent 172% + brûlure .",mult:1.72,cd:4,type:"aoe",fx:{kind:"burn",turns:2,chance:.75}}]},
+ {id:"vinny",name:"VINNY",title:"Le Lapin Tropical",img:"assets/heros/vinny.jpg",rar:"epi",rarTxt:"ÉPIQUE",role:"Attaque",hp:1180,atk:232,def:74,spd:134,lvl:1,stars:1,
+  skills:[{n:"Bond Tropical",ic:"🐰",d:"VINNY bondit sur un ennemi à 162% d'ATQ.",mult:1.62,cd:0,type:"hit"},
+          {n:"Carotte d'Or",ic:"🥕",d:"La carotte d'or soigne l'équipe de 22% + bouclier 12%.",mult:0,cd:3,type:"healall",fx:{kind:"shield",frac:.12}},
+          {n:"Pluie d'Hibiscus",ic:"🌺",d:"VINNY fait pleuvoir les hibiscus sur TOUS les ennemis à 188% + poison.",mult:1.88,cd:4,type:"aoe",fx:{kind:"poison",turns:2,chance:.8}}]},
  {id:"pirate",name:"DJ INDY RÄ PIRATE",title:"Le Capitaine Pirate",img:"assets/heros/dj-indy-pirate.jpg",rar:"leg",rarTxt:"LÉGENDAIRE",role:"Attaque",hp:1520,atk:262,def:88,spd:110,lvl:1,stars:1,locked:true,
   skills:[{n:"Sabre du Capitaine",ic:"🗡️",d:"Frappe un ennemi à 175% d'ATQ.",mult:1.75,cd:0,type:"hit"},
           {n:"Canon du District",ic:"💣",d:"Coup de canon à 300%, peut étourdir (70%).",mult:3.0,cd:3,type:"hit",fx:{kind:"stun",chance:.7}},
@@ -134,6 +157,7 @@ var PASSIVES={
  djindy:{n:"Platine Ardente",d:"Les brûlures de DJ INDY RÄ sont presque garanties."},
  chipi:{n:"Petit Malin",d:"Chipi charge la Fureur deux fois plus vite."},
  riri:{n:"Soleil de Riri",d:"Les critiques de Riri frappent à 190% au lieu de 160%."},
+ vinny:{n:"Pattes du Lagon",d:"VINNY est le plus rapide du District : chance de critique +10%."},
  pirate:{n:"Terreur des Mers",d:"+15% de dégâts sur les attaques de zone."},
  koro:{n:"Vibration Positive",d:"Les soins de Koro Lion sont 25% plus forts."},
  lola:{n:"Âme de Velours",d:"+18% de dégâts contre un ennemi brûlé."},
@@ -350,6 +374,7 @@ var HERO_THEMES={
  djindy:{primary:"#1b1035",secondary:"#7b2ff2",accent:"#38e8ff",soft:"#d9fbff",emblem:"♪",style:"Noir, violet électrique et cyan"},
  chipi:{primary:"#4a2c14",secondary:"#ff8a3c",accent:"#3fe0a0",soft:"#fff0d6",emblem:"⚡",style:"Crème, orange et vert malin"},
  riri:{primary:"#4a1414",secondary:"#d92b2b",accent:"#ffd95e",soft:"#fff3c4",emblem:"☀",style:"Rouge star, crème et or"},
+ vinny:{primary:"#06333a",secondary:"#0e9db5",accent:"#ff8a3c",soft:"#d9fbff",emblem:"🐰",style:"Turquoise du lagon, orange hibiscus et or"},
  pirate:{primary:"#0d0d12",secondary:"#8f1d2c",accent:"#ffd95e",soft:"#ffe9a8",emblem:"☠",style:"Noir pirate, rouge et or"},
  koro:{primary:"#123524",secondary:"#1f9d6c",accent:"#ffd23c",soft:"#ffe9a8",emblem:"🦁",style:"Vert, jaune et rouge du lion reggae"},
  lola:{primary:"#0d2b33",secondary:"#12809c",accent:"#ffb35e",soft:"#ffe3c4",emblem:"🎙",style:"Turquoise profond, or et hibiscus soul"},
@@ -1419,7 +1444,7 @@ function dailyBookRar(){
 
 function hero(id){return HEROES.filter(function(h){return h.id===id})[0]}
 var FACTIONS={
- district:{id:"district",n:"District Tropical",ic:"☀️",d:"Les 9 héros gentils du lagon : soleil, vibe et couleurs tropicales."},
+ district:{id:"district",n:"District Tropical",ic:"☀️",d:"Les 10 héros gentils du lagon : soleil, vibe, couleurs tropicales… et VINNY, le lapin tropical."},
  noir:{id:"noir",n:"District Noir",ic:"🎸",d:"Les 10 héros sombres du District Noir : métal, néons, guitares, DJ dark… et Ouf, le flow sombre cagoulé au gant squelette."}
 };
 function heroFaction(h){return (h&&h.faction==="noir")?"noir":"district"}
@@ -1588,6 +1613,7 @@ var HERO_SKINS={
  djindy:{n:"DJ Galaxie Violette",d:"Platines galaxie, lunettes néon et veste de cristal violet."},
  chipi:{n:"Malin Foudre d'Or",d:"Tenue éclair dorée, noix de coco en or massif."},
  riri:{n:"Star Soleil Levant",d:"Robe soleil dorée, couronne de corail et paillettes de plage."},
+ vinny:{n:"Lapin Roi du Lagon",d:"Chemise hibiscus en or, casquette turquoise de cristal et carotte légendaire."},
  pirate:{n:"Capitaine Trésor Maudit",d:"Manteau de capitaine en or noir, sabre de cristal rouge."},
  koro:{n:"Lion Rasta Royal",d:"Crinière rasta dorée, guitare soleil et couronne reggae."},
  lola:{n:"Diva Velours d'Or",d:"Robe de velours turquoise et or, micro de diva légendaire."},
@@ -2706,6 +2732,7 @@ function heroUnlockCondition(id){
  if(vh&&vh.vipLvl)return "👑 Champion VIP niveau "+vh.vipLvl+" : atteins le VIP "+vh.vipLvl+", puis achète-le uniquement en gemmes ("+fmt(vh.vipPrice)+" 💎) dans la Boutique VIP ou la Taverne VIP !";
  if(vh&&vh.campDiff!=null){var cd=CAMP_DIFFS[vh.campDiff];
   return "🎁 Termine la campagne en difficulté "+cd.ic+" "+cd.n+" (bats le boss final du chapitre 5) pour gagner "+vh.name+" !";}
+ if(id==="vinny")return "🐰 VINNY, le lapin tropical, est offert à tous les joueurs du District : choisis-le comme héros principal, Island Morning joue tout de suite !";
  if(id==="ouf")return "💀 Ouf, le flow sombre cagoulé, est offert à tous les joueurs du District : choisis-le comme héros principal, sa chanson joue tout de suite !";
  if(id==="pirate")return "Bats DJ INDY RÄ Pirate dans le mode Boss pour le recruter !";
  if(id===S.mainHero)return "Ton héros principal, disponible dès le début de l'aventure.";
@@ -2727,10 +2754,14 @@ function ensureHeroProgress(){
  /* OUF (24 dec.) : 10e heros dark, offert a tous des l'arrivee,
     selectable a l'entree et jouable en combat tout de suite. */
  if(S.unlockedHeroes.indexOf("ouf")<0)S.unlockedHeroes.push("ouf");
+ /* VINNY (24 dec., Johan) : 10e heros tropical, le lapin, offert a
+    tous des l'arrivee comme Ouf cote Noir, selectable a l'entree
+    et jouable en combat tout de suite. */
+ if(S.unlockedHeroes.indexOf("vinny")<0)S.unlockedHeroes.push("vinny");
  if(S.unlockedHeroes.length<4){
   var starter=heroFaction(hero(S.mainHero))==="noir"
    ?["ouf","zylo","pixelvenom","vespera","kobalt","rustyriff","morgana","grimreverb","nyxascratch","axelvolt"]
-   :["chipi","riri","alybaby","momo","djindy","fifi","koko","thai","s2f"];
+   :["vinny","chipi","riri","alybaby","momo","djindy","fifi","koko","thai","s2f"];
   for(var si=0;si<starter.length&&S.unlockedHeroes.length<4;si++){
    if(hero(starter[si])&&S.unlockedHeroes.indexOf(starter[si])<0)
     S.unlockedHeroes.push(starter[si]);
@@ -2821,6 +2852,7 @@ var heroBackFromCity=false;
 function musicTrack(){var mh=null;try{mh=mainHero()}catch(e){}
  if(mainHeroChosen&&mh&&mh.id==="ouf")return{src:"assets/ouf-flow-sombre.mp3",name:"Ouf — Flow Sombre"};
  if(mainHeroChosen&&mh&&mh.id==="s2f")return{src:"assets/district-tropical-hip-hop.mp3",name:"District Tropical Hip Hop"};
+ if(mainHeroChosen&&mh&&mh.id==="vinny")return{src:"assets/island-morning.mp3",name:"Island Morning"}; /* VINNY : Island Morning au premier clic */
  var dark=false;try{dark=mainHeroChosen&&heroFaction(mh)==="noir"}catch(e){}
  return dark?{src:"assets/district-noir-dark-electro-rock.mp3",name:"District Tropical Dark Electro Rock"}
             :{src:"assets/island-morning.mp3",name:"Island Morning"}}
@@ -2910,8 +2942,15 @@ function renderStartPicker(){
    +'" style="--x:'+z[1]+'%;--y:'+z[2]+'%;--mx:'+z[3]+'%;--my:'+z[4]+'%"'
    +' aria-label="Choisir '+h.name+', '+h.title+', héros gentil du District Tropical, comme héros principal">'
    +'<span class="hz-ring"></span><span class="hz-name">☀️ '+h.name+'</span></button>';
- }).join("");
- /* les 9 nouveaux héros sombres du District Noir, sur une ligne en dessous */
+ }).join("")+(function(){var h=hero("vinny");if(!h)return "";
+  /* VINNY n'est pas sur l'affiche peinte d'origine : il se tient
+     debout au premier plan, en bas a gauche, selectable comme les
+     autres heros tropicaux, nom toujours visible. */
+  return '<button type="button" class="vinny-pick'+(S.mainHero===h.id?" on":"")+'" aria-pressed="'+(S.mainHero===h.id)+'" data-start-hero="'+h.id
+   +'" aria-label="Choisir VINNY, Le Lapin Tropical, nouveau héros gentil du District Tropical, comme héros principal">'
+   +'<span class="vp-new">NOUVEAU</span><img src="assets/sprites/vinny.png" alt="">'
+   +'<span class="vp-name">☀️ VINNY</span></button>';})();
+ /* les 10 héros sombres du District Noir, sur une ligne en dessous */
  var grid=$("#darkPosterGrid");
  if(grid)grid.innerHTML=factionHeroes("noir").map(function(h){
   return '<button type="button" class="dark-pick'+(S.mainHero===h.id?" on":"")+'" aria-pressed="'+(S.mainHero===h.id)+'" data-start-hero="'+h.id
@@ -2943,6 +2982,7 @@ function renderStartPicker(){
    });
    var hit=(e.target&&e.target.closest)
     ?e.target.closest("[data-start-hero]"):null;
+   if(hit&&hit.classList.contains("vinny-pick"))return; /* VINNY touche = VINNY choisi */
    /* zone du voisin recue a cause du chevauchement, ou trou
       entre deux zones proche d'un heros : le plus proche gagne.
       Un toucher loin de tout heros (ciel, titre) ne choisit rien. */
@@ -2969,7 +3009,8 @@ function renderStartPicker(){
       ca avant play() mangeait le geste et il fallait un 2e clic. */
    launchChosenHeroMusic();
    ensureHeroProgress();sfx("select");
-   toast(id==="ouf"?"💀 OUF, le flow sombre cagoulé, est ton héros principal : sa chanson joue tout de suite !"
+   toast(id==="vinny"?"🐰 VINNY, le lapin tropical, est ton héros principal : Island Morning joue tout de suite !"
+    :id==="ouf"?"💀 OUF, le flow sombre cagoulé, est ton héros principal : sa chanson joue tout de suite !"
     :id==="s2f"?"🎤 S2F, le Boss du District, est ton héros principal : District Tropical Hip Hop joue tout de suite !"
     :"⭐ "+hero(id).name+" est ton héros principal ! Touche Continuer ton aventure pour entrer en ville.");
    renderStartPicker();renderProfile();renderRes();
@@ -2982,7 +3023,8 @@ function renderStartPicker(){
   launchChosenHeroMusic();
   ensureHeroProgress();sfx("select");
   var f=FACTIONS[heroFaction(hero(id))];
-  toast(id==="ouf"?"💀 OUF, le flow sombre cagoulé, est ton héros principal : sa chanson joue tout de suite !"
+  toast(id==="vinny"?"🐰 VINNY, le lapin tropical, est ton héros principal : Island Morning joue tout de suite !"
+    :id==="ouf"?"💀 OUF, le flow sombre cagoulé, est ton héros principal : sa chanson joue tout de suite !"
     :id==="s2f"?"🎤 S2F, le Boss du District, est ton héros principal : District Tropical Hip Hop joue tout de suite !"
     :f.ic+" "+hero(id).name+" ("+f.n+") sera ton héros principal, à la tête de ton équipe de 4 héros prête dès le départ ! Les autres héros se débloqueront en campagne.");
   renderStartPicker();renderProfile();renderRes();
@@ -4052,7 +4094,12 @@ var HERO_STORIES={
   {bg:"assets/bg-ville-jeu.jpg",speaker:"RIRI",heroes:[["riri","left"]],text:"Coucou les fans ! Riri, la Star des Plages, sous le soleil du District Tropical ! Rouge star, crème et or : ma ville fortifiée brille comme un tapis rouge au bord du lagon."},
   {bg:"assets/bg-carte.webp",speaker:"RIRI",heroes:[["riri","left"],["pirate","right second"]],text:"Mais DJ INDY RÄ Pirate et le Kraken veulent voler la vedette et prendre l'île. Campagne, donjons, arène et boss : la star, c'est moi, et je vais le prouver !"},
   {bg:"assets/bg-ville-jeu.jpg",speaker:"RIRI",heroes:[["riri","right"]],text:"Tout le décor est cliquable : jardin, forêt, mine d'or, port, fontaine, marché. Tes troupes auront mon style de star, guerriers, cavaliers, archers et guérisseurs à mon image."},
-  {bg:"assets/decors/battle-ville.webp?v=20261223w",speaker:"RIRI",heroes:[["riri","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne, un par un. Une star se construit lentement, entraînement après entraînement. Prêt pour la lumière ?"}]
+  {bg:"assets/decors/battle-ville.webp?v=20261223w",speaker:"RIRI",heroes:[["riri","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne, un par un. Une star se construit lentement, entraînement après entraînement. Prêt pour la lumière ?"}],
+ vinny:[
+  {bg:"assets/bg-ville-jeu.jpg",speaker:"VINNY",heroes:[["vinny","left"]],text:"Salut ! Moi c'est VINNY, le lapin tropical du District ! Casquette hibiscus, collier de fleurs et pouce levé : bienvenue dans ma ville fortifiée au bord du lagon, on va bondir partout !"},
+  {bg:"assets/bg-carte.webp",speaker:"VINNY",heroes:[["vinny","left"],["pirate","right second"]],text:"Mais DJ INDY RÄ Pirate et le Kraken veulent prendre l'île. Campagne, donjons, arène et boss : avec mes bonds tropicaux et ma pluie d'hibiscus, ils ne nous rattraperont jamais !"},
+  {bg:"assets/bg-ville-jeu.jpg",speaker:"VINNY",heroes:[["vinny","right"]],text:"Toute la ville est cliquable : jardin, forêt, mine d'or, port, fontaine, marché. Tes troupes porteront mes couleurs turquoise et orange hibiscus, guerriers, cavaliers, archers et guérisseurs à mon image."},
+  {bg:"assets/decors/battle-ville.webp?v=20261223w",speaker:"VINNY",heroes:[["vinny","left"]],text:"Ton équipe de 4 héros est prête dès le départ, avec moi en tête, les autres héros se débloquent en campagne, un par un. Island Morning joue, le soleil brille : en avant, on bondit !"}]
 };
 var DARK_STORY_INTRO={
  axelvolt:"Yo. Axel Volt, guitare de l'orage. Bienvenue dans le District Noir : ici, le lagon vibre en distorsion, les néons remplacent le soleil, et ma ville fortifiée ne connaît pas le silence.",
@@ -16295,7 +16342,7 @@ function marchLeaderId(m){
 }
 /* Colonne de marche dans le design d'origine : les heros de Johan en
    rotation selon la faction du chef (pas des clones du chef). */
-var MARCH_TROPICAL_HEROES=["s2f","koko","fifi","momo","thai","alybaby","djindy","chipi","riri"];
+var MARCH_TROPICAL_HEROES=["s2f","koko","fifi","momo","thai","alybaby","djindy","chipi","riri","vinny"];
 var MARCH_DARK_HEROES=["axelvolt","nyxascratch","vespera","rustyriff","kobalt","morgana","grimreverb","zylo","pixelvenom","ouf"];
 function marchColumnHeroId(leaderId,idx){
  var pool=MARCH_DARK_HEROES.indexOf(leaderId)>=0?MARCH_DARK_HEROES:MARCH_TROPICAL_HEROES;
@@ -24273,7 +24320,7 @@ function renderHeroes(){
   var dCount=factionHeroes("district").filter(function(h){return !h.locked}).length;
   var nCount=factionHeroes("noir").filter(function(h){return !h.locked}).length;
   factionHead='<div class="panel hero-head-compact" style="grid-column:1/-1">'
-   +'<span>✨ '+S.unlockedHeroes.length+'/'+HEROES.length+' débloqués · ☀️ '+dCount+'/9 · 🎸 '+nCount+'/9'
+   +'<span>✨ '+S.unlockedHeroes.length+'/'+HEROES.length+' débloqués · ☀️ '+dCount+'/10 · 🎸 '+nCount+'/10'
    +(darkTeamCount()>=2?' · <span style="color:#f3d9ff">⚡ Synergie Noir +'+(darkTeamCount()>=3?12:8)+'% ATQ</span>':'')
    +'</span>'
    +(nextHeroUnlock()?'<span class="hero-next">🎯 Prochain : <b>'+hero(nextHeroUnlock().id).name+'</b> — '+heroUnlockCondition(nextHeroUnlock().id)+'</span>'
@@ -24579,7 +24626,7 @@ function dungeonOpponent(key,diff,champion){
  }
  return rivals[idx];
 }
-var PVP_HERO_POOL=["s2f","koko","fifi","momo","thai","alybaby","djindy","chipi","riri",
+var PVP_HERO_POOL=["s2f","koko","fifi","momo","thai","alybaby","djindy","chipi","riri","vinny",
  "axelvolt","nyxascratch","vespera","rustyriff","kobalt","morgana","grimreverb","zylo","pixelvenom","ouf"];
 function dungeonTeamIds(key,n){
  var pool=PVP_HERO_POOL.slice(),out=[],seed=pvpHash(key+"team");
