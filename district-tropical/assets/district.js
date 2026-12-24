@@ -2944,18 +2944,20 @@ function renderStartPicker(){
    +'<span class="hz-ring"></span><span class="hz-name">☀️ '+h.name+'</span></button>';
  }).join("")+(function(){var h=hero("vinny");if(!h)return "";
   /* VINNY n'est pas sur l'affiche peinte d'origine : il se tient
-     debout au premier plan, en bas a gauche, selectable comme les
-     autres heros tropicaux, nom toujours visible. */
+     debout au premier plan a gauche, avec les autres heros
+     tropicaux et a leur taille, entier cliquable. Le gros panneau
+     VINNY sous lui n'apparait qu'au clic, comme les autres noms.
+     Aucune pancarte NOUVEAU. */
   return '<button type="button" class="vinny-pick'+(S.mainHero===h.id?" on":"")+'" aria-pressed="'+(S.mainHero===h.id)+'" data-start-hero="'+h.id
-   +'" aria-label="Choisir VINNY, Le Lapin Tropical, nouveau héros gentil du District Tropical, comme héros principal">'
+   +'" aria-label="Choisir VINNY, Le Lapin Tropical, héros gentil du District Tropical, comme héros principal">'
    +'<img src="assets/sprites/vinny.png" alt="">'
    +'<span class="vp-name">☀️ VINNY</span></button>';})();
  /* les 10 héros sombres du District Noir, sur une ligne en dessous */
  var grid=$("#darkPosterGrid");
  if(grid)grid.innerHTML=factionHeroes("noir").map(function(h){
   return '<button type="button" class="dark-pick'+(S.mainHero===h.id?" on":"")+'" aria-pressed="'+(S.mainHero===h.id)+'" data-start-hero="'+h.id
-   +'" aria-label="Choisir '+h.name+', '+h.title+', nouveau héros sombre du District Noir, comme héros principal">'
-   +'<img src="assets/sprites/'+h.id+'.png" alt="">'
+   +'" aria-label="Choisir '+h.name+', '+h.title+', héros sombre du District Noir, comme héros principal">'
+   +'<img loading="lazy" decoding="async" src="assets/sprites/'+h.id+'.png" alt="">'
    +'<span class="dp-name">🎸 '+h.name+'</span></button>';
  }).join("");
  $("#startBtn").textContent=(typeof langTxt==="function")?langTxt("start"):"Commencer le jeu";
@@ -10333,7 +10335,7 @@ function closeSettings(){$("#settingsModal").classList.remove("on")}
 var BG_FALLBACKS={
  "assets/bg-ville-jeu.jpg":"assets/bg-ville.webp",
  "assets/bg-ville-noir.webp":"assets/bg-arene-noir.webp",
- "assets/bg-ville.webp":"assets/bg-affiche.webp",
+ "assets/bg-ville.webp":"assets/bg-affiche-v2.webp",
  "assets/bg-arene.webp":"assets/bg-ville.webp",
  "assets/bg-arene-noir.webp":"assets/bg-ville-noir.webp",
  "assets/bg-carte.webp":"assets/bg-monde-online.webp",
@@ -14484,8 +14486,36 @@ function drawWorldWalls(vw,vh,z){
   });
  });
 }
+/* FLUIDITE CARTE MONDE (24 dec., Johan) : seuls les elements dans
+   la zone camera (+ marge de 45 % d'ecran) restent affiches.
+   Chateaux, batiments, ressources, mobs, camps, drapeaux, portes,
+   decor et notes hors champ passent en display:none : le navigateur
+   ne les peint plus pendant le glissement/zoom. Le tri ne se refait
+   que quand la camera a bouge d'un quart d'ecran ou zoome. */
+function cullWorldCam(vw,vh,z){
+ if(!W.built)return;
+ var hw=vw/z/2,hh=vh/z/2;
+ var key=Math.floor(W.cam.x/(hw/2))+"|"+Math.floor(W.cam.y/(hh/2))+"|"+Math.round(Math.log(z)*8);
+ if(W._cullKey===key)return;W._cullKey=key;
+ var x0=W.cam.x-hw*1.9,x1=W.cam.x+hw*1.9,y0=W.cam.y-hh*1.9,y1=W.cam.y+hh*1.9;
+ var layers=["worldEntities","worldMobs","worldCamps","worldClanBuilds",
+  "worldFlags","worldGates","worldTp","worldShrines","worldTreasure",
+  "worldExplore","worldDecor","worldNotes","worldParcelBuilds"];
+ for(var li=0;li<layers.length;li++){
+  var box=document.getElementById(layers[li]);if(!box)continue;
+  var kids=box.children;
+  for(var i=0;i<kids.length;i++){
+   var el=kids[i],x=parseFloat(el.style.left),y=parseFloat(el.style.top);
+   if(isNaN(x)||isNaN(y))continue;
+   var off=x<x0||x>x1||y<y0||y>y1;
+   if(off!==el.classList.contains("dt-offcam"))
+    el.classList.toggle("dt-offcam",off);
+  }
+ }
+}
 function applyCam(){
  var s=clampCam(),vw=s.w,vh=s.h,z=W.cam.z;
+ cullWorldCam(vw,vh,z);
  var gx=vw/2-W.cam.x*z,gy=vh/2-W.cam.y*z;
  $("#worldMap").style.transform="translate3d("+gx+"px,"+gy+"px,0) scale("+z+")";
  /* FLUIDITE : quand la scene 3D est active, les couches 2D
@@ -17659,6 +17689,21 @@ function positionMarch(m){
   }
  }
  m.pos={x:x,y:y};
+ /* FLUIDITE : marche loin de la camera = logique seule (arrivee
+    calculee sur l'horloge), aucun DOM, colonne ni 3D repeints.
+    Elle reapparait entiere des qu'elle entre dans la zone camera. */
+ if(typeof curScreen!=="undefined"&&curScreen==="world"&&W.cam){
+  var _vs=vpSize(),_hw=_vs.w/W.cam.z/2,_hh=_vs.h/W.cam.z/2;
+  var _off=Math.abs(x-W.cam.x)>_hw*2.1||Math.abs(y-W.cam.y)>_hh*2.1;
+  if(_off!==!!m._offcam){
+   m._offcam=_off;
+   if(m.el)m.el.classList.toggle("dt-offcam",_off);
+   if(m.destEl)m.destEl.classList.toggle("dt-offcam",_off);
+   if(m.line)m.line.style.display=_off?"none":"";
+   if(m.column)m.column.forEach(function(u){u.el.classList.toggle("dt-offcam",_off)});
+  }
+  if(_off)return k;
+ }
  var onWaterNow=m.kind!=="camp"&&typeof dtOnWater==="function"&&dtOnWater(x,y);
  if(m._onWater!==onWaterNow){m._onWater=onWaterNow;
   if(m.el)m.el.classList.toggle("on-water",!!onWaterNow);m._metaTxt=""}
@@ -24017,10 +24062,42 @@ function bindWorldControls(){
 var ambient={raf:null,parts:[],birds:[],t0:0};
 var reducedMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function ambientCanvas(){
- if(curScreen==="home")return $("#cityFx");
- if(curScreen==="startScreen")return $("#startFx");
+ /* FLUIDITE : ambiance canvas en ville seulement. Sur l'affiche
+    elle tournait a 30 img/s pour effacer un canvas vide. */
+ if(curScreen==="home"&&!document.hidden&&!document.body.classList.contains("dt-lowfx"))return $("#cityFx");
  return null;
 }
+document.addEventListener("visibilitychange",function(){
+ document.body.classList.toggle("dt-hidden",document.hidden);
+ updateAmbient(); /* onglet cache : boucle ambiance arretee */
+});
+/* QUALITE AUTO (24 dec., Johan : fluidite partout) : on mesure les
+   vraies images affichees. Si ca rame (>28 ms/image en moyenne),
+   le jeu passe en mode leger (dt-lowfx : plus de flous, ombres
+   portees ni ambiance canvas) ; quand ca redevient fluide
+   (<17 ms), la qualite pleine revient toute seule. Aucune
+   fonction retiree, juste les effets couteux. */
+(function(){
+ var frames=0,slow=0,last=performance.now(),low=false,goodStreak=0;
+ function loop(now){
+  requestAnimationFrame(loop);
+  if(document.hidden){last=now;return}
+  var dt=now-last;last=now;
+  if(dt>250)return; /* pause/chargement : pas une mesure de lag */
+  frames++;if(dt>28)slow++;
+  if(frames<90)return;
+  var slowRatio=slow/frames;frames=0;slow=0;
+  if(!low&&slowRatio>.45){
+   low=true;goodStreak=0;
+   document.body.classList.add("dt-lowfx");updateAmbient();
+  }else if(low){
+   if(slowRatio<.12){if(++goodStreak>=3){
+    low=false;document.body.classList.remove("dt-lowfx");updateAmbient();
+   }}else goodStreak=0;
+  }
+ }
+ requestAnimationFrame(loop);
+})();
 function updateAmbient(){
  if(ambient.raf)cancelAnimationFrame(ambient.raf);
  ambient.raf=null;
