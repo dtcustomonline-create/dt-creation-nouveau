@@ -46,30 +46,47 @@ function setBackdropSrc(src){
   });
  });
 }
+/* DECOR VIVANT (Johan, 24 dec. : « decor du fond reste
+   statique »). Avant : une seule couche visible, qui ne
+   bougeait que de 18% d'ecran entre les etapes puis restait
+   figee pendant tout le combat. Maintenant trois plans
+   visibles (fond / intermediaire / premier plan, masques en
+   haut et au milieu en CSS pour ne jamais recreer la rue en
+   double ni le pont flottant) defilent vers la gauche quand
+   l'equipe avance vers la droite : fort entre les etapes,
+   pendant l'entree en marchant, et en derive tres lente
+   pendant le combat (vent, vie du lieu). Arene et donjon :
+   meme derive, encore plus legere. Boucle sans raccord :
+   chaque piste fait 3 copies (normale, miroir, normale),
+   le motif se repete tous les 2 ecrans, on replie le
+   deplacement dans cette periode : aucun bord vide, aucune
+   couture visible, le sol 3D fixe dans le monde defile en
+   synchronisation sous les pieds. */
+var backDrift=0; /* derive continue, en equivalents d'etape */
+var backWalkUntil=0; /* entree en marchant : defilement accelere */
 function updateBackdropTransform(){
  if(!backImgEl)return;
  var cx=(camera?camera.position.x:(camPos?camPos.x:0))
   -(stageProgress||0)*STAGE_SEG;
  var cy=camera?camera.position.y:3.85;
  var w=container?container.clientWidth:800;
- var prog=campaignMode?(stageProgress||0):0;
- /* vitesses de defilement par etape parcourue : fond lent,
-    intermediaire moyen, premier plan rapide. Le chemin de
-    pierres 3D, fixe dans le monde, defile encore plus vite
-    sous les pieds : les heros avancent vraiment. */
- /* DEFILEMENT REEL (Johan : « fond fixe, avance pas ») : par
-    etape parcourue, le fond recule de 18% d'ecran, le plan
-    intermediaire de 34%, le premier plan de 52% : on VOIT le
-    decor avancer sous les pas, toutes couches, synchronise
-    sur la marche des heros (stageProgress suit leur avance). */
+ if(!w)return;
+ var prog=(campaignMode?(stageProgress||0):0)+backDrift;
+ /* par etape parcourue : fond -30% d'ecran, intermediaire
+    -50%, premier plan -74% ; plus la parallaxe de la camera
+    (orbite douce, gros plans) a trois profondeurs. */
  var layers=[
-  {el:backImgEl,pan:-prog*w*.18-cx*4,panY:(3.85-cy)*5,sc:1.02},
-  {el:backMidEl,pan:-prog*w*.34-cx*7,panY:(3.85-cy)*8,sc:1.05},
-  {el:backForeEl,pan:-prog*w*.52-cx*10,panY:(3.85-cy)*12,sc:1.08}
+  {el:backImgEl,sp:.30,cam:6,panY:(3.85-cy)*5,sc:1.02},
+  {el:backMidEl,sp:.50,cam:10,panY:(3.85-cy)*8,sc:1.05},
+  {el:backForeEl,sp:.74,cam:14,panY:(3.85-cy)*12,sc:1.08}
  ];
  layers.forEach(function(L){
   if(!L.el)return;
-  var pan=Math.round(L.pan*2)/2,panY=Math.round(L.panY*2)/2;
+  var period=2*w*L.sc;
+  var pan=(-prog*w*L.sp-cx*L.cam)%period;
+  if(pan>0)pan-=period;
+  pan=Math.round(pan*2)/2;
+  var panY=Math.round(L.panY*2)/2;
   if(L.el._pan===pan&&L.el._panY===panY&&L.el._sc===L.sc)return;
   L.el._pan=pan;L.el._panY=panY;L.el._sc=L.sc;
   L.el.style.transform="translate3d("+pan+"px,"+panY+"px,0) scale("+L.sc+")";
@@ -3191,6 +3208,9 @@ function setup(heroes,foes,clickCb,theme,decor){
  camPos=d.pos.clone();camLook=d.look.clone();
  camPosGoal=d.pos.clone();camLookGoal=d.look.clone();
  camera.fov=d.fov;camera.updateProjectionMatrix();
+ /* l'equipe entre en marchant vers la droite : le decor
+    defile vers la gauche pendant son entree, pas figee */
+ backWalkUntil=performance.now()+1150;
  walkUnitsIn(heroes,false,.95);
  walkUnitsIn(foes,true,.95);
 }
@@ -4785,6 +4805,19 @@ function loopFrame(){
   shakeAmp*=Math.pow(.0018,dt);
  }else shakeAmp=0;
  camera.lookAt(camLook);
+ /* derive du decor : lente et continue pendant le combat
+    (le lieu vit), acceleree pendant l'entree en marchant ;
+    entre les etapes c'est stageProgress qui pilote le gros
+    du defilement, synchronise sur la marche et le sol 3D.
+    Rien si l'utilisateur prefere les mouvements reduits. */
+ if(!reduced&&visible&&backImgEl){
+  var walking=performance.now()<backWalkUntil;
+  var rate=campaignMode?(walking?.085:.006):(walking?.03:.0025);
+  /* pas de remise a zero : le repli modulo la periode de
+     chaque couche dans updateBackdropTransform borne deja
+     l'affichage, sans aucun saut visible */
+  backDrift+=rate*dt;
+ }
  updateBackdropTransform();
  /* appareil tres faible : on rend 1 image sur 2 ou 3, le
     combat et les boutons restent reactifs, jamais de gel */

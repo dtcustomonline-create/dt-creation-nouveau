@@ -29964,3 +29964,58 @@ body:has(#campaign.on) #jukeBtn{
  #battle .battle-backdrop[data-decor="plage"] .battle-back-tile{
   object-position:86% 54%!important}
 }
+
+/* ===== DECOR DE COMBAT VIVANT, PARALLAXE 3 PLANS (Johan,
+   24 dec. : « decor du fond reste statique »). Les plans
+   intermediaire et premier plan reviennent, mais masques
+   dans le haut et le milieu de l'ecran (batiments, palmiers,
+   lanternes) et fondus avant la jonction du sol : ils
+   defilent vers la gauche a trois vitesses (battle3d.js)
+   quand l'equipe avance vers la droite, sans jamais
+   recreer la rue peinte en double ni le pont flottant du
+   24 dec. matin. Le sol 3D opaque garde le bas de l'ecran,
+   personnages poses a la jonction, decor toujours visible
+   en haut et au milieu. Arene/donjon : plan intermediaire
+   seul, tres leger. ===== */
+#battle .battle-backdrop .battle-back-mid{
+ display:block!important;height:112%!important;top:-4%!important;
+ opacity:.32;filter:saturate(1.12) contrast(1.05) brightness(1.03);
+ -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 16%,#000 50%,transparent 68%);
+ mask-image:linear-gradient(180deg,transparent 0%,#000 16%,#000 50%,transparent 68%);
+ will-change:transform}
+#battle .battle-backdrop .battle-back-mid .battle-back-tile{
+ object-position:center 40%!important}
+#battle .battle-backdrop:not(.campaign) .battle-back-mid{opacity:.22}
+#battle .battle-backdrop .battle-back-fore{display:none!important}
+#battle .battle-backdrop.campaign .battle-back-fore{
+ display:block!important;height:116%!important;top:-6%!important;
+ opacity:.46;filter:saturate(1.16) contrast(1.06) brightness(1.04);
+ /* premier plan = frondaisons et lanternes du haut, plus
+    presentes sur les cotes : elles passent vite devant
+    quand l'equipe avance, le centre reste degage */
+ -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 24%,transparent 46%),
+  linear-gradient(90deg,#000 0%,rgba(0,0,0,.38) 34%,rgba(0,0,0,.38) 66%,#000 100%);
+ -webkit-mask-composite:source-in;
+ mask-image:linear-gradient(180deg,#000 0%,#000 24%,transparent 46%),
+  linear-gradient(90deg,#000 0%,rgba(0,0,0,.38) 34%,rgba(0,0,0,.38) 66%,#000 100%);
+ mask-composite:intersect;
+ will-change:transform}
+#battle .battle-backdrop.campaign .battle-back-fore .battle-back-tile{
+ object-position:center 20%!important}
+@media (max-aspect-ratio:6/5){
+ #battle .battle-backdrop .battle-back-mid{
+  height:124%!important;top:-10%!important}
+ #battle .battle-backdrop.campaign .battle-back-fore{
+  height:128%!important;top:-12%!important}
+}
+@media (prefers-reduced-motion:reduce){
+ #battle .battle-backdrop .battle-back-mid,
+ #battle .battle-backdrop.campaign .battle-back-fore{will-change:auto}
+}
+/* origine en haut a gauche : le repli modulo (battle3d.js)
+   couvre toujours tout l'ecran, aucun bord vide a droite
+   quand une piste arrive en bout de periode */
+#battle .battle-backdrop .battle-back-far,
+#battle .battle-backdrop .battle-back-mid,
+#battle .battle-backdrop .battle-back-fore{
+ transform-origin:0 0!important}
