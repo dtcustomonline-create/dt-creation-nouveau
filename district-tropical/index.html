@@ -12,21 +12,21 @@
      dans un sous-dossier sans toucher au reste du depot. -->
 <title>DISTRICT TROPICAL EMPIRE — Raids &amp; Héros</title>
 
-<link rel="preload" as="image" href="assets/bg-affiche.webp" media="(min-aspect-ratio:3/4)" fetchpriority="high">
-<link rel="preload" as="image" href="assets/bg-affiche-mobile.webp" media="(max-aspect-ratio:3/4)" fetchpriority="high">
+<link rel="preload" as="image" href="assets/bg-affiche-v2.webp" media="(min-aspect-ratio:3/4)" fetchpriority="high">
+<link rel="preload" as="image" href="assets/bg-affiche-mobile-v2.webp" media="(max-aspect-ratio:3/4)" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="style" fetchpriority="low" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="stylesheet" href="assets/district.css?v=20261224z31">
+<link rel="stylesheet" href="assets/district.css?v=20261224z32">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#0b0618}.screen{display:none}.screen.on{display:block;position:fixed;inset:0;overflow:hidden}.start-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}</style>
-<script defer src="assets/district.js?v=20261224z31"></script>
+<script defer src="assets/district.js?v=20261224z32"></script>
 <script defer src="assets/district-part2.js?v=20261224z18"></script>
 </head>
 <body>
 <section class="screen on" id="startScreen">
-  <picture><source media="(max-aspect-ratio:3/4)" srcset="assets/bg-affiche-mobile.webp"><img fetchpriority="high" decoding="async" class="start-bg" src="assets/bg-affiche.webp" alt="District Tropical Empire : tes 10 héros gentils — Alybaby, Chipi, Fifi, Koko, S2F, Momo, Thaï-Thaï, Riri, DJ INDY RÄ et VINNY le lapin tropical — au premier plan devant ta ville fortifiée tropicale"></picture>
+  <picture><source media="(max-aspect-ratio:3/4)" srcset="assets/bg-affiche-mobile-v2.webp"><img fetchpriority="high" decoding="async" class="start-bg" src="assets/bg-affiche-v2.webp" alt="District Tropical Empire : tes 10 héros gentils — Alybaby, Chipi, Fifi, Koko, S2F, Momo, Thaï-Thaï, Riri, DJ INDY RÄ et VINNY le lapin tropical — au premier plan devant ta ville fortifiée tropicale"></picture>
   <div class="start-shade"></div><canvas id="startFx" aria-hidden="true"></canvas>
   <div class="start-title"><div class="l1">DISTRICT</div><div class="l2">TROPICAL</div><div class="l3">★ EMPIRE ★</div></div>
   <div class="sp-label" id="startPickerLabel"><span class="hero-pick-finger" aria-hidden="true">👇</span>Choisis ton héros principal : ☀️ District Tropical ou 🎸 District Noir</div><div id="startPickerRow"></div>
@@ -1010,52 +1010,11 @@ try{
  });
  mo.observe(document.documentElement,{childList:true,subtree:true});
 }catch(e){}
-/* prechauffage en temps mort, apres l'affiche : combat d'abord
-   (donjon), Monde ensuite, inclinaison des cartes en dernier */
-function idle(fn,timeout){
- if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:timeout});
- else setTimeout(fn,timeout);
-}
-/* jamais de prechauffage pendant un combat ou sur la carte
-   Monde : analyser 1 Mo de JS en pleine bataille, c'est le lag.
-   On repousse jusqu'a un ecran calme (affiche, ville, menus). */
-function calmScreen(){
- var c=window.curScreen;
- return !c||c==="startScreen"||c==="home"||c==="modes"
-  ||c==="listScreen"||c==="campaign"||c==="heroes";
-}
-function warm(kind,next){
- if(!calmScreen()){setTimeout(function(){warm(kind,next)},8000);return}
- window.DTLoad3D(kind).then(function(){
-  /* construction par tranches (~8 ms entre les images) :
-     le prechauffage ne gele ni la ville ni les menus */
-  if(kind==="battle"&&window.Battle3D&&Battle3D.warm){
-   Battle3D.warm(function(){if(next)next()});
-   return;
-  }
-  if(kind==="world"&&window.DTWorld3d&&DTWorld3d.warm){
-   DTWorld3d.warm(function(){if(next)next()});
-   return;
-  }
-  if(next)next();
- });
-}
-var warmStarted=false;
-function startWarm(){
- if(warmStarted)return;warmStarted=true;
- idle(function(){
-  warm("battle",function(){
-   idle(function(){
-    warm("world",function(){
-     idle(function(){warm("premium")},8000);
-    });
-   },2500);
-  });
- },1800);
-}
-if(document.readyState==="complete")startWarm();
-else window.addEventListener("load",startWarm);
-setTimeout(startWarm,6000); /* filet : meme si load tarde */
+/* FLUIDITE (24 dec., Johan : ca lag) : AUCUN prechauffage 3D.
+   Three.js + combat + marches ne se chargent qu'a l'entree dans
+   Modes/Campagne/Donjon (combat) ou sur la carte Monde, via
+   DTLoad3D appele par go() et startBattle(). Affiche et ville
+   restent legeres, aucun parsing 3D derriere le doigt. */
 })();
 </script>
 </body>
