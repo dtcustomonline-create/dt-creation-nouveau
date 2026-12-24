@@ -215,10 +215,12 @@ function enforceGround(){
    if(!m.parent)ar.add(m);
    m.visible=(m===u.plat||m===u.rimMesh||m===u.emblem)}
  });
- /* chemin de pierres HORIZONTAL, dans le sens de la marche
-    vers la droite, fixe dans le monde : la camera qui suit
-    l'equipe le fait defiler sous ses pieds entre les etapes */
- if(u.pathGroup)u.pathGroup.visible=campaignMode;
+ /* sol continu dans TOUS les modes : chemin horizontal en
+    campagne (la camera qui suit l'equipe le fait defiler sous
+    ses pieds entre les etapes), et sous la plateforme en
+    arene/donjon, pour qu'elle soit posee sur un vrai sol au
+    lieu de flotter au-dessus de la rue peinte du decor */
+ if(u.pathGroup)u.pathGroup.visible=true;
 }
 function applyDecor(decor){
  curDecor=decor||null;
@@ -239,12 +241,25 @@ function applyDecor(decor){
  if(backEl)backEl.classList.toggle("campaign",campaignMode);
  enforceGround();
  if(u.pathGroup){
-  u.pathGroup.visible=campaignMode;
-  if(campaignMode&&u.pathMat){
-   var tex=campaignPathTex(curDecor.ground||"jungle");
+  u.pathGroup.visible=true;
+  /* texture du sol selon le lieu, dans tous les modes :
+     campagne = sol du lieu, donjon/boss = sombre, arene =
+     dalles de pierre sous la plateforme */
+  var groundKind=(curDecor&&curDecor.ground)
+   ||((curDecor&&(curDecor.key==="dungeon-clean"
+      ||curDecor.key==="boss"))?"dark":"stone");
+  if(u.pathMat){
+   var tex=campaignPathTex(groundKind);
    if(u.pathMat.map!==tex){
     u.pathMat.map=tex;u.pathMat.emissiveMap=tex;
     u.pathMat.needsUpdate=true;
+   }
+  }
+  if(u.pathMatFore){
+   var texFore=campaignPathTex(groundKind,true);
+   if(u.pathMatFore.map!==texFore){
+    u.pathMatFore.map=texFore;u.pathMatFore.emissiveMap=texFore;
+    u.pathMatFore.needsUpdate=true;
    }
   }
  }
@@ -2152,8 +2167,14 @@ function buildDungeon(arena){
    le fond. C'est ce decalage de vitesses qui donne la vraie
    impression d'avancer dans le decor. */
 var pathTexCache={};
-function campaignPathTex(kind){
- if(pathTexCache[kind])return pathTexCache[kind];
+function campaignPathTex(kind,opaque){
+ /* opaque=true : meme dessin (meme graine, dalles identiques)
+    mais sans les fondus alpha des bords : c'est le sol du
+    premier plan, qui court jusqu'en bas de l'ecran. Sans lui
+    le ruban s'arretait au milieu et flottait comme un pont
+    au-dessus de la rue peinte du decor (Johan, 24 dec.). */
+ var cacheKey=kind+(opaque?"-opaque":"");
+ if(pathTexCache[cacheKey])return pathTexCache[cacheKey];
  var P={
   jungle:{base:"#2c6234",base2:"#1e4a26",earth:"#6e4f2c",
    stone:["#b98d52","#a67c44","#c9a061","#96703c"],gap:"#503a20",
@@ -2197,7 +2218,10 @@ function campaignPathTex(kind){
    for(var x2=1024;x2>=0;x2-=16)g.lineTo(x2,centerY(x2)+half);
    g.closePath();g.fill();
   }
-  band(158,P.gap);band(150,P.earth);
+  /* premier plan opaque : pave pleine surface, aucune marge
+     d'herbe repetee en bandes dans le bas de l'ecran */
+  if(opaque){band(262,P.gap);band(254,P.earth)}
+  else{band(158,P.gap);band(150,P.earth)}
   /* grandes dalles de pierre irregulieres, rangees decalees :
      chaque dalle qui passe sous les pieds marque l'avance */
   function flagstone(cx,cy,w,h,rot,col){
@@ -2254,7 +2278,8 @@ function campaignPathTex(kind){
    }
    g.restore();
   }
-  var rows=[-112,-56,0,56,112];
+  var rows=opaque?[-224,-168,-112,-56,0,56,112,168,224]
+                  :[-112,-56,0,56,112];
   rows.forEach(function(off,r){
    var step=146,shift=(r%2)*73;
    for(var x=-step;x<1024+step;x+=step){
@@ -2266,12 +2291,13 @@ function campaignPathTex(kind){
   });
   /* cailloux et sable entre les dalles */
   for(var s=0;s<700;s++){
-   var px=rnd()*1024,py=centerY(px)+(rnd()*2-1)*150;
+   var px=rnd()*1024,py=centerY(px)+(rnd()*2-1)*(opaque?250:150);
    g.fillStyle=s%3?"rgba(60,40,20,.18)":"rgba(255,240,210,.2)";
    g.beginPath();g.ellipse(px,py,2+rnd()*6,1.5+rnd()*3,rnd()*3,0,7);g.fill();
   }
-  /* pierres de bordure des deux cotes du chemin */
-  for(var bx=6;bx<1024;bx+=40+rnd()*30){
+  /* pierres de bordure des deux cotes du chemin (ruban seul :
+     le premier plan est un pave continu, sans bordure) */
+  for(var bx=6;!opaque&&bx<1024;bx+=40+rnd()*30){
    [-1,1].forEach(function(sd){
     var by=centerY(bx)+sd*(162+rnd()*12);
     g.fillStyle=P.edge;
@@ -2280,10 +2306,11 @@ function campaignPathTex(kind){
     g.beginPath();g.ellipse(bx-4,by-3,5+rnd()*4,2.6+rnd()*2,0,0,7);g.fill();
    });
   }
-  /* herbes et fleurs sur les marges, jamais sur les dalles */
-  for(var t2=0;t2<760;t2++){
+  /* herbes et fleurs sur les marges, jamais sur les dalles ;
+     premier plan : quelques touffes entre les dalles seulement */
+  for(var t2=0;t2<(opaque?240:760);t2++){
    var tx=rnd()*1024,side=rnd()<.5?-1:1;
-   var ty=centerY(tx)+side*(178+rnd()*66);
+   var ty=opaque?rnd()*512:centerY(tx)+side*(178+rnd()*66);
    if(ty<8||ty>504)continue;
    g.strokeStyle=P.tuft;g.lineWidth=2.4;
    g.globalAlpha=kind==="sand"?.45:.85;
@@ -2301,7 +2328,7 @@ function campaignPathTex(kind){
   if(kind==="sand"){ /* coquillages sur les marges de sable */
    for(var sh=0;sh<60;sh++){
     var sx=rnd()*1024,sside=rnd()<.5?-1:1;
-    var sy=centerY(sx)+sside*(184+rnd()*58);
+    var sy=opaque?rnd()*512:centerY(sx)+sside*(184+rnd()*58);
     if(sy<8||sy>504)continue;
     g.fillStyle=sh%2?"#fff3e0":"#ffb8c8";
     g.beginPath();g.ellipse(sx,sy,5+rnd()*5,3+rnd()*3,rnd()*3,0,7);g.fill();
@@ -2310,7 +2337,7 @@ function campaignPathTex(kind){
   if(kind==="dark"){ /* cristaux luisants sur les marges */
    for(var cr=0;cr<40;cr++){
     var cx2=rnd()*1024,cside=rnd()<.5?-1:1;
-    var cy2=centerY(cx2)+cside*(186+rnd()*56);
+    var cy2=opaque?rnd()*512:centerY(cx2)+cside*(186+rnd()*56);
     if(cy2<12||cy2>500)continue;
     g.fillStyle=cr%2?"rgba(196,74,255,.85)":"rgba(55,224,255,.85)";
     g.beginPath();g.moveTo(cx2,cy2-9);g.lineTo(cx2+5,cy2+6);
@@ -2324,19 +2351,30 @@ function campaignPathTex(kind){
    g.fillRect(gx,gy,.7+rnd()*.9,.7+rnd()*.9);
   }
   /* bords fondus dans le decor peint : aucun rectangle visible,
-     le chemin semble ne faire qu'un avec le sol du lieu */
-  g.globalCompositeOperation="destination-out";
-  var fadeT=g.createLinearGradient(0,0,0,168);
-  fadeT.addColorStop(0,"rgba(0,0,0,1)");fadeT.addColorStop(1,"rgba(0,0,0,0)");
-  g.fillStyle=fadeT;g.fillRect(0,0,1024,168);
-  var fadeB=g.createLinearGradient(0,356,0,512);
-  fadeB.addColorStop(0,"rgba(0,0,0,0)");fadeB.addColorStop(1,"rgba(0,0,0,1)");
-  g.fillStyle=fadeB;g.fillRect(0,356,1024,156);
-  g.globalCompositeOperation="source-over";
+     le chemin semble ne faire qu'un avec le sol du lieu.
+     Variante opaque (premier plan) : aucun fondu, le sol
+     couvre tout jusqu'en bas de l'ecran. */
+  if(!opaque){
+   g.globalCompositeOperation="destination-out";
+   var fadeT=g.createLinearGradient(0,0,0,168);
+   fadeT.addColorStop(0,"rgba(0,0,0,1)");fadeT.addColorStop(1,"rgba(0,0,0,0)");
+   g.fillStyle=fadeT;g.fillRect(0,0,1024,168);
+   var fadeB=g.createLinearGradient(0,356,0,512);
+   fadeB.addColorStop(0,"rgba(0,0,0,0)");fadeB.addColorStop(1,"rgba(0,0,0,1)");
+   g.fillStyle=fadeB;g.fillRect(0,356,1024,156);
+   g.globalCompositeOperation="source-over";
+  }
  });
- tex.wrapS=THREE.RepeatWrapping;tex.repeat.set(17,1);
+ tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;
+ if(opaque){
+  /* phase alignee sur le ruban lointain : a z egal, les dalles
+     du premier plan prolongent exactement celles du ruban
+     (ruban : profondeur 8.2 centre z=-0.1 ; premier plan :
+     profondeur 30 centre z=15, meme echelle de dalle) */
+  tex.repeat.set(17,30/8.2);tex.offset.y=-26/8.2;
+ }else tex.repeat.set(17,1);
  tex.anisotropy=renderer?Math.min(16,renderer.capabilities.getMaxAnisotropy()):4;
- tex.userData.shared=true;pathTexCache[kind]=tex;return tex;
+ tex.userData.shared=true;pathTexCache[cacheKey]=tex;return tex;
 }
 function buildCampaignPath(arena){
  var g=grp(arena,0,0,0);g.visible=false;
@@ -2347,9 +2385,26 @@ function buildCampaignPath(arena){
   emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.18,
   polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  u.pathMat=mat;
+ /* SOL CONTINU JUSQU'EN BAS DE L'ECRAN (Johan, 24 dec. :
+    « pourquoi le chemin flotte au milieu comme un pont »).
+    Avant : un seul ruban de 8.2 de profondeur, bord avant au
+    milieu de l'ecran, et la rue peinte du decor reapparaissait
+    en dessous, comme une deuxieme rue. Maintenant deux plans
+    de meme pave, dalles en phase : le ruban lointain fondu
+    dans le decor derriere les heros, et le sol opaque du
+    premier plan qui part sous leurs pieds et court jusqu'a
+    derriere la camera : aucun bord visible, aucun pont. */
+ var foreTex=campaignPathTex("jungle",true);
+ var foreMat=new THREE.MeshStandardMaterial({map:foreTex,
+  roughness:1,emissive:0xffffff,emissiveMap:foreTex,
+  emissiveIntensity:.18});
+ u.pathMatFore=foreMat;
+ var fore=new THREE.Mesh(new THREE.PlaneGeometry(132,30),foreMat);
+ fore.rotation.x=-Math.PI/2;fore.position.set(16,-.04,15);
+ fore.receiveShadow=true;g.add(fore);
  /* long ruban horizontal qui traverse les 3 etapes de gauche
-    a droite, assez large pour porter heros et ennemis, bords
-    fondus dans le sol peint du lieu */
+    a droite, assez large pour porter heros et ennemis, bord
+    lointain fondu dans le sol peint du lieu */
  var ground=new THREE.Mesh(new THREE.PlaneGeometry(132,8.2),mat);
  ground.rotation.x=-Math.PI/2;ground.position.set(16,-.025,-.1);
  ground.receiveShadow=true;ground.renderOrder=1;g.add(ground);
@@ -2823,8 +2878,8 @@ function defaultCam(){
  var mode=layoutMode();
  /* en campagne la caméra est posée sur l'étape courante du
     chemin : elle a suivi l'équipe vers la droite */
- if(mode==="portrait")return{pos:new THREE.Vector3(stageX,4.2,16.2),
-  look:new THREE.Vector3(stageX,1.15,-.4),fov:54};
+ if(mode==="portrait")return{pos:new THREE.Vector3(stageX,4.2,17.4),
+  look:new THREE.Vector3(stageX,1.15,-.4),fov:55};
  if(mode==="square")return{pos:new THREE.Vector3(stageX-3.0,4.3,14.6),
   look:new THREE.Vector3(stageX+.25,1.6,-.5),fov:47};
  return{pos:new THREE.Vector3(stageX-3.6,4.5,16.6),
@@ -2845,7 +2900,7 @@ function camClose(u,dur){
  if(layoutMode()==="portrait"){
   /* recule et vise vers le centre : heros ET ennemis restent
      entiers dans le cadre portrait, aucun coupe au bord */
-  return setCam(new THREE.Vector3(stageX+rel*.25+side*.3-.5,3.9,15.8),
+  return setCam(new THREE.Vector3(stageX+rel*.25+side*.3-.5,3.9,16.6),
    new THREE.Vector3(stageX+rel*.3,1.35,p.z*.5),dur||.6);
  }
  return setCam(new THREE.Vector3(stageX+rel*.38+side*.9-1.5,3.3,10.4),
@@ -2871,9 +2926,9 @@ function formationSlots(side,count,mode){
      colonne et sa profondeur, tetes et corps entiers visibles,
      camera reculee pour que les bords restent dans le cadre */
   if(count<=1)slots=[[1.45,.2]];
-  else if(count===2)slots=[[2.2,1.8],[1.0,-1.8]];
-  else if(count===3)slots=[[2.35,2.05],[.85,-.1],[2.55,-2.4]];
-  else slots=[[2.3,2.1],[.85,.55],[2.5,-1.1],[1.05,-2.65]];
+  else if(count===2)slots=[[2.0,1.8],[.95,-1.8]];
+  else if(count===3)slots=[[2.1,2.05],[.8,-.1],[2.3,-2.4]];
+  else slots=[[2.05,2.1],[.8,.55],[2.25,-1.1],[1.0,-2.65]];
  }else{
   var spread=mode==="square"?.88:1;
   if(count<=1)slots=[[2.7*spread,0]];

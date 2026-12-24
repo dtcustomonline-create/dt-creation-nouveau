@@ -29882,3 +29882,62 @@ body.dt-lowfx .panel,body.dt-lowfx .mode,body.dt-lowfx .skill{
  #startScreen .start-bg{object-position:center 78%}
  #startScreen .start-btn{padding:8px 16px;font-size:15px}
 }
+
+/* ===== AUDIT BOUTONS (24 dec. nuit, Johan dort : verification
+   complete boutons/raccourcis, reparations sans fonction nouvelle)
+   1) Le bouton Jukebox flottant (bas-droite) recouvrait de vrais
+      boutons : skill 3 en combat, zoom/mini-carte sur la carte
+      Monde, ENVOYER du tchat ville, bord du bouton JOUER en
+      campagne. Sur ces ecrans il passe a gauche, au milieu, sur
+      le decor : toujours accessible, il ne bloque plus rien.
+   2) Prepa campagne mobile : le panneau etait trop haut, les
+      boutons Equipe auto / Changer les heros restaient caches
+      sous le gros bouton JOUER colle en bas. Panneau compacte :
+      tout tient sans defiler.
+   3) Plaques de noms en combat portrait : plus etroites, les
+      noms longs (Poulpe des Abysses) ne se recouvrent plus. */
+body.in-battle #jukeBtn,body.on-world #jukeBtn,
+body:has(#cityChat.on) #jukeBtn{
+ left:8px!important;right:auto!important;
+ top:44%!important;bottom:auto!important}
+body:has(#campaign.on) #jukeBtn{
+ left:8px!important;right:auto!important;
+ top:138px!important;bottom:auto!important}
+@media (max-width:760px){
+ #stageBox .campdiff{padding:6px 2px 5px}
+ #stageBox .campdiff img{width:30px;height:30px}
+ #stageBox .campdiff .cdhero{font-size:9.5px;word-break:break-word}
+ #stageBox h3{font-size:19px;margin-bottom:5px}
+ #stageBox .cp-chips{margin-bottom:7px}
+ #stageBox .cp-chip{padding:6px 5px}
+ #stageBox>p{margin:2px 0}
+ #stageBox .dg-team-title{font-size:17px}
+ #stageBox .dg-team-pow{font-size:11.5px}
+ #stageBox .dg-slots{gap:6px;margin:6px 0 8px}
+ #stageBox .dg-slot{padding:7px 3px 6px}
+ #stageBox .dg-slot img{width:40px;height:40px}
+ #stageBox .dg-slot b{font-size:12.5px}
+ #stageBox .dg-small{min-height:42px}
+ #stageBox #launchBtn{min-height:52px}
+ #battle .u-label{width:70px!important}
+ #battle .u-label.foe{width:88px!important}
+ #battle .u-label .u-name{max-width:70px!important;font-size:8.5px!important;
+  padding:2px 4px!important;white-space:normal;line-height:1.1}
+ #battle .u-label.foe .u-name{max-width:88px!important}
+ #battle .u-label .u-hp{height:10px!important}
+ #battle .u-label .u-hp span{font-size:7.5px!important}
+}
+
+/* ===== SOL DE COMBAT CONTINU, PLUS DE PONT FLOTTANT (Johan
+   2026-12-24 : « pourquoi le chemin flotte au milieu comme un
+   pont »). Cause double : le ruban pave 3D s'arretait au
+   milieu de l'ecran, et les plans intermediaire/premier plan
+   du decor repetaient la meme rue peinte en dessous. Le sol
+   3D opaque court maintenant jusqu'en bas de l'ecran
+   (battle3d.js), et le decor peint reste UNE seule couche
+   continue plein ecran qui defile derriere les heros. ===== */
+#battle .battle-backdrop .battle-back-mid,
+#battle .battle-backdrop .battle-back-fore,
+#battle .battle-backdrop.campaign .battle-back-mid,
+#battle .battle-backdrop.campaign .battle-back-fore{
+ display:none!important}

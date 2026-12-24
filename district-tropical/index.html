@@ -19,7 +19,7 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="style" fetchpriority="low" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="stylesheet" href="assets/district.css?v=20261224z38">
+<link rel="stylesheet" href="assets/district.css?v=20261224z40">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(180deg,#f7b267 0%,#7fd4c9 45%,#2e7d6b 72%,#e9cd96 100%)}.screen{display:none}.screen.on{display:block;position:fixed;inset:0;overflow:hidden}.start-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#startScreen{background:linear-gradient(180deg,#f7b267 0%,#7fd4c9 45%,#2e7d6b 72%,#e9cd96 100%)}</style>
 <script>
 /* SECOURS IMAGE IMMEDIAT (24 dec., Johan : « page toute noire »).
@@ -38,7 +38,7 @@
  function clean(s){return (s||"").split("?")[0]}
  function toBlob(im,src){
   if(im.dataset.dtB64)return;im.dataset.dtB64="1";
-  fetch(src+".b64?v=20261224z38").then(function(r){
+  fetch(src+".b64?v=20261224z39").then(function(r){
    if(!r.ok)throw 0;return r.text()}).then(function(t){
    var bin=atob(t.replace(/\s+/g,"")),b=new Uint8Array(bin.length);
    for(var i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
@@ -89,7 +89,7 @@
  }catch(e){}
 })();
 </script>
-<script defer src="assets/district.js?v=20261224z38"></script>
+<script defer src="assets/district.js?v=20261224z39"></script>
 <script defer src="assets/district-part2.js?v=20261224z19"></script>
 </head>
 <body>
@@ -1009,7 +1009,7 @@
 (function(){
 "use strict";
 var BUNDLES={
- battle:["assets/three.min.js","assets/battle3d.js?v=20261224z38"],
+ battle:["assets/three.min.js","assets/battle3d.js?v=20261224z40"],
  /* Mobile : carte peinte d'origine (boss/mobs peints visibles,
     chateaux toits violets, muraille pierre, glissement leger).
     Le rendu 3D nordique masquait les sprites peints et alourdissait
