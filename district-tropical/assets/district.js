@@ -101,6 +101,10 @@ var HEROES=[
   skills:[{n:"Pad Empoisonné",ic:"🎛️",d:"Frappe un ennemi à 160% d'ATQ.",mult:1.6,cd:0,type:"hit"},
           {n:"Boost Pixel",ic:"💾",d:"Soigne l'équipe de 19% + bouclier 11%.",mult:0,cd:3,type:"healall",fx:{kind:"shield",frac:.11}},
           {n:"Pluie de Pixels",ic:"🌌",d:"TOUS les ennemis prennent 182% + poison.",mult:1.82,cd:4,type:"aoe",fx:{kind:"poison",turns:2,chance:.8}}]},
+ {id:"ouf",name:"OUF",title:"Le Flow Sombre Cagoulé",faction:"noir",img:"assets/heros/ouf.jpg",rar:"leg",rarTxt:"LÉGENDAIRE",role:"Attaque",hp:1400,atk:280,def:88,spd:122,lvl:1,stars:1,locked:true,
+  skills:[{n:"Glisse dans le Noir",ic:"💀",d:"Ouf glisse dans le noir, gant squelette en avant : frappe un ennemi à 180% d'ATQ.",mult:1.8,cd:0,type:"hit"},
+          {n:"Regard Froid",ic:"🖤",d:"Regard froid, cœur en béton : coup sombre à 302%, peut étourdir (55%).",mult:3.02,cd:3,type:"hit",fx:{kind:"stun",chance:.55}},
+          {n:"Flow Sombre",ic:"🎤",d:"Son flow sombre fait trembler les murs : TOUS les ennemis prennent 225% + brûlure.",mult:2.25,cd:4,type:"aoe",fx:{kind:"burn",turns:2,chance:.85}}]},
  /* ===== 4 héros de difficulté de campagne : un offert à la FIN de
     chaque difficulté (Normal, Difficile, Élite, Légende) ===== */
  {id:"tami",name:"TAMI",title:"La Percussionniste du Lagon",img:"assets/heros/tami.jpg",rar:"epi",rarTxt:"ÉPIQUE",role:"Soutien",hp:1300,atk:212,def:88,spd:118,lvl:1,stars:1,locked:true,campDiff:0,
@@ -146,7 +150,8 @@ var PASSIVES={
  tami:{n:"Tempo du Carnaval",d:"Les soins de Tami sont 25% plus forts."},
  safira:{n:"Cordes de Minuit",d:"+18% de dégâts contre un ennemi empoisonné."},
  vulkane:{n:"Peau d'Obsidienne",d:"Vulkane subit 14% de dégâts en moins."},
- aurelia:{n:"Couronne de Cristal",d:"Chance de critique +12%."}};
+ aurelia:{n:"Couronne de Cristal",d:"Chance de critique +12%."},
+ ouf:{n:"Galère en Or",d:"Il transforme la galère en or : chance de critique +12%."}};
 var FOES=[
  {n:"Crabe Cuirassé",ic:"🦀",kind:"crab"},{n:"Poulpe des Abysses",ic:"🐙",kind:"octopus"},
  {n:"Perroquet Pirate",ic:"🦜",kind:"parrot"},{n:"Sanglier Sauvage",ic:"🐗",kind:"boar"},
@@ -361,7 +366,8 @@ var HERO_THEMES={
  tami:{primary:"#06333a",secondary:"#0e9db5",accent:"#ffb35e",soft:"#d9fbff",emblem:"🥁",style:"Turquoise du lagon, or et hibiscus"},
  safira:{primary:"#0d0618",secondary:"#6a1a9a",accent:"#c44aff",soft:"#f3d9ff",emblem:"🎻",style:"Noir de minuit et néon violet"},
  vulkane:{primary:"#1c0d06",secondary:"#8f2c07",accent:"#ff8a3c",soft:"#ffe3d8",emblem:"🌋",style:"Obsidienne, lave et bronze"},
- aurelia:{primary:"#0d0a1c",secondary:"#5c1a8a",accent:"#ffd95e",soft:"#fff3c4",emblem:"👑",style:"Noir royal, violet cristal et or"}
+ aurelia:{primary:"#0d0a1c",secondary:"#5c1a8a",accent:"#ffd95e",soft:"#fff3c4",emblem:"👑",style:"Noir royal, violet cristal et or"},
+ ouf:{primary:"#0a0a0c",secondary:"#1c1c22",accent:"#e8b93c",soft:"#fff3c4",emblem:"💀",style:"Cagoule noire, broderies dorées et gant squelette"}
 };
 var SHOP=[
  {id:"s1",ic:"🪙",n:"Sac d'or",d:"+25 000 or pour tes casernes et tes héros.",price:"450 💎",cur:"gems",amt:450,give:function(){S.gold+=25000}},
@@ -1414,7 +1420,7 @@ function dailyBookRar(){
 function hero(id){return HEROES.filter(function(h){return h.id===id})[0]}
 var FACTIONS={
  district:{id:"district",n:"District Tropical",ic:"☀️",d:"Les 9 héros gentils du lagon : soleil, vibe et couleurs tropicales."},
- noir:{id:"noir",n:"District Noir",ic:"🎸",d:"Les 9 héros sombres hard rock / électro : métal, néons, guitares et DJ dark."}
+ noir:{id:"noir",n:"District Noir",ic:"🎸",d:"Les 10 héros sombres du District Noir : métal, néons, guitares, DJ dark… et Ouf, le flow sombre cagoulé au gant squelette."}
 };
 function heroFaction(h){return (h&&h.faction==="noir")?"noir":"district"}
 function factionHeroes(fid){
@@ -1598,7 +1604,8 @@ var HERO_SKINS={
  tami:{n:"Tambour du Lagon d'Or",d:"Tambours d'or du lagon, tenue turquoise et hibiscus dorés."},
  safira:{n:"Violoniste Minuit Violet",d:"Violon de cristal violet, robe de minuit et néons d'or."},
  vulkane:{n:"Reine du Volcan",d:"Armure de lave et d'or, couronne de braise du volcan."},
- aurelia:{n:"Impératrice Aurore d'Or",d:"Robe aurore dorée, couronne d'impératrice du District."}};
+ aurelia:{n:"Impératrice Aurore d'Or",d:"Robe aurore dorée, couronne d'impératrice du District."},
+ ouf:{n:"Cagoule d'Or Massif",d:"Cagoule noire, broderies DT-Création en or massif et gant squelette de diamant."}};
 function heroSkin(id){return HERO_SKINS[id]||{n:"Skin Premium",d:"Tenue premium dorée du District."}}
 function ensureSkins(){
  if(!S.skins||typeof S.skins!=="object")S.skins={};
@@ -2688,10 +2695,10 @@ var HERO_UNLOCK_MILESTONES=[{chap:0,stage:1},{chap:0,stage:4},{chap:0,stage:7},
  {chap:1,stage:1},{chap:1,stage:3},{chap:1,stage:5},{chap:1,stage:7},
  {chap:2,stage:1},{chap:2,stage:3},{chap:2,stage:5},{chap:2,stage:7},
  {chap:3,stage:1},{chap:3,stage:3},{chap:3,stage:5},{chap:3,stage:7},
- {chap:4,stage:3},{chap:4,stage:7}];
+ {chap:4,stage:3},{chap:4,stage:7},{chap:4,stage:7}]; /* +1 : Ouf principal, les 18 autres se debloquent */
 function heroUnlockPlan(){
  var main=S.mainHero||"s2f";
- return HERO_UNLOCK_ORDER.filter(function(id){return id!==main})
+ return HERO_UNLOCK_ORDER.filter(function(id){return id!==main&&id!=="ouf"})
   .map(function(id,i){return{id:id,chap:HERO_UNLOCK_MILESTONES[i].chap,stage:HERO_UNLOCK_MILESTONES[i].stage}});
 }
 function heroUnlockCondition(id){
@@ -2699,6 +2706,7 @@ function heroUnlockCondition(id){
  if(vh&&vh.vipLvl)return "👑 Champion VIP niveau "+vh.vipLvl+" : atteins le VIP "+vh.vipLvl+", puis achète-le uniquement en gemmes ("+fmt(vh.vipPrice)+" 💎) dans la Boutique VIP ou la Taverne VIP !";
  if(vh&&vh.campDiff!=null){var cd=CAMP_DIFFS[vh.campDiff];
   return "🎁 Termine la campagne en difficulté "+cd.ic+" "+cd.n+" (bats le boss final du chapitre 5) pour gagner "+vh.name+" !";}
+ if(id==="ouf")return "💀 Ouf, le flow sombre cagoulé, est offert à tous les joueurs du District : choisis-le comme héros principal, sa chanson joue tout de suite !";
  if(id==="pirate")return "Bats DJ INDY RÄ Pirate dans le mode Boss pour le recruter !";
  if(id===S.mainHero)return "Ton héros principal, disponible dès le début de l'aventure.";
  var plan=heroUnlockPlan().filter(function(x){return x.id===id})[0];
@@ -2716,9 +2724,12 @@ function ensureHeroProgress(){
     seul contre 3. Le heros principal arrive avec 3 compagnons de sa
     faction, equipe de 4 prete tout de suite ; les autres heros se
     debloquent toujours en campagne. */
+ /* OUF (24 dec.) : 10e heros dark, offert a tous des l'arrivee,
+    selectable a l'entree et jouable en combat tout de suite. */
+ if(S.unlockedHeroes.indexOf("ouf")<0)S.unlockedHeroes.push("ouf");
  if(S.unlockedHeroes.length<4){
   var starter=heroFaction(hero(S.mainHero))==="noir"
-   ?["zylo","pixelvenom","vespera","kobalt","rustyriff","morgana","grimreverb","nyxascratch","axelvolt"]
+   ?["ouf","zylo","pixelvenom","vespera","kobalt","rustyriff","morgana","grimreverb","nyxascratch","axelvolt"]
    :["chipi","riri","alybaby","momo","djindy","fifi","koko","thai","s2f"];
   for(var si=0;si<starter.length&&S.unlockedHeroes.length<4;si++){
    if(hero(starter[si])&&S.unlockedHeroes.indexOf(starter[si])<0)
@@ -2801,6 +2812,7 @@ function unlockHeroesForCampaign(chap,stage){
    héros tropical -> Island Morning. */
 var mainHeroChosen=true;
 function musicTrack(){var mh=null;try{mh=mainHero()}catch(e){}
+ if(mainHeroChosen&&mh&&mh.id==="ouf")return{src:"assets/ouf-flow-sombre.mp3",name:"Ouf — Flow Sombre"};
  if(mainHeroChosen&&mh&&mh.id==="s2f")return{src:"assets/district-tropical-hip-hop.mp3",name:"District Tropical Hip Hop"};
  var dark=false;try{dark=mainHeroChosen&&heroFaction(mh)==="noir"}catch(e){}
  return dark?{src:"assets/district-noir-dark-electro-rock.mp3",name:"District Tropical Dark Electro Rock"}
@@ -2943,7 +2955,8 @@ function renderStartPicker(){
   if(started){
    S.mainHero=id;mainHeroChosen=true;if(!safeAvatar(S.avatarCustom))S.avatar=id;
    S.shopHero=id;ensureHeroProgress();sfx("select");
-   toast(id==="s2f"?"🎤 S2F, le Boss du District, est ton héros principal : District Tropical Hip Hop joue tout de suite !"
+   toast(id==="ouf"?"💀 OUF, le flow sombre cagoulé, est ton héros principal : sa chanson joue tout de suite !"
+    :id==="s2f"?"🎤 S2F, le Boss du District, est ton héros principal : District Tropical Hip Hop joue tout de suite !"
     :"⭐ "+hero(id).name+" est ton héros principal ! Touche Continuer ton aventure pour entrer en ville.");
    renderStartPicker();renderProfile();renderRes();
    launchChosenHeroMusic();
@@ -2953,7 +2966,8 @@ function renderStartPicker(){
   S.trainingHero=id;S.shopHero=id;
   ensureHeroProgress();sfx("select");
   var f=FACTIONS[heroFaction(hero(id))];
-  toast(id==="s2f"?"🎤 S2F, le Boss du District, est ton héros principal : District Tropical Hip Hop joue tout de suite !"
+  toast(id==="ouf"?"💀 OUF, le flow sombre cagoulé, est ton héros principal : sa chanson joue tout de suite !"
+    :id==="s2f"?"🎤 S2F, le Boss du District, est ton héros principal : District Tropical Hip Hop joue tout de suite !"
     :f.ic+" "+hero(id).name+" ("+f.n+") sera ton héros principal, à la tête de ton équipe de 4 héros prête dès le départ ! Les autres héros se débloqueront en campagne.");
   renderStartPicker();renderProfile();renderRes();
   /* choix explicite = sa musique tout de suite : S2F -> District
@@ -4020,7 +4034,8 @@ var DARK_STORY_INTRO={
  morgana:"Bonsoir, âme sombre. Morgana Bass, bassiste des ombres. Le District Noir brille en violet néon sur le lagon noir. Tu commences avec moi : ma ligne de basse guidera tes troupes.",
  grimreverb:"… Grim Reverb. Le District Noir est mon concert de l'enfer : chaînes, braises et néons sur une ville fortifiée. Tu commences avec moi. Que le refrain maudit commence.",
  zylo:"[signal reçu] Zylo Synth, le masqué. Le District Noir pulse en cyan néon, fréquence après fréquence. Tu commences avec moi : je synchronise tes troupes sur mon onde.",
- pixelvenom:"Hey ! Pixel Venom, raveuse néon ! Le District Noir clignote en magenta et cyan, et ma ville fortifiée est la plus belle piste de danse de l'île. Tu commences avec moi, on va tout pixeliser !"
+ pixelvenom:"Hey ! Pixel Venom, raveuse néon ! Le District Noir clignote en magenta et cyan, et ma ville fortifiée est la plus belle piste de danse de l'île. Tu commences avec moi, on va tout pixeliser !",
+ ouf:"C'est moi, Ouf. Cagoule noire, gant squelette, regard froid, cœur en béton. J'arrive en glissant et je fais trembler les murs du District Noir : je transforme la galère en or. Tu commences avec moi, mon flow sombre va faire le travail."
 };
 function currentStory(){
  var mh=mainHero();
@@ -4866,6 +4881,7 @@ var SKILL_ICONS={
  "Archet de Néon":"pq-safira-archet","Note Perçante":"pq-safira-note","Symphonie Noire":"ult-safira",
  "Poing de Lave":"volcano","Cœur du Volcan":"shield","Éruption du District":"ult-vulkane",
  "Voix Royale":"crown","Aria Foudroyante":"lightning","Requiem de l'Empire":"ult-aurelia",
+ "Glisse dans le Noir":"fist","Regard Froid":"blackheart","Flow Sombre":"flame",
  "Attaque":"pq-s2f-coup","Coup Sauvage":"pq-fifi-machoire","Fureur Tropicale":"tornado"};
 function skillIconPath(sk){
  var n=SKILL_ICONS[sk.n];
@@ -8813,7 +8829,7 @@ var I18N_PHRASES=[
 ["Ton image remplace seulement le portrait : le héros principal choisi ci-dessus continue de donner son style à tes troupes","Your image only replaces the portrait: the main hero chosen above still gives his style to your troops","Tu imagen solo reemplaza el retrato: el héroe principal elegido arriba sigue dando su estilo a tus tropas","你的图片只替换肖像：上方选择的主英雄仍为你的部队赋予风格"],
 ["Portrait perso","Custom portrait","Retrato personal","自定义肖像"],
 ["Choisis ton héros principal : ☀️ District Tropical ou 🎸 District Noir","Choose your main hero: ☀️ District Tropical or 🎸 District Noir","Elige tu héroe principal: ☀️ District Tropical o 🎸 District Noir","选择你的主英雄：☀️ District Tropical 或 🎸 District Noir"],
-["Les 9 nouveaux héros sombres · Hard rock · Électro · Néons — touche-en un pour le choisir","The 9 new dark heroes · Hard rock · Electro · Neons — touch one to choose it","Los 9 nuevos héroes oscuros · Hard rock · Electro · Neones — toca uno para elegirlo","9 位新的暗黑英雄 · 硬摇滚 · 电子 · 霓虹 — 点击一位选择"],
+["Les 10 héros sombres · Hard rock · Électro · Néons · Ouf — touche-en un pour le choisir","The 10 dark heroes · Hard rock · Electro · Neons · Ouf — touch one to choose it","Los 10 héroes oscuros · Hard rock · Electro · Neones · Ouf — toca uno para elegirlo","10 位暗黑英雄 · 硬摇滚 · 电子 · 霓虹 · Ouf — 点击一位选择"],
 ["Ton équipe de 4 héros est prête dès le départ : les autres se débloquent en campagne","Your team of 4 heroes is ready from the start: the others unlock in campaign","Tu equipo de 4 héroes está listo desde el inicio: los demás se desbloquean en campaña","你的4名英雄小队从一开始就准备好了：其他英雄在战役中解锁"],
 ["Accomplis des quêtes et récupère tes récompenses, champion","Complete quests and claim your rewards, champion","Completa misiones y recoge tus recompensas, campeón","完成任务并领取奖励，冠军"],
 ["Choisis ton combat : campagne, donjons, arène ou boss. Tes héros peints entrent ensuite dans l'arène","Choose your battle: campaign, dungeons, arena or boss. Your painted heroes then enter the arena","Elige tu combate: campaña, mazmorras, arena o jefe. Tus héroes pintados entran luego en la arena","选择你的战斗：战役、地牢、竞技场或首领。你绘制的英雄随后进入竞技场"],
@@ -16248,7 +16264,7 @@ function marchLeaderId(m){
 /* Colonne de marche dans le design d'origine : les heros de Johan en
    rotation selon la faction du chef (pas des clones du chef). */
 var MARCH_TROPICAL_HEROES=["s2f","koko","fifi","momo","thai","alybaby","djindy","chipi","riri"];
-var MARCH_DARK_HEROES=["axelvolt","nyxascratch","vespera","rustyriff","kobalt","morgana","grimreverb","zylo","pixelvenom"];
+var MARCH_DARK_HEROES=["axelvolt","nyxascratch","vespera","rustyriff","kobalt","morgana","grimreverb","zylo","pixelvenom","ouf"];
 function marchColumnHeroId(leaderId,idx){
  var pool=MARCH_DARK_HEROES.indexOf(leaderId)>=0?MARCH_DARK_HEROES:MARCH_TROPICAL_HEROES;
  var start=Math.max(0,pool.indexOf(leaderId));
@@ -19228,7 +19244,8 @@ function seedChat(){
   {app:"district-tropical-playlist",v:1,from:"DJ INDY RÄ",tracks:[
    {name:"District Tropical Hip Hop",game:true,src:"assets/district-tropical-hip-hop.mp3"},
    {name:"Island Morning",game:true,src:"assets/island-morning.mp3"},
-   {name:"District Noir Dark Electro Rock",game:true,src:"assets/district-noir-dark-electro-rock.mp3"}]});
+   {name:"District Noir Dark Electro Rock",game:true,src:"assets/district-noir-dark-electro-rock.mp3"},
+   {name:"Ouf — Flow Sombre",game:true,src:"assets/ouf-flow-sombre.mp3"}]});
  pushChat("server","","","👑 Des BOSS du Monde rôdent sur la carte, sur terre ferme : un Gorille Roi près de ton château (Zone 1, débutant), des boss plus forts en Zone 2 et les plus gros en Zone 3. Gemmes et fragments généreux — loupe 🔍 « Boss » pour les trouver ! (Joueurs simulés dans cette version, vrai online plus tard.)",true);
  pushChat("clan","MOMO","DT","Chef, bouton Drapeau à droite : plante notre drapeau violet et or pour étendre le territoire !");
  pushChat("server","","","👑 La FORTERESSE ROYALE se dresse au centre de la carte : le clan qui la prend couronne le Roi du serveur, avec de gros avantages !",true);
@@ -24531,7 +24548,7 @@ function dungeonOpponent(key,diff,champion){
  return rivals[idx];
 }
 var PVP_HERO_POOL=["s2f","koko","fifi","momo","thai","alybaby","djindy","chipi","riri",
- "axelvolt","nyxascratch","vespera","rustyriff","kobalt","morgana","grimreverb","zylo","pixelvenom"];
+ "axelvolt","nyxascratch","vespera","rustyriff","kobalt","morgana","grimreverb","zylo","pixelvenom","ouf"];
 function dungeonTeamIds(key,n){
  var pool=PVP_HERO_POOL.slice(),out=[],seed=pvpHash(key+"team");
  while(out.length<n&&pool.length){
@@ -46398,7 +46415,8 @@ if(_musicBtn)_musicBtn.addEventListener("click",function(e){
 var JUKE={audio:null,tracks:[
   {name:"Island Morning",sub:"Musique du jeu · tropicale",src:"assets/island-morning.mp3",game:true,dur:null},
   {name:"District Tropical Hip Hop",sub:"Musique du jeu · thème de S2F",src:"assets/district-tropical-hip-hop.mp3",game:true,dur:null},
-  {name:"District Noir Dark Electro Rock",sub:"Musique du jeu · District Noir",src:"assets/district-noir-dark-electro-rock.mp3",game:true,dur:null}
+  {name:"District Noir Dark Electro Rock",sub:"Musique du jeu · District Noir",src:"assets/district-noir-dark-electro-rock.mp3",game:true,dur:null},
+  {name:"Ouf — Flow Sombre",sub:"Musique du jeu · thème de Ouf, héros dark",src:"assets/ouf-flow-sombre.mp3",game:true,dur:null}
  ],idx:-1,shuffle:false,repeat:false,playing:false,started:false,savedLoaded:false,savedLoading:false,queue:null,
  playlists:[],selPl:null,favorites:[],renaming:null,confirmDel:null,plLoaded:false};
 function jukeFmt(sec){
@@ -46938,7 +46956,8 @@ function jukeSafePlaylist(payload){
  var safeSrc={
   "assets/island-morning.mp3":"Island Morning",
   "assets/district-tropical-hip-hop.mp3":"District Tropical Hip Hop",
-  "assets/district-noir-dark-electro-rock.mp3":"District Noir Dark Electro Rock"};
+  "assets/district-noir-dark-electro-rock.mp3":"District Noir Dark Electro Rock",
+  "assets/ouf-flow-sombre.mp3":"Ouf — Flow Sombre"};
  var tracks=[];
  payload.tracks.slice(0,50).forEach(function(pt){
   if(!pt||typeof pt!=="object")return;
