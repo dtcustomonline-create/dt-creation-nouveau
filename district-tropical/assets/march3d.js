@@ -312,6 +312,9 @@ var HERO_LOOK={
  vulkane:{skin:"#8a5a3b",fur:"#4a3a34",horns:true,lava:true,
   outfit:{jacket:"#3a2418",shirt:"#8a5a3b",pants:"#8f2c07",shoes:"#2a1a10",
    trim:"#ff8a3c",bare:true,spiked:true,item:"hammer"}},
+ ouf:{skin:"#8a5a3b",hair:"#0a0a0c",hood:true,mask:true,
+  outfit:{jacket:"#0a0a0c",shirt:"#111116",pants:"#0a0a0c",shoes:"#0a0a0c",
+   trim:"#e8b93c",item:"mic"}},
  aurelia:{skin:"#f0c8a0",hair:"#1c1430",hairLong:true,crown:true,
   outfit:{jacket:"#241436",shirt:"#120a20",pants:"#120a20",shoes:"#e8b93c",
    trim:"#ffd95e",dress:"#3a1a6b",item:"mic",mic:"#e8b93c"}}
@@ -1302,7 +1305,7 @@ var PAINTED_MOUNTS={cheval:1,poney:1,zebre:1,tigre:1,licorne:1,
 var TROPICAL_HEROES=["s2f","koko","fifi","momo","thai","alybaby",
  "djindy","chipi","riri"];
 var DARK_HEROES=["axelvolt","nyxascratch","vespera","rustyriff",
- "kobalt","morgana","grimreverb","zylo","pixelvenom"];
+ "kobalt","morgana","grimreverb","zylo","pixelvenom","ouf"];
 function buildPennant(pal,tag,color){
  var g=new THREE.Group(),pp=new Part();
  pp.cyl(.028,.034,1.9,"#6b4423",.38,2.05,-.34,{rx:.16,rough:.8});

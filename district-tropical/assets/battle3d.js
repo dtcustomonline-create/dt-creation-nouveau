@@ -1020,7 +1020,7 @@ var SPRITE_H={s2f:2.55,koko:2.5,fifi:2.6,momo:2.45,thai:2.9,djindy:2.55,alybaby:
  chipi:2.45,riri:2.45,pirate:2.85,koro:2.6,lola:2.65,milo:2.6,crab:1.95,octopus:2.3,parrot:2.35,boar:2.0,scorpion:2.0,
  spider:2.05,snake:2.5,shark:2.6,gorilla:2.85,croc:2.55,jelly:2.5,tiger:2.55,kraken:2.9,
  panther:2.55,golem:2.9,axelvolt:2.65,nyxascratch:2.6,vespera:2.65,rustyriff:2.7,kobalt:2.55,morgana:2.65,grimreverb:2.65,zylo:2.65,pixelvenom:2.5,
- tami:2.6,safira:2.65,vulkane:2.85,aurelia:2.7};
+ tami:2.6,safira:2.65,vulkane:2.85,aurelia:2.7,ouf:2.65};
 var texCache={};
 function loadSpriteTex(kind){
  if(texCache[kind])return texCache[kind];
