@@ -2779,8 +2779,19 @@ function ensureHeroProgress(){
  });
  HEROES.forEach(function(h){h.locked=S.unlockedHeroes.indexOf(h.id)<0});
  if(!Array.isArray(S.team))S.team=[];
- S.team=S.team.filter(function(id,i,a){return hero(id)&&!hero(id).locked&&a.indexOf(id)===i}).slice(0,4);
- if(!S.team.length)S.team=[S.mainHero];
+ /* OUF (24 dec., Johan) : choix heros dark + chanson gardes, mais
+    pas de combat tant que son modele 3D corps entier n'est pas
+    pret — jamais le buste 2D sans torse en arene. */
+ var hadOuf=S.team.indexOf("ouf")>=0;
+ S.team=S.team.filter(function(id,i,a){return id!=="ouf"&&hero(id)&&!hero(id).locked&&a.indexOf(id)===i}).slice(0,4);
+ if(hadOuf){ /* equipe completee a 4 sans OUF, jamais 3 contre 4 */
+  try{HEROES.filter(function(h){return !h.locked&&h.id!=="ouf"
+    &&S.team.indexOf(h.id)<0})
+   .sort(function(a,b){return power(b)-power(a)})
+   .forEach(function(h){if(S.team.length<4)S.team.push(h.id)});
+  }catch(e){}
+ }
+ if(!S.team.length)S.team=[S.mainHero!=="ouf"?S.mainHero:"vinny"];
  if(!S.heroXp||typeof S.heroXp!=="object")S.heroXp={};
  HEROES.forEach(function(h){S.heroXp[h.id]=Math.max(0,Math.round(S.heroXp[h.id]||0))});
  if(!S.heroFragments||typeof S.heroFragments!=="object")S.heroFragments={};
@@ -2814,6 +2825,7 @@ function closeHeroCine(){showNextHeroCine()}
 $("#cineContinue").onclick=function(){sfx("select");closeHeroCine()};
 $("#cineTeam").onclick=function(){
  var id=heroCineCurrent;if(!id)return;
+ if(id==="ouf"){toast("🎤 OUF arrive en vrai 3D corps entier : pas de combat en buste 2D en attendant.");closeHeroCine();return}
  if(S.team.indexOf(id)<0){
   if(S.team.length>=4)S.team[S.team.length-1]=id;else S.team.push(id);
   toast("✔ "+hero(id).name+" est dans ton équipe ("+S.team.length+"/4) !");
@@ -10611,6 +10623,9 @@ function renderMainHeroBox(){
  };
  var teamBtn=$("#mainTeamBtn");
  if(teamBtn)teamBtn.onclick=function(){
+  if(h.id==="ouf"){S.mainHero=h.id;mainHeroChosen=true;renderRes();renderAvatarGrid();
+   if(typeof launchChosenHeroMusic==="function")launchChosenHeroMusic();
+   toast("🎤 OUF est ton héros dark, sa chanson joue : il combattra quand son 3D corps entier sera prêt.");return}
   if(S.team.length>=4){
    var replaced=hero(S.team[3]);
    S.team[3]=h.id;
@@ -24280,6 +24295,7 @@ function bindTeam(container,refresh){
  }});
  container.querySelectorAll("[data-pick]").forEach(function(p){p.onclick=function(){
    var id=p.getAttribute("data-pick"),ix=S.team.indexOf(id);
+   if(id==="ouf"){toast("🎤 OUF arrive en vrai 3D corps entier : en attendant, il reste ton héros dark et sa chanson joue, mais il ne combat pas en buste 2D.");return}
    if(ix>=0){S.team.splice(ix,1);toast(hero(id).name+" retiré de l'équipe ("+S.team.length+"/4)")}
    else{if(S.team.length>=4){toast("Équipe pleine : 4 héros maximum ! Retire-en un d'abord (touche ✕).");return}
      S.team.push(id);toast("✔ "+hero(id).name+" ajouté à l'équipe ("+S.team.length+"/4)")}
@@ -24291,7 +24307,7 @@ function bindTeam(container,refresh){
  }});
  var auto=container.querySelector("[data-team-auto]");
  if(auto)auto.onclick=function(){
-   S.team=HEROES.filter(function(h){return !h.locked})
+   S.team=HEROES.filter(function(h){return !h.locked&&h.id!=="ouf"})
      .sort(function(a,b){return power(b)-power(a)}).slice(0,4).map(function(h){return h.id});
    toast("Équipe auto : "+S.team.map(function(id){return hero(id).name}).join(", "));
    refresh();
@@ -24524,6 +24540,7 @@ function renderHeroDetail(id){
  var hmb=$("#heroMountBtn");
  if(hmb)hmb.onclick=function(){sfx("select");openMounts(h.id)};
  var tb=$("#teamBtn");if(tb)tb.onclick=function(){
+   if(h.id==="ouf"){toast("🎤 OUF arrive en vrai 3D corps entier : en attendant, héros dark et chanson, pas de combat en buste 2D.");return}
    var ix=S.team.indexOf(h.id);
    if(ix>=0){S.team.splice(ix,1);toast("➖ "+h.name+" retiré de l'équipe ("+S.team.length+"/4)")}
    else{if(S.team.length>=4){toast("Équipe pleine : 4 héros maximum ! Retire-en un d'abord.");return}
@@ -24703,7 +24720,7 @@ function dungeonOpponent(key,diff,champion){
  return rivals[idx];
 }
 var PVP_HERO_POOL=["s2f","koko","fifi","momo","thai","alybaby","djindy","chipi","riri","vinny",
- "axelvolt","nyxascratch","vespera","rustyriff","kobalt","morgana","grimreverb","zylo","pixelvenom","ouf"];
+ "axelvolt","nyxascratch","vespera","rustyriff","kobalt","morgana","grimreverb","zylo","pixelvenom"];
 function dungeonTeamIds(key,n){
  var pool=PVP_HERO_POOL.slice(),out=[],seed=pvpHash(key+"team");
  while(out.length<n&&pool.length){
@@ -24944,9 +24961,9 @@ function fillTeamDefault(){
  var seen={},team=[];
  S.team.forEach(function(id){
   var h=hero(id);
-  if(h&&!h.locked&&!seen[id]&&team.length<4){seen[id]=1;team.push(id)}
+  if(id!=="ouf"&&h&&!h.locked&&!seen[id]&&team.length<4){seen[id]=1;team.push(id)}
  });
- var unlocked=HEROES.filter(function(h){return !h.locked})
+ var unlocked=HEROES.filter(function(h){return !h.locked&&h.id!=="ouf"})
   .sort(function(a,b){return power(b)-power(a)});
  for(var i=0;i<unlocked.length&&team.length<4;i++){
   if(!seen[unlocked[i].id]){seen[unlocked[i].id]=1;team.push(unlocked[i].id)}
@@ -45402,6 +45419,7 @@ function battleFootsteps(count,seconds,surface,side,delay0){
  }
 }
 function makeHeroUnit(id){
+ if(id==="ouf")id="vinny"; /* OUF hors combat jusqu'a son 3D entier */
  var h=hero(id),b=armyBonus(),lv=h.lvl-1,eq=equipBonus(id);
  var bs=heroBaseStats(h);
  var maxhp=Math.round(bs.hp*(1+b.hp))+eq.hp;
