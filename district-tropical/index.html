@@ -19,10 +19,78 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Pacifico&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="preload" as="style" fetchpriority="low" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=Noto+Sans+KR:wght@500;700;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="stylesheet" href="assets/district.css?v=20261224z37">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#0b0618}.screen{display:none}.screen.on{display:block;position:fixed;inset:0;overflow:hidden}.start-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}</style>
-<script defer src="assets/district.js?v=20261224z37"></script>
-<script defer src="assets/district-part2.js?v=20261224z18"></script>
+<link rel="stylesheet" href="assets/district.css?v=20261224z38">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(180deg,#f7b267 0%,#7fd4c9 45%,#2e7d6b 72%,#e9cd96 100%)}.screen{display:none}.screen.on{display:block;position:fixed;inset:0;overflow:hidden}.start-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#startScreen{background:linear-gradient(180deg,#f7b267 0%,#7fd4c9 45%,#2e7d6b 72%,#e9cd96 100%)}</style>
+<script>
+/* SECOURS IMAGE IMMEDIAT (24 dec., Johan : « page toute noire »).
+   Sur le site de test, les images binaires recentes n'y sont pas
+   (404) : elles voyagent en .b64 a cote. Ce garde est pose dans le
+   <head>, AVANT l'affiche, car district.js en defer arrivait apres
+   l'erreur 404 de l'affiche et ne la voyait jamais. Il gere aussi
+   <picture> : le <source> mobile cassé ecrasait le secours pose sur
+   <img src>, on retire donc les <source> avant de poser le .b64.
+   Momo/OUF/VINNY : le .b64 d'abord, car le fichier present sur le
+   site de test peut etre l'ancien (Momo ours) ou absent (OUF). */
+(function(){
+ var FIRST=["assets/sprites/momo.png","assets/sprites/ouf.png",
+  "assets/sprites/vinny.png","assets/heros/momo.jpg",
+  "assets/heros/ouf.jpg","assets/heros/vinny.jpg"];
+ function clean(s){return (s||"").split("?")[0]}
+ function toBlob(im,src){
+  if(im.dataset.dtB64)return;im.dataset.dtB64="1";
+  fetch(src+".b64?v=20261224z38").then(function(r){
+   if(!r.ok)throw 0;return r.text()}).then(function(t){
+   var bin=atob(t.replace(/\s+/g,"")),b=new Uint8Array(bin.length);
+   for(var i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
+   var type=/\.png$/i.test(src)?"image/png"
+    :/\.webp$/i.test(src)?"image/webp":"image/jpeg";
+   var pic=im.closest?im.closest("picture"):null;
+   if(pic)Array.prototype.forEach.call(
+    pic.querySelectorAll("source"),function(s){s.remove()});
+   im.removeAttribute("srcset");
+   im.src=URL.createObjectURL(new Blob([b],{type:type}));
+  }).catch(function(){im.dataset.dtB64=""});
+ }
+ function check(im){
+  if(!im||im.tagName!=="IMG"||im.dataset.dtB64)return;
+  var src=clean(im.currentSrc||im.getAttribute("src")||"");
+  var rel=src.replace(/^.*?(assets\/)/,"$1");
+  if(FIRST.indexOf(rel)>=0){toBlob(im,rel);return}
+  if(im.complete&&im.naturalWidth===0
+   &&/^assets\/.*\.(png|jpe?g|webp)$/i.test(rel))toBlob(im,rel);
+ }
+ document.addEventListener("error",function(e){
+  var im=e.target;
+  if(!im||im.tagName!=="IMG")return;
+  var src=clean(im.currentSrc||im.getAttribute("src")||"");
+  var rel=src.replace(/^.*?(assets\/)/,"$1");
+  if(/^assets\/.*\.(png|jpe?g|webp)$/i.test(rel))toBlob(im,rel);
+ },true);
+ function scan(){
+  Array.prototype.forEach.call(document.images,check);
+ }
+ if(document.readyState==="loading")
+  document.addEventListener("DOMContentLoaded",scan);
+ else scan();
+ window.addEventListener("load",scan);
+ try{
+  new MutationObserver(function(muts){
+   muts.forEach(function(m){
+    if(m.type==="attributes")check(m.target);
+    Array.prototype.forEach.call(m.addedNodes||[],function(n){
+     if(n.tagName==="IMG")check(n);
+     else if(n.querySelectorAll)
+      Array.prototype.forEach.call(n.querySelectorAll("img"),check);
+    });
+   });
+  }).observe(document.documentElement,
+   {childList:true,subtree:true,attributes:true,
+    attributeFilter:["src"]});
+ }catch(e){}
+})();
+</script>
+<script defer src="assets/district.js?v=20261224z38"></script>
+<script defer src="assets/district-part2.js?v=20261224z19"></script>
 </head>
 <body>
 <section class="screen on" id="startScreen">
@@ -941,7 +1009,7 @@
 (function(){
 "use strict";
 var BUNDLES={
- battle:["assets/three.min.js","assets/battle3d.js?v=20261224z37"],
+ battle:["assets/three.min.js","assets/battle3d.js?v=20261224z38"],
  /* Mobile : carte peinte d'origine (boss/mobs peints visibles,
     chateaux toits violets, muraille pierre, glissement leger).
     Le rendu 3D nordique masquait les sprites peints et alourdissait

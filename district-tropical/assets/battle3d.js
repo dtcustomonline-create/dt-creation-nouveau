@@ -1054,14 +1054,32 @@ function loadSpriteTex(kind){
  if(texCache[kind])return texCache[kind];
  var t=new THREE.Texture();
  t.colorSpace=THREE.SRGBColorSpace;
+ /* Momo/OUF/VINNY (24 dec.) : sprite .b64 d'abord — sur le site
+    de test le .png present peut etre l'ancien (Momo ours) ou
+    absent (OUF/VINNY) : jamais un sprite perime ou invisible. */
+ var b64First=(kind==="momo"||kind==="ouf"||kind==="vinny");
+ function fromB64(done,fail){
+  fetch("assets/sprites/"+kind+".png.b64?v=20261224z38")
+   .then(function(r){if(!r.ok)throw 0;return r.text()})
+   .then(function(txt){
+    var bin=atob(txt.replace(/\s+/g,"")),bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    var url=URL.createObjectURL(new Blob([bytes],{type:"image/png"}));
+    new THREE.ImageLoader().load(url,function(img){
+     t.image=img;t.needsUpdate=true;if(done)done()},
+     undefined,function(){if(fail)fail()});
+   }).catch(function(){if(fail)fail()});
+ }
  (function loadTry(n){
-  new THREE.ImageLoader().load("assets/sprites/"+kind+".png",
+  if(b64First&&n===0){fromB64(null,function(){loadTry(1)});return}
+  new THREE.ImageLoader().load(
+   "assets/sprites/"+kind+".png?v=20261224z38",
    function(img){t.image=img;t.needsUpdate=true},undefined,
    function(){
     /* secours .b64 (site de test GitHub : le .png binaire n'y est
        pas, le sprite VINNY/ennemi ne doit jamais etre invisible) */
     if(n===0){
-     fetch("assets/sprites/"+kind+".png.b64").then(function(r){
+     fetch("assets/sprites/"+kind+".png.b64?v=20261224z38").then(function(r){
       if(!r.ok)throw 0;return r.text()}).then(function(txt){
       var bin=atob(txt.replace(/\s+/g,"")),bytes=new Uint8Array(bin.length);
       for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
@@ -1274,7 +1292,7 @@ function computeSkinWeights(kind,mesh){
    *(1-sstep(P.headHalf,P.headHalf+.05,ax));
   var arm=function(side){
    var sx=side*x;
-   var lat=sstep(P.torsoHalf-.025,P.torsoHalf+.045,sx);
+   var lat=sstep(P.torsoHalf-.06,P.torsoHalf+.09,sx);
    /* main et accessoire devant le torse (poing de S2F, micro,
       vinyle, clavier de Momo) : ils suivent le bras, pas le torse */
    var fwd=sstep(.06,.14,z)*sstep(P.fwdCenter,P.fwdCenter+.05,sx)
@@ -1301,8 +1319,10 @@ function computeSkinWeights(kind,mesh){
      la main et son accessoire le suivent entièrement */
   var dR=Math.hypot(x+P.shoulderX,y-P.shoulderY,z),
    dL=Math.hypot(x-P.shoulderX,y-P.shoulderY,z);
-  var foreR=armR*sstep(.14,.27,dR)*.94,
-   foreL=armL*sstep(.14,.27,dL)*.94;
+  /* fondu large et partiel : un avant-bras a 94% d'un os qui
+     tournait fort aplatissait le bras (S2F, 24 dec.) */
+  var foreR=armR*sstep(.10,.34,dR)*.8,
+   foreL=armL*sstep(.10,.34,dL)*.8;
   /* genou et cheville : la jambe se plie au genou pendant le
      balancement, le pied pousse et se relève à la cheville */
   var shinF=1-sstep(kneeY-.04,kneeY+.04,y),
@@ -1389,12 +1409,19 @@ function clonePose(p){
    des objets/tableaux pour chaque heros : micro-gels du ramasse-
    miettes pendant les combats). On copie les nombres en place. */
 function setPose(rig,p){
+ /* DEFORMATIONS FORTEMENT REDUITES (24 dec., Johan : corps qui
+    se tordent, bras plats). Toutes les poses passent par ici :
+    amplitudes articulaires a 58%, transfert de poids a 75%.
+    Mouvements propres et lisibles, aucun membre etire/aplati. */
+ var D=.58;
  for(var i=0;i<POSE_PARTS.length;i++){
   var k=POSE_PARTS[i],src=p[k],dst=rig.pose[k];
-  dst[0]=src?src[0]:0;dst[1]=src?src[1]:0;dst[2]=src?src[2]:0;
+  dst[0]=(src?src[0]:0)*D;dst[1]=(src?src[1]:0)*D;
+  dst[2]=(src?src[2]:0)*D;
  }
  var sh=p.shift,ds=rig.pose.shift;
- ds[0]=sh?sh[0]:0;ds[1]=sh?sh[1]:0;ds[2]=sh?sh[2]:0;
+ ds[0]=(sh?sh[0]:0)*.75;ds[1]=(sh?sh[1]:0)*.75;
+ ds[2]=(sh?sh[2]:0)*.75;
  updateSkin(rig);
 }
 var _lerpPose=blankPose();
@@ -1441,9 +1468,11 @@ function updateSkin(rig){
  /* avant-bras : flexion du coude en plus de l'épaule, le
     fondu de poids à mi-bras place le pli au bon endroit même
     quand le modèle tient son accessoire à deux mains */
- pivotMat(-P.shoulderX,P.shoulderY,0,p.foreR,_skinM);
+ /* coude au milieu du bras, plus a l'epaule : pivoter l'avant-
+    bras autour de l'epaule ecrasait/aplatissait le bras entier */
+ pivotMat(-(P.shoulderX+.09),P.shoulderY-.17,.03,p.foreR,_skinM);
  b[7].multiplyMatrices(b[3],_skinM);
- pivotMat(P.shoulderX,P.shoulderY,0,p.foreL,_skinM);
+ pivotMat(P.shoulderX+.09,P.shoulderY-.17,.03,p.foreL,_skinM);
  b[8].multiplyMatrices(b[4],_skinM);
  /* jambes : cuisse sur le bassin, tibia au genou, pied à la
     cheville — chaîne complète, jamais un pendule rigide */
@@ -1524,7 +1553,7 @@ function walkPose(kind,phase,amp){
 function gaitCycle(u,amp){
  var P=SKIN_PARAMS[u.kind];
  var leg=(u.rig.h||2.5)*(P?P.hip:.42)*(u.rig.root.scale.x||1);
- var thigh=Math.min(.88,.52*(amp||1));
+ var thigh=Math.min(.88,.52*(amp||1))*.58; /* pose adoucie */
  return Math.max(.8,4*leg*Math.sin(thigh));
 }
 function gaitTracker(u,offset){
@@ -1670,17 +1699,16 @@ function loadHeroModel(kind){
   var fail=function(){
    modelFailed[kind]=true;delete modelPending[kind];res(null);
   };
+  var triedB64=false;
   var parse=function(buf){
    try{
-    new THREE.GLTFLoader().parse(buf,"assets/models/",onGltf,fail);
-   }catch(e){fail()}
+    new THREE.GLTFLoader().parse(buf,"assets/models/",onGltf,
+     function(){if(!triedB64)fromB64();else fail()});
+   }catch(e){if(!triedB64)fromB64();else fail()}
   };
-  /* GLB direct quand il est là ; sinon repli sur le même modèle
-     encodé en base64 (.glb.b64), seul format que l'envoi GitHub
-     de Muse accepte pour ces fichiers binaires */
-  fetch(HERO_MODELS[kind]).then(function(r){
-   if(r.ok)return r.arrayBuffer().then(parse);
-   return fetch(HERO_MODELS[kind]+".b64").then(function(r2){
+  var fromB64=function(){
+   triedB64=true;
+   fetch(HERO_MODELS[kind]+".b64?v=20261224z38").then(function(r2){
     if(!r2.ok)throw new Error("model absent");
     return r2.text();
    }).then(function(txt){
@@ -1688,8 +1716,17 @@ function loadHeroModel(kind){
     var bytes=new Uint8Array(bin.length);
     for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
     parse(bytes.buffer);
-   });
-  }).catch(fail);
+   }).catch(fail);
+  };
+  /* GLB direct quand il est là ; sinon repli sur le même modèle
+     encodé en base64 (.glb.b64), seul format que l'envoi GitHub
+     de Muse accepte pour ces fichiers binaires */
+  fetch(HERO_MODELS[kind]+"?v=20261224z38").then(function(r){
+   var ct=(r.headers.get("content-type")||"");
+   if(r.ok&&ct.indexOf("text/html")<0)
+    return r.arrayBuffer().then(parse);
+   fromB64();
+  }).catch(function(){if(!triedB64)fromB64();else fail()});
   function onGltf(gltf){
    var tpl=gltf.scene;
    tpl.traverse(function(m){
@@ -2786,8 +2823,8 @@ function defaultCam(){
  var mode=layoutMode();
  /* en campagne la caméra est posée sur l'étape courante du
     chemin : elle a suivi l'équipe vers la droite */
- if(mode==="portrait")return{pos:new THREE.Vector3(stageX-.6,4.6,18.6),
-  look:new THREE.Vector3(stageX+.15,1.5,-.4),fov:52};
+ if(mode==="portrait")return{pos:new THREE.Vector3(stageX,4.2,16.2),
+  look:new THREE.Vector3(stageX,1.15,-.4),fov:54};
  if(mode==="square")return{pos:new THREE.Vector3(stageX-3.0,4.3,14.6),
   look:new THREE.Vector3(stageX+.25,1.6,-.5),fov:47};
  return{pos:new THREE.Vector3(stageX-3.6,4.5,16.6),
@@ -2808,8 +2845,8 @@ function camClose(u,dur){
  if(layoutMode()==="portrait"){
   /* recule et vise vers le centre : heros ET ennemis restent
      entiers dans le cadre portrait, aucun coupe au bord */
-  return setCam(new THREE.Vector3(stageX+rel*.3+side*.4-.8,3.8,16.6),
-   new THREE.Vector3(stageX+rel*.38,1.55,p.z*.5),dur||.6);
+  return setCam(new THREE.Vector3(stageX+rel*.25+side*.3-.5,3.9,15.8),
+   new THREE.Vector3(stageX+rel*.3,1.35,p.z*.5),dur||.6);
  }
  return setCam(new THREE.Vector3(stageX+rel*.38+side*.9-1.5,3.3,10.4),
   new THREE.Vector3(stageX+rel*.7,1.68,p.z),dur||.6);
@@ -2829,10 +2866,14 @@ function formationSlots(side,count,mode){
   /* portrait degage (24 dec., Johan : personnages invisibles
      entasses au centre) : rangs bien ecartes en x et en
      profondeur, chacun entier visible, aucun derriere l'autre */
-  if(count<=1)slots=[[1.9,.25]];
-  else if(count===2)slots=[[2.35,2.0],[1.45,-2.0]];
-  else if(count===3)slots=[[2.4,2.3],[1.3,-.15],[2.5,-2.55]];
-  else slots=[[2.35,2.55],[1.25,.85],[2.5,-1.0],[1.45,-2.75]];
+  /* cascade diagonale large (24 dec., Johan : les autres
+     invisibles derriere le premier) : chaque personnage a sa
+     colonne et sa profondeur, tetes et corps entiers visibles,
+     camera reculee pour que les bords restent dans le cadre */
+  if(count<=1)slots=[[1.45,.2]];
+  else if(count===2)slots=[[2.2,1.8],[1.0,-1.8]];
+  else if(count===3)slots=[[2.35,2.05],[.85,-.1],[2.55,-2.4]];
+  else slots=[[2.3,2.1],[.85,.55],[2.5,-1.1],[1.05,-2.65]];
  }else{
   var spread=mode==="square"?.88:1;
   if(count<=1)slots=[[2.7*spread,0]];
@@ -2847,7 +2888,7 @@ function formationSlots(side,count,mode){
 }
 function unitScale(u,mode){
  var sprite=!!u.rig.sprite||!!u.rig.model3d;
- if(mode==="portrait")return sprite?(u.side==="hero"?1.12:1.02):1.08;
+ if(mode==="portrait")return sprite?(u.side==="hero"?1.05:.92):1.0;
  if(mode==="square")return sprite?(u.side==="hero"?1.6:1.42):1.54;
  return sprite?(u.side==="hero"?1.5:1.36):1.46;
 }
@@ -3042,6 +3083,19 @@ function walkUnitsIn(list,fromRight,dur){
     u.rig.body.rotation.y=0;u._posing=false;
     if(u.rig.model3d){setPose(u.rig,neutralPose());resetFacing(u)}
    });
+   /* FILET ENTREE (24 dec., Johan : les autres invisibles) :
+      si la boucle d'animation est ralentie/figee (telephone
+      faible), le tween d'entree peut ne jamais finir et l'unite
+      reste hors cadre en _posing. Au bout du delai reel, on la
+      pose a sa place, visible, quoi qu'il arrive. */
+   setTimeout(function(){
+    if(!alive(token)||!u._posing)return;
+    if(Math.abs(u.rig.root.position.x-u.home.x)<.05)return;
+    u.rig.root.position.set(u.home.x,0,u.home.z);
+    u.rig.body.position.y=0;u.rig.body.rotation.z=0;
+    u.rig.body.rotation.y=0;u._posing=false;
+    if(u.rig.model3d){setPose(u.rig,neutralPose());resetFacing(u)}
+   },(dur||.95)*1000+1100);
   },i*70);
  });
 }
@@ -3102,7 +3156,7 @@ function advanceWave(heroes,foes,clickCb,progress){
  var camStart=camPosGoal.clone(),lookStart=camLookGoal.clone();
  var home=defaultCam();
  heroes.forEach(function(u){u._posing=true});
- return tw(2.55,function(k){
+ var advP=tw(2.55,function(k){
   /* k lineaire ici : chaque acteur a sa propre courbe.
      Heros d'abord, camera en retard qui rattrape, decor
      pilote par la camera (parallaxe physiquement juste). */
@@ -3175,6 +3229,23 @@ function advanceWave(heroes,foes,clickCb,progress){
   camPosGoal.copy(home.pos);camLookGoal.copy(home.look);
   return true;
  });
+ /* filet avance d'etape : boucle figee = equipe posee a sa
+    place au bout du delai reel, jamais invisible hors cadre */
+ return Promise.race([advP,new Promise(function(res){
+  setTimeout(function(){
+   if(!alive(token)){res(false);return}
+   heroes.concat(foes).forEach(function(u){
+    u.rig.root.position.set(u.home.x,0,u.home.z);
+    u.rig.body.position.y=0;u.rig.body.rotation.z=0;
+    u.rig.body.rotation.y=0;u._posing=false;
+    if(u.rig.model3d){setPose(u.rig,neutralPose());resetFacing(u)}
+   });
+   stageProgress=progress;moveStageLights(stageX);
+   updateBackdropTransform();
+   camPosGoal.copy(home.pos);camLookGoal.copy(home.look);
+   res(true);
+  },4200);
+ })]);
 }
 function setActive(u){
  units.forEach(function(x){
@@ -4537,14 +4608,14 @@ function updateUnits(dt){
     var ly=Math.round(Math.max(48,Math.min(window.innerHeight-8,p.y)));
     /* plaques qui se touchent (deux ennemis cote a cote) : la
        seconde monte d'un cran, les deux noms restent lisibles */
-    for(var guard=0;guard<3;guard++){
+    for(var guard=0;guard<1;guard++){
      var clash=false;
      for(var pi=0;pi<placedLabels.length;pi++){
       var pl=placedLabels[pi];
       if(Math.abs(pl.x-lx)<pl.half+half-10&&Math.abs(pl.y-ly)<40){clash=true;break}
      }
      if(!clash||ly<=132)break;
-     ly-=38;
+     ly-=30;
     }
     placedLabels.push({x:lx,y:ly,half:half});
     if(u.label._lx!==lx||u.label._ly!==ly){
