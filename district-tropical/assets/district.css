@@ -29743,3 +29743,7 @@ body>#jukebox.on{position:fixed!important;z-index:121!important;
 .juke-list .juke-track,.juke-pl-tracks .juke-pl-track,.juke-pl-list .juke-pl-card{flex:0 0 auto!important}
 /* la fenêtre défile en entier : aucun bloc écrasé (titres, playlists) */
 body>#jukebox.on>*{flex:0 0 auto!important}
+
+/* OUF 10e heros dark (24 dec.) : la ligne District Noir passe a 10 */
+#darkPosterGrid{grid-template-columns:repeat(10,minmax(0,1fr))}
+@media (max-width:760px){#darkPosterGrid .dark-pick .dp-name{font-size:5.8px}}
