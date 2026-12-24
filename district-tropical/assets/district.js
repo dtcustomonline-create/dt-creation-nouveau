@@ -71,7 +71,7 @@ var HEROES=[
  {id:"vinny",name:"VINNY",title:"Le Lapin Tropical",img:"assets/heros/vinny.jpg",rar:"epi",rarTxt:"ÉPIQUE",role:"Attaque",hp:1180,atk:232,def:74,spd:134,lvl:1,stars:1,
   skills:[{n:"Bond Tropical",ic:"🐰",d:"VINNY bondit sur un ennemi à 162% d'ATQ.",mult:1.62,cd:0,type:"hit"},
           {n:"Carotte d'Or",ic:"🥕",d:"La carotte d'or soigne l'équipe de 22% + bouclier 12%.",mult:0,cd:3,type:"healall",fx:{kind:"shield",frac:.12}},
-          {n:"Pluie d'Hibiscus",ic:"🌺",d:"VINNY fait pleuvoir les hibiscus sur TOUS les ennemis à 188% + poison.",mult:1.88,cd:4,type:"aoe",fx:{kind:"poison",turns:2,chance:.8}}]},
+          {n:"Pluie d'Hibiscus",ic:"🌺",d:"Une pluie d'hibiscus soigne toute l'équipe de 34% + bouclier 15%.",mult:0,cd:4,type:"healall",fx:{kind:"shield",frac:.15}}]},
  {id:"pirate",name:"DJ INDY RÄ PIRATE",title:"Le Capitaine Pirate",img:"assets/heros/dj-indy-pirate.jpg",rar:"leg",rarTxt:"LÉGENDAIRE",role:"Attaque",hp:1520,atk:262,def:88,spd:110,lvl:1,stars:1,locked:true,
   skills:[{n:"Sabre du Capitaine",ic:"🗡️",d:"Frappe un ennemi à 175% d'ATQ.",mult:1.75,cd:0,type:"hit"},
           {n:"Canon du District",ic:"💣",d:"Coup de canon à 300%, peut étourdir (70%).",mult:3.0,cd:3,type:"hit",fx:{kind:"stun",chance:.7}},
@@ -2933,25 +2933,24 @@ function renderStartPicker(){
   :"Ton équipe de 4 héros est prête dès le départ, menée par ton héros principal : les autres héros se débloquent en campagne — et 4 héros bonus t'attendent à la fin des 4 difficultés (Normal, Difficile, Élite, Légende) !";
  /* les 9 heros gentils, directement sur l'ancienne affiche peinte :
     zones cliquables posees sur chaque personnage, comme avant */
- var TROP_ZONES=[["alybaby",7.5,60,9,42],["chipi",16,61,11,68],["fifi",25.5,59,24,44],
-  ["koko",36.5,61,33,69],["s2f",47.5,59,42,42],["momo",59.5,60,60,69],
-  ["thai",71.5,58,61,43],["riri",83.5,60,86,67],["djindy",92.5,59,85,43]];
+ /* Affiche v3 (24 dec., Johan) : les 10 heros tropicaux sont peints
+    dans la rangee, resserres vers la droite : VINNY a gauche, Alybaby
+    entiere juste a cote (plus derriere le lapin), DJ INDY RA entier a
+    droite. Aucun heros cache derriere un autre, desktop et mobile
+    (mobile : rangee du haut Alybaby/Fifi/S2F/Thai-Thai/DJ INDY RA,
+    rangee du bas VINNY/Chipi/Koko/Momo/Riri, tous entiers). */
+ var TROP_ZONES=[["vinny",8,55,10,68],["alybaby",19.5,56,9,42],["chipi",27.5,57,25,68],
+  ["fifi",33.5,56,23,42],["koko",41,57,41,68],["s2f",53.5,56,42,42],
+  ["momo",64,56,63,68],["thai",73.5,54,62,42],["riri",83,56,87,68],["djindy",92.5,54,86,42]];
  var prow=$("#startPickerRow");
  if(prow)prow.innerHTML=TROP_ZONES.map(function(z){var h=hero(z[0]);if(!h)return "";
   return '<button type="button" class="hero-zone'+(S.mainHero===h.id?" on":"")+'" aria-pressed="'+(S.mainHero===h.id)+'" data-start-hero="'+h.id
    +'" style="--x:'+z[1]+'%;--y:'+z[2]+'%;--mx:'+z[3]+'%;--my:'+z[4]+'%"'
    +' aria-label="Choisir '+h.name+', '+h.title+', héros gentil du District Tropical, comme héros principal">'
    +'<span class="hz-ring"></span><span class="hz-name">☀️ '+h.name+'</span></button>';
- }).join("")+(function(){var h=hero("vinny");if(!h)return "";
-  /* VINNY n'est pas sur l'affiche peinte d'origine : il se tient
-     debout au premier plan a gauche, avec les autres heros
-     tropicaux et a leur taille, entier cliquable. Le gros panneau
-     VINNY sous lui n'apparait qu'au clic, comme les autres noms.
-     Aucune pancarte NOUVEAU. */
-  return '<button type="button" class="vinny-pick'+(S.mainHero===h.id?" on":"")+'" aria-pressed="'+(S.mainHero===h.id)+'" data-start-hero="'+h.id
-   +'" aria-label="Choisir VINNY, Le Lapin Tropical, héros gentil du District Tropical, comme héros principal">'
-   +'<img src="assets/sprites/vinny.png" alt="">'
-   +'<span class="vp-name">☀️ VINNY</span></button>';})();
+ }).join(""); /* VINNY est dans l'affiche v3, zone comme les autres :
+    entier cliquable, panneau de nom au clic seulement, aucune
+    pancarte NOUVEAU. */
  /* les 10 héros sombres du District Noir, sur une ligne en dessous */
  var grid=$("#darkPosterGrid");
  if(grid)grid.innerHTML=factionHeroes("noir").map(function(h){
@@ -2984,7 +2983,6 @@ function renderStartPicker(){
    });
    var hit=(e.target&&e.target.closest)
     ?e.target.closest("[data-start-hero]"):null;
-   if(hit&&hit.classList.contains("vinny-pick"))return; /* VINNY touche = VINNY choisi */
    /* zone du voisin recue a cause du chevauchement, ou trou
       entre deux zones proche d'un heros : le plus proche gagne.
       Un toucher loin de tout heros (ciel, titre) ne choisit rien. */
@@ -4963,6 +4961,7 @@ var SKILL_ICONS={
  "Poing de Lave":"volcano","Cœur du Volcan":"shield","Éruption du District":"ult-vulkane",
  "Voix Royale":"crown","Aria Foudroyante":"lightning","Requiem de l'Empire":"ult-aurelia",
  "Glisse dans le Noir":"fist","Regard Froid":"blackheart","Flow Sombre":"flame",
+ "Bond Tropical":"palm","Carotte d'Or":"heal","Pluie d'Hibiscus":"hibiscus",
  "Attaque":"pq-s2f-coup","Coup Sauvage":"pq-fifi-machoire","Fureur Tropicale":"tornado"};
 function skillIconPath(sk){
  var n=SKILL_ICONS[sk.n];
@@ -45195,7 +45194,15 @@ function skillSfx(u,sk,skillIdx,big,pan,impact){
     osc.start(t);osc.stop(t+.6);
    });
   }
-  if(/coco|banane/.test(name)){
+  if(/bond tropical/.test(name)){ /* bond du lapin : pas doux + atterrissage */
+   [0,.14].forEach(function(off){audioStep({surface:surf,pan:pan,dist:dist,delay:off,vol:.26*vol})});
+   thump(76,.34,.42,.34);
+  }else if(/carotte/.test(name)){ /* carotte doree lancee : bois doux + corde */
+   knock(260,.3,0,.2);pluck([392,523,659],.05,.05);
+  }else if(/hibiscus/.test(name)){ /* pluie de fleurs : eau douce + accord chaud */
+   audioWater({dur:.95,vol:.16*vol,pan:pan,dist:dist});
+   audioChord([330*pm,440*pm,554*pm],{dur:1.1,vol:.05*vol,pan:pan,dist:dist});
+  }else if(/coco|banane/.test(name)){
    knock(185,.5,0,.26);knock(160,.34,.13,.2);
    if(big||sk.type==="aoe"){knock(205,.4,.26,.24);knock(150,.36,.4,.22)}
   }else if(/canon|abordage/.test(name)){
