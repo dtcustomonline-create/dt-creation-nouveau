@@ -2628,16 +2628,16 @@ body.dark-city .wfort::before,body.dark-city .wgate::before{
 }
 @media (prefers-reduced-motion:reduce){.hero-zone.on .hz-ring{animation:none}}
 
-.hero-zone[data-start-hero="alybaby"] .hz-name,.hero-zone[data-start-hero="chipi"] .hz-name{transform:translate(-12%,-100%) scale(.9)}
-.hero-zone[data-start-hero="alybaby"].on .hz-name,.hero-zone[data-start-hero="chipi"].on .hz-name{transform:translate(-12%,-100%) scale(1)}
+.hero-zone[data-start-hero="vinny"] .hz-name,.hero-zone[data-start-hero="alybaby"] .hz-name{transform:translate(-12%,-100%) scale(.9)}
+.hero-zone[data-start-hero="vinny"].on .hz-name,.hero-zone[data-start-hero="alybaby"].on .hz-name{transform:translate(-12%,-100%) scale(1)}
 .hero-zone[data-start-hero="djindy"] .hz-name,.hero-zone[data-start-hero="riri"] .hz-name{transform:translate(-88%,-100%) scale(.9)}
 .hero-zone[data-start-hero="djindy"].on .hz-name,.hero-zone[data-start-hero="riri"].on .hz-name{transform:translate(-88%,-100%) scale(1)}
 
 #startScreen .sp-label{top:26.5%}
 .hero-zone .hz-name{top:auto;bottom:15%;transform:translate(-50%,0) scale(.9)}
 .hero-zone.on .hz-name{transform:translate(-50%,0) scale(1)}
-.hero-zone[data-start-hero="alybaby"] .hz-name,.hero-zone[data-start-hero="chipi"] .hz-name{transform:translate(-12%,0) scale(.9)}
-.hero-zone[data-start-hero="alybaby"].on .hz-name,.hero-zone[data-start-hero="chipi"].on .hz-name{transform:translate(-12%,0) scale(1)}
+.hero-zone[data-start-hero="vinny"] .hz-name,.hero-zone[data-start-hero="alybaby"] .hz-name{transform:translate(-12%,0) scale(.9)}
+.hero-zone[data-start-hero="vinny"].on .hz-name,.hero-zone[data-start-hero="alybaby"].on .hz-name{transform:translate(-12%,0) scale(1)}
 .hero-zone[data-start-hero="djindy"] .hz-name,.hero-zone[data-start-hero="riri"] .hz-name{transform:translate(-88%,0) scale(.9)}
 .hero-zone[data-start-hero="djindy"].on .hz-name,.hero-zone[data-start-hero="riri"].on .hz-name{transform:translate(-88%,0) scale(1)}
 @media (max-width:760px){#startScreen .sp-label{top:22%}}
@@ -29866,3 +29866,19 @@ body.dt-lowfx #worldMap .tower-art,body.dt-lowfx .wmarch img,
 body.dt-lowfx #startScreen .vinny-pick img{filter:none!important}
 body.dt-lowfx .panel,body.dt-lowfx .mode,body.dt-lowfx .skill{
  box-shadow:0 6px 18px rgba(0,0,0,.5)!important}
+
+
+/* ===== AFFICHE V3 : 10 HEROS ENTIERS (24 dec., Johan) =====
+   VINNY est peint dans la rangee a gauche, Alybaby entiere a cote,
+   DJ INDY RA entier a droite : plus de sprite pose par-dessus Alybaby.
+   Zones un peu resserrees pour que chaque clic tombe sur son heros. */
+#startScreen .hero-zone{width:9.6%;height:58%}
+@media (max-width:760px){
+ #startScreen .hero-zone{width:18.5%;height:30%}
+ /* affiche mobile entiere : ligne Noir un peu plus basse et cadrage
+    vers le bas, pour que les pieds de la rangee du bas restent
+    visibles au-dessus du bouton Continuer, aucun heros masque */
+ #startScreen{--darkline:clamp(118px,17vh,150px)}
+ #startScreen .start-bg{object-position:center 78%}
+ #startScreen .start-btn{padding:8px 16px;font-size:15px}
+}
