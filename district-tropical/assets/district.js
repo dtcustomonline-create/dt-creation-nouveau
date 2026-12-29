@@ -22329,8 +22329,18 @@ function worldTick(){
  if(W.now>=W.cbuildAiAt&&typeof aiClanBuildStep==="function")aiClanBuildStep();
  if(typeof liveRefreshAlert==="function")liveRefreshAlert(false);
 }
-setInterval(worldTick,120);
-(function worldRaf(){requestAnimationFrame(worldRaf);if(curScreen==="world")worldTick()})();
+/* z43 FLUIDITE mobile : avant, worldTick tournait a chaque image
+   (60/s) EN PLUS de l'intervalle 120 ms : marches, mobs, camps et
+   processus recalcules en double, carte Monde hachee sur telephone.
+   Maintenant : intervalle 250 ms hors carte, et sur la carte un tick
+   toutes les ~33 ms (30/s, marches toujours lisibles), rien quand
+   l'onglet est cache. Aucun changement visible ni de regle. */
+setInterval(function(){if(!document.hidden)worldTick()},250);
+(function worldRaf(){requestAnimationFrame(worldRaf);
+ if(curScreen!=="world"||document.hidden)return;
+ var t=performance.now();
+ if(t-(worldRaf._last||0)<33)return;
+ worldRaf._last=t;worldTick()})();
 
 /* ---------- clic sur un point de la carte : envoyer des troupes ---------- */
 function pointName(x,y){return "Point X "+Math.round(x/MAP_W*1000)+" · Y "+Math.round((1-y/MAP_H)*1000)}

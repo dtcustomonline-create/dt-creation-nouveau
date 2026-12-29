@@ -30019,3 +30019,20 @@ body:has(#campaign.on) #jukeBtn{
 #battle .battle-backdrop .battle-back-mid,
 #battle .battle-backdrop .battle-back-fore{
  transform-origin:0 0!important}
+
+/* ===== z43 FLUIDITE mobile (29 dec.) =====
+   Aucun changement de design : on coupe seulement ce qui coute cher
+   a dessiner sur telephone. Les panneaux gardent leur fond sombre
+   bleu nuit/or, sans le flou d'arriere-plan (backdrop-filter) qui
+   force le GPU a redessiner tout l'ecran derriere chaque panneau,
+   et les ombres portees des entites de la carte Monde sont allegees
+   pendant le glissement. Billard non touche. */
+@media (max-width:820px){
+ .world-panel,.garden-panel,.decor-panel,#empirePanel,#worldReports,
+ #worldRank,#worldFilters,#worldSearch,#jukebox,#worldChat,#cityChat,
+ #pointMenu .mhp-box,#marchHeroPicker .mhp-box,.panel,.mode,.tab,
+ .profile,.res,.soundbtn,.back,.bbtn{
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ #worldEntities img,#worldMobs img,#worldCamps img{
+  filter:none!important}
+}

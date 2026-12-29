@@ -4742,7 +4742,7 @@ function qualityPixelRatio(stage){
  var dpr=window.devicePixelRatio||1;
  var small=Math.min(window.innerWidth,window.innerHeight)<760;
  if(lowPowerFlag)return [1,.92,.85,.78][stage]||.78;
- if(small)return [Math.min(dpr,2),1.65,1.4,1.15][stage]||1.15;
+ if(small)return [Math.min(dpr,1.6),1.4,1.2,1][stage]||1; /* z43: mobile plafonne a 1.6x, moins de pixels a dessiner, image toujours nette */
  return [Math.min(Math.max(dpr,1.5),2),1.35,1.18,1][stage]||1;
 }
 function applyQualityStage(){
@@ -4756,10 +4756,10 @@ function applyQualityStage(){
 }
 function adaptQuality(rawMs){
  frameEma=frameEma*.85+rawMs*.15;
- if(adaptWarm<100){adaptWarm++;return} /* pics de chargement ignores */
- if(++frameCount<30)return;
+ if(adaptWarm<60){adaptWarm++;return} /* pics de chargement ignores */
+ if(++frameCount<20)return; /* z43: baisse de qualite plus reactive si ca rame */
  frameCount=0;
- if(frameEma>34&&qualityStage<3){
+ if(frameEma>30&&qualityStage<3){
   qualityStage=frameEma>85?3:qualityStage+1;
   applyQualityStage();goodFrames=0;frameEma=26;
  }else if(frameEma<18.5&&qualityStage>0){
