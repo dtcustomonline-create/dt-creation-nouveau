@@ -2968,7 +2968,7 @@ function renderStartPicker(){
  if(grid)grid.innerHTML=factionHeroes("noir").map(function(h){
   return '<button type="button" class="dark-pick'+(S.mainHero===h.id?" on":"")+'" aria-pressed="'+(S.mainHero===h.id)+'" data-start-hero="'+h.id
    +'" aria-label="Choisir '+h.name+', '+h.title+', héros sombre du District Noir, comme héros principal">'
-   +'<img loading="lazy" decoding="async" src="assets/sprites/'+h.id+'.png" alt="">'
+   +'<img decoding="async" src="assets/sprites/'+h.id+'.png" alt="" onerror="this.onerror=null;this.src=\'assets/heros/'+h.id+'.jpg\'">'
    +'<span class="dp-name">🎸 '+h.name+'</span></button>';
  }).join("");
  $("#startBtn").textContent=(typeof langTxt==="function")?langTxt("start"):"Commencer le jeu";
@@ -3025,7 +3025,7 @@ function renderStartPicker(){
     :id==="ouf"?"💀 OUF, le flow sombre cagoulé, est ton héros principal : sa chanson joue tout de suite !"
     :id==="s2f"?"🎤 S2F, le Boss du District, est ton héros principal : District Tropical Hip Hop joue tout de suite !"
     :"⭐ "+hero(id).name+" est ton héros principal ! Touche Continuer ton aventure pour entrer en ville.");
-   renderStartPicker();renderProfile();renderRes();
+   renderStartPicker();renderProfile();renderRes();if(typeof saveGame==="function")saveGame();
    return;
   }
   S.mainHero=id;mainHeroChosen=true;S.avatar=id;S.avatarCustom="";S.unlockedHeroes=[id];S.team=[id];
@@ -3039,7 +3039,7 @@ function renderStartPicker(){
     :id==="ouf"?"💀 OUF, le flow sombre cagoulé, est ton héros principal : sa chanson joue tout de suite !"
     :id==="s2f"?"🎤 S2F, le Boss du District, est ton héros principal : District Tropical Hip Hop joue tout de suite !"
     :f.ic+" "+hero(id).name+" ("+f.n+") sera ton héros principal, à la tête de ton équipe de 4 héros prête dès le départ ! Les autres héros se débloqueront en campagne.");
-  renderStartPicker();renderProfile();renderRes();
+  renderStartPicker();renderProfile();renderRes();if(typeof saveGame==="function")saveGame();
   /* musique deja lancee en premier ci-dessus : S2F -> District
      Tropical Hip Hop, heros sombre -> Dark Electro Rock, autre
      heros tropical -> Island Morning, en un seul clic */
@@ -5002,9 +5002,9 @@ document.addEventListener("click",function(e){
  if(soundBtn){
   /* si la musique ne joue pas encore, ce bouton la LANCE (il ne la coupe pas) */
   if(typeof musicPlaying==="function"&&musicPlaying()){
-   S.sound=false;if(typeof musicWanted!=="undefined")musicWanted=false;stopMusic();toast("Musique coupée · bruitages inchangés");
+   S.sound=false;if(typeof musicWanted!=="undefined")musicWanted=false;if(typeof dtSetMusicMuted==="function")dtSetMusicMuted(true);stopMusic();if(typeof saveGame==="function")saveGame();toast("Musique coupée · bruitages inchangés");
   }else{
-   S.sound=true;if(typeof musicWanted!=="undefined")musicWanted=true;if(window.__dtPubClearGameMute)window.__dtPubClearGameMute();sfx("select");if(typeof pauseJukebox==="function")pauseJukebox();ensureMusic(true);toast("🎵 "+musicTrack().name+" démarre…");
+   S.sound=true;if(typeof musicWanted!=="undefined")musicWanted=true;if(typeof dtSetMusicMuted==="function")dtSetMusicMuted(false);if(window.__dtPubClearGameMute)window.__dtPubClearGameMute();sfx("select");if(typeof pauseJukebox==="function")pauseJukebox();ensureMusic(true);toast("🎵 "+musicTrack().name+" démarre…");
   }
   syncSoundButtons();
   return;
@@ -13630,7 +13630,7 @@ function buildWorldDOMSteps(){
    :b.type==="Tour de guet"?"assets/buildings/recherche.webp"
    :b.type==="Village"||b.type==="Port"||b.type==="Port de clan"?"assets/buildings/maisons-village.png"
    :b.boss?"assets/sprites/kraken.png":"assets/buildings/halle-combat.webp";
-  var art='<img decoding="async" class="bart" src="'+bartSrc+'" alt="" style="width:'+(150+b.lvl*7)+'px">'
+  var art='<img decoding="async" class="bart" src="'+bartSrc+'" alt="" style="width:'+(112+b.lvl*4)+'px">'
    +'<span class="bbadge"><img src="assets/'+(b.sprite?"sprites":"icons")+"/"+b.icon+'.png" alt=""></span>';
   html+='<button class="wbuild in-z'+b.zone+'" data-kind="build" data-id="'+b.id+'" style="left:'+b.x+'px;top:'+b.y+'px" '
    +'aria-label="'+escHtml(b.name)+', '+b.type+' niveau '+b.lvl+', Zone '+b.zone+'">'+art
@@ -13653,7 +13653,7 @@ function buildWorldDOMSteps(){
   +'<img decoding="async" class="fart" src="assets/buildings/forteresse-royale.png" alt="">'
   +'<span class="ready-dot" style="display:none">!</span><span class="zlock" style="top:26px;right:44px;font-size:15px;padding:3px 12px">🔒 Zone 3 · 4 portes</span><span class="wplate"></span></button>';
  WPLAYERS.concat([ME]).forEach(function(p){
-  var c=clanOf(p.clan),w=p.me?215+S.castle*6:150+p.lvl*4;
+  var c=clanOf(p.clan),w=p.me?175+S.castle*4:108+p.lvl*2.5; /* z45 : moins enormes, moins de chevauchement, moins pixelises */
   html+='<button class="wcastle'+(p.me?" me":"")+'" data-kind="'+(p.me?"me":"player")+'" data-id="'+p.id+'" '
    +'style="left:'+p.x+'px;top:'+p.y+'px;--cc:'+c.color+'" '
    +'aria-label="Château de '+escHtml(p.name)+', clan '+c.name+', niveau '+p.lvl+'">'
@@ -46465,6 +46465,13 @@ $("#autoBtn").onclick=function(){
    la musique quand elle est en pause au lieu de la couper. */
 var bgMusic=document.getElementById("bgMusicEl");
 var musicWanted=true,musicAnnounced=false,musicReloaded=false;
+/* z45 : mute PERSISTANT. Avant, couper la musique ne sauvegardait
+   rien et le clic heros apres rechargement la rallumait (test joue
+   30 dec.). Le choix coupe vit dans localStorage, immediat, et seul
+   le bouton son le leve. */
+function dtMusicMuted(){try{return localStorage.getItem("dt-music-muted")==="1"}catch(e){return false}}
+function dtSetMusicMuted(v){try{if(v)localStorage.setItem("dt-music-muted","1");else localStorage.removeItem("dt-music-muted")}catch(e){}}
+if(dtMusicMuted()){musicWanted=false;if(typeof S!=="undefined")S.sound=false}
 function musicPlaying(){return !!(bgMusic&&!bgMusic.paused&&!bgMusic.ended)}
 function syncMusicUI(){
  var mb=document.getElementById("musicBtn");
@@ -46492,6 +46499,7 @@ function armMusicWatchdog(){
  },300);
 }
 function ensureMusic(force){
+ if(dtMusicMuted()){S.sound=false;musicWanted=false;return}
  if(!S.sound||!musicWanted||!bgMusic||window.__dtPubGameSoundOff)return;
  armMusicWatchdog();
  try{
@@ -46546,6 +46554,9 @@ function pauseJukebox(){
 function launchChosenHeroMusic(){
  try{
   pauseJukebox(); /* jamais deux chansons en même temps : le thème du héros remplace le jukebox */
+  /* z45 : si boss a coupe la musique, choisir un heros ne la
+     rallume PLUS, meme apres rechargement. Seul le bouton son. */
+  if(dtMusicMuted()){S.sound=false;musicWanted=false;syncMusicUI();return}
   S.sound=true;musicWanted=true;musicAnnounced=false;
   var au=document.getElementById("bgMusicEl");
   if(au&&!bgMusic)bgMusic=au;
@@ -46599,8 +46610,8 @@ if(bgMusic){
 var _musicBtn=document.getElementById("musicBtn");
 if(_musicBtn)_musicBtn.addEventListener("click",function(e){
  e.stopPropagation();
- if(musicPlaying()){S.sound=false;musicWanted=false;stopMusic();toast("Musique coupée")}
- else{S.sound=true;musicWanted=true;if(window.__dtPubClearGameMute)window.__dtPubClearGameMute();if(typeof pauseJukebox==="function")pauseJukebox();ensureMusic(true);toast("🎵 "+musicTrack().name+" démarre…")}
+ if(musicPlaying()||dtMusicMuted()&&false){S.sound=false;musicWanted=false;dtSetMusicMuted(true);stopMusic();if(typeof saveGame==="function")saveGame();toast("Musique coupée")}
+ else{S.sound=true;musicWanted=true;dtSetMusicMuted(false);if(window.__dtPubClearGameMute)window.__dtPubClearGameMute();if(typeof pauseJukebox==="function")pauseJukebox();ensureMusic(true);if(typeof saveGame==="function")saveGame();toast("🎵 "+musicTrack().name+" démarre…")}
  syncMusicUI();
 });
 /* ================= JUKEBOX =================

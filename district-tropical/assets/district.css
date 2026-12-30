@@ -30079,3 +30079,41 @@ body:has(#campaign.on) #jukeBtn{
  body.dark-city #worldGround .wg-base{filter:brightness(1.22)
   saturate(1.08) contrast(1.04)!important}
 }
+
+/* ===== z45 (30 dec., test joue) : degager ville/Monde/combats ===== */
+/* Titres Modes/Campagne tronques par les 7 ressources : titre
+   prioritaire, ressources compactes et defilantes sur petit ecran */
+.head h2{flex:1 1 auto;min-width:0}
+@media (max-width:900px){
+ .head .reswrap{flex:0 1 auto;max-width:52vw;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap!important}
+ .head .reswrap::-webkit-scrollbar{display:none}
+ .head h2{font-size:19px!important;letter-spacing:.5px}
+}
+/* Popup mariage : petite banniere, plus 1/3 de l'ecran, un seul ✕ visible */
+#roseGiftPop{width:min(300px,calc(100vw - 24px))!important;top:calc(64px + env(safe-area-inset-top,0px))!important}
+#roseGiftPop .rg-card{padding:8px 10px!important;gap:6px!important;border-radius:14px!important}
+#roseGiftPop .rg-title{font-size:13px!important}
+#roseGiftPop .rg-line{font-size:12.5px!important;line-height:1.25!important}
+#roseGiftPop .rg-sub{font-size:11px!important}
+#roseGiftPop .rg-who img{width:34px!important;height:34px!important}
+#roseGiftPop .rg-badge{font-size:18px!important}
+/* Ville : moins d'empilement, etiquettes verrouillees non doublees visuellement */
+#home .zone-badge{font-size:11px!important;padding:2px 7px!important}
+@media (max-width:900px){
+ #home .city-building .blabel{font-size:11px!important}
+ #chatWrap{max-height:26vh}
+}
+/* Combat : pas de jukebox en pleine bataille, descriptions lisibles */
+body:has(#battle.on) #jukeBtn{display:none!important}
+#battle .skill-desc,#battle [class*="desc"]{white-space:normal!important;text-overflow:clip!important}
+/* Monde : chateaux nets, plaques lisibles, mini-carte plus grande */
+#world .wart{image-rendering:auto}
+@media (max-width:900px){
+ #world .wplate{font-size:12px!important}
+ #miniMap{width:104px!important;height:104px!important}
+ #world .wcoord{display:none!important}
+}
+/* Entree : noms des heros tropicaux visibles au survol/tap (zone on) */
+.hero-zone .hz-name{opacity:0;transition:opacity .15s}
+.hero-zone.on .hz-name,.hero-zone:focus-visible .hz-name{opacity:1}
+.dark-pick img{background:linear-gradient(180deg,#1b1030,#090614)}
