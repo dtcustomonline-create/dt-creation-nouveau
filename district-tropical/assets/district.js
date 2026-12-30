@@ -14511,7 +14511,7 @@ function cullWorldCam(vw,vh,z){
  var hw=vw/z/2,hh=vh/z/2;
  var key=Math.floor(W.cam.x/(hw/2))+"|"+Math.floor(W.cam.y/(hh/2))+"|"+Math.round(Math.log(z)*8);
  if(W._cullKey===key)return;W._cullKey=key;
- var x0=W.cam.x-hw*1.9,x1=W.cam.x+hw*1.9,y0=W.cam.y-hh*1.9,y1=W.cam.y+hh*1.9;
+ var x0=W.cam.x-hw*1.45,x1=W.cam.x+hw*1.45,y0=W.cam.y-hh*1.45,y1=W.cam.y+hh*1.45; /* z44 marge resserree */
  var layers=["worldEntities","worldMobs","worldCamps","worldClanBuilds",
   "worldFlags","worldGates","worldTp","worldShrines","worldTreasure",
   "worldExplore","worldDecor","worldNotes","worldParcelBuilds"];
@@ -14678,8 +14678,12 @@ function homeFrame(){
     avec une vraie marge : avant elle etait coupee au bord droit */
  if(dx>60)z=Math.min(z,(s.w/2-142)/(dx*0.54));
  if(dy>60)z=Math.min(z,(s.h/2-190)/(dy*0.54));
- z=Math.max(mob?0.15:0.22,Math.min(mob?0.35:0.55,z));
- return{x:ME.x+(g.x-ME.x)*0.46,y:ME.y+(g.y-ME.y)*0.46,z:z,gate:g};
+ /* z44 (boss 30/12 : carte injouable et moche) : arrivee mobile
+    plus proche, chateau lisible et touchable (~90 px ecran au lieu
+    de ~40), centre rapproche du chateau, muraille/porte toujours
+    dans le cadre quand elle est a portee. */
+ z=Math.max(mob?0.30:0.22,Math.min(mob?0.52:0.55,z));
+ return{x:ME.x+(g.x-ME.x)*(mob?0.38:0.46),y:ME.y+(g.y-ME.y)*(mob?0.38:0.46),z:z,gate:g};
 }
 function flyHomeCastle(){
  W.zoomToken=(W.zoomToken||0)+1;W.zoomTargetZ=null;

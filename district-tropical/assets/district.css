@@ -30036,3 +30036,46 @@ body:has(#campaign.on) #jukeBtn{
  #worldEntities img,#worldMobs img,#worldCamps img{
   filter:none!important}
 }
+
+/* ===== z44 CARTE MONDE JOUABLE ET BELLE (boss 30/12 :
+   « la carte monde est injouable, c'est moche en plus ») =====
+   1) Pendant le glissement/pincement, les couches decoratives
+      geantes (territoire, parcelles, routes, decor, notes,
+      coordonnees : des SVG de 72000 px) ne sont plus peintes :
+      le doigt ne traine plus que le sol plat, la muraille canvas
+      et les entites. Elles reviennent a la fin du geste.
+   2) Voiles de zones adoucis : la prairie peinte d'origine
+      redevient la couleur dominante, plus de teinte bleue/doree/
+      rose sur toute la carte. Muraille et portes inchangées.
+   3) Mobile : HUD degage, aucun gros panneau, la carte respire.
+      Notes de clan et etiquettes de coordonnees masquees sur
+      telephone (encombrement), chateaux/plaques plus lisibles.
+   Billard non touche, aucune fonction retiree. */
+#worldViewport.cam-moving #worldTerritory2,
+#worldViewport.cam-moving #worldParcels,
+#worldViewport.cam-moving #worldRoads,
+#worldViewport.cam-moving #worldBridges,
+#worldViewport.cam-moving #worldDecor,
+#worldViewport.cam-moving #worldNotes,
+#worldViewport.cam-moving #worldCoordLabels,
+#worldViewport.cam-moving .zoneBand{
+ visibility:hidden!important}
+.zone-veil{opacity:.42}
+#worldRoads{opacity:.5}
+#worldDecor img{opacity:.5}
+@media (max-width:820px){
+ #worldNotes,#worldCoordLabels{display:none!important}
+ #world .head #worldTicker{font-size:10.5px!important;max-width:34vw!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #world .head{gap:5px!important;padding:6px!important}
+ #world #zoneBar{font-size:10.5px!important;padding:4px 9px!important;
+  max-width:62vw!important;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+ #world .wplate{font-size:15px!important}
+ #worldMap.far .wcastle .wplate{font-size:14px!important}
+ #world .wnote{display:none!important}
+ /* sol plat d'origine plus present, moins lave */
+ #worldGround .wg-base{filter:saturate(1.10) contrast(1.05)
+  brightness(1.02)!important}
+ body.dark-city #worldGround .wg-base{filter:brightness(1.22)
+  saturate(1.08) contrast(1.04)!important}
+}
